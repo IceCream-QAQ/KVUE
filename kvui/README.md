@@ -1,6 +1,6 @@
 # KVUI
 
-KVUE 的标准 HTML 元素封装。独立 Kotlin/JS 模块，Maven 坐标为 `org.kvue:kvui:0.1.0-SNAPSHOT`，Kotlin 包名为 `kvui`。
+KVUE 的标准 HTML 元素封装。独立 Kotlin/JS 模块，Maven 坐标为 `com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT`，Kotlin 包名为 `kvui`。
 当前开发版本在本地发布，尚未上传公共 Maven 仓库。
 
 ## 接入
@@ -9,7 +9,7 @@ KVUE 的标准 HTML 元素封装。独立 Kotlin/JS 模块，Maven 坐标为 `or
 kotlin {
     sourceSets {
         jsMain.dependencies {
-            implementation("org.kvue:kvui:0.1.0-SNAPSHOT")
+            implementation("com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT")
         }
     }
 }
@@ -17,15 +17,15 @@ kotlin {
 
 仓库内可使用 `implementation(project(":kvui"))`。KVUI 传递依赖 `kvue-runtime` 和 Kotlin DOM API。
 标签扩展函数是包内已编译的普通 Kotlin API，IDE 可以直接解析、补全和导航，无需先生成 KSP 声明。
-`vModel` / `bindModelValue` 需要应用已有的 `org.kvue` Gradle 插件，使用与组件绑定相同的编译期展开和 IDEA 检查。
+`vModel` / `bindModelValue` 需要应用已有的 `com.IceCreamQAQ.KVUE` Gradle 插件，使用与组件绑定相同的编译期展开和 IDEA 检查。
 
 ## 写法
 
 ```kotlin
-import kvue.Component
-import kvue.annotation.VueComponent
-import kvue.vdom.RenderFun
-import kvui.*
+import com.IceCreamQAQ.KVUE.Component
+import com.IceCreamQAQ.KVUE.annotation.VueComponent
+import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import com.IceCreamQAQ.KVUE.kvui.*
 
 @VueComponent
 class Editor : Component() {
@@ -50,7 +50,7 @@ class Editor : Component() {
 
 目前包含 111 个 HTML 标签函数：布局和文本、列表、表格、表单、图片、音视频、文档元数据等。
 例如 `div`、`span`、`p`、`h1`–`h6`、`main`、`section`、`ul`、`li`、`table`、`tr`、`td`、`input`、`button`、`textarea`、`select`、`option`、`img`。
-与 Kotlin 关键字同名的标签写作 `` `object` `` 和 `` `var` ``。完整声明见 [Html.kt](src/main/kotlin/kvui/Html.kt)。
+与 Kotlin 关键字同名的标签写作 `` `object` `` 和 `` `var` ``。完整声明见 [Html.kt](src/main/kotlin/com/IceCreamQAQ/KVUE/kvui/Html.kt)。
 
 这些函数直接创建字符串类型的 Vue VNode，不额外创建组件实例。尾随 lambda 构建子元素，返回值为 `ElementNode`，可以继续使用 `.property(...)`。
 `text(...)` 创建文本节点，字符串中的 HTML 标记按文本显示。`input`、`img`、`br` 等空元素没有 `content` 参数；`textarea` 通过 `value` 或绑定设置内容。
@@ -113,4 +113,4 @@ node kvui/tools/generate.cjs
 ```
 
 `:kvui:checkKvuiElements` 检查生成结果是否过期，`:kvui:check` 及根 `check` 会执行它。生成器仅用于本仓库维护，消费方构建不执行此脚本。
-浏览器测试位于本模块的 `src/jsTest/kotlin/kvui/DomTest.kt`，通过 `:kvui:jsBrowserTest` 单独运行，覆盖原生属性/事件、文本转义、key、组合输入、单双向更新、表单类型和修饰符。
+浏览器测试位于本模块的 `src/jsTest/kotlin/com/IceCreamQAQ/KVUE/kvui/DomTest.kt`，通过 `:kvui:jsBrowserTest` 单独运行，覆盖原生属性/事件、文本转义、key、组合输入、单双向更新、表单类型和修饰符。

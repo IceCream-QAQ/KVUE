@@ -1,22 +1,22 @@
 # KVUE 运行时与 Vue API
 
-运行时基于 Vue 3.5.44。API 分成两个入口：
+运行时基于 Vue 3.5.44，提供以下三个入口。
 
 | 入口 | 用途 |
 | --- | --- |
-| `kvue.*` | Kotlin 委托、监听回调、生命周期、类型化注入和 effect scope |
-| `kvue.vdom.*` | 渲染内容块、Vue 内置组件、显式 Fragment 和动态组件 |
-| `vue.*` | 直接调用 Vue 的原生 JS 导出；组件 options、slots、attrs 等复杂对象保留 JS 形态 |
+| `com.IceCreamQAQ.KVUE.*` | Kotlin 委托、监听回调、生命周期、类型化注入和 effect scope |
+| `com.IceCreamQAQ.KVUE.vdom.*` | 渲染内容块、Vue 内置组件、显式 Fragment 和动态组件 |
+| `com.IceCreamQAQ.KVUE.vue.*` | 直接调用 Vue 的原生 JS 导出；组件 options、slots、attrs 等复杂对象保留 JS 形态 |
 
-推荐在组件中使用 `kvue` 入口，第三方 JS 互操作按需使用 `vue`。这些都是普通 Kotlin API，IDE 通过库声明提供提示。
+推荐在组件中使用 `com.IceCreamQAQ.KVUE`，第三方 JS 互操作按需使用其 `vue` 子包。IDE 通过库声明提供提示。
 
 ## 链式事件、样式与组件实例
 
-组件 DSL 返回生成的专属节点，例如 `CounterNode`。事件方法来自 `@Emit` 或导入的 emits 声明，参数类型与原有函数参数一致：
+组件 DSL 返回生成的专属节点，例如 `CounterNode`。事件方法来自 `@Emit`、导入的 emits 声明或可识别的监听器属性。参数类型与原有函数参数一致。
 
 ```kotlin
-import kvue.vdom.knode.css
-import kvue.vdom.knode.style
+import com.IceCreamQAQ.KVUE.vdom.knode.css
+import com.IceCreamQAQ.KVUE.vdom.knode.style
 
 Counter(onChanged = { value -> println(value) })
     .css { +"counter"; add("active", enabled) }
@@ -70,7 +70,7 @@ override val body = RenderFun {
 ## ref 与 computed
 
 ```kotlin
-import kvue.*
+import com.IceCreamQAQ.KVUE.*
 
 val counter = ref(0)
 var count by counter
@@ -131,9 +131,9 @@ class Counter : Component() {
 }
 ```
 
-上例还需导入 `kvue.annotation.VueComponent`、`kvue.vdom.RenderFun` 和使用到的 `kvue.*` 函数。
+上例还需导入 `com.IceCreamQAQ.KVUE.annotation.VueComponent`、`com.IceCreamQAQ.KVUE.vdom.RenderFun` 和使用到的 `com.IceCreamQAQ.KVUE.*` 函数。
 
-`watch` 接受 getter、绑定到对象的属性引用、Kotlin ref 句柄或原生 `vue.Ref<T>`。
+`watch` 接受 getter、绑定到对象的属性引用、Kotlin ref 句柄或原生 `com.IceCreamQAQ.KVUE.vue.Ref<T>`。
 委托属性通过 getter 读取底层 ref，由 Vue 收集依赖，不读取 `$delegate`，也不需要编译器改写。
 不接受 `watch(count)` 这种普通值；它已经是取出的快照。局部变量可写 `watch({ count })`；Kotlin 不支持局部变量的 `::count` 引用。
 监听只读属性也有效，不要求 setter。监听和双向绑定的可写性要求不同。
@@ -171,7 +171,7 @@ watchMany({ state.count }, { state.name }) { values, oldValues ->
 KVUE 在 Vue 的真实 `setup` 中构造 class，因此可在属性初始化或 `init` 中注册钩子和 watcher：
 
 ```kotlin
-val counterKey = injectionKey<ReadRef<Int>>("counter")  // ReadRef 位于 kvue.reactive
+val counterKey = injectionKey<ReadRef<Int>>("counter")  // ReadRef 位于 com.IceCreamQAQ.KVUE.reactive
 
 // 父组件 init
 provide(counterKey, counter)
@@ -194,7 +194,7 @@ error-captured、render-tracked / render-triggered 和 server-prefetch 钩子。
 `injectionKey<T>()` 生成真正的 JS Symbol，类型用于关联提供值与读取值。
 `inject(key)` 返回可空结果，缺失时不警告；`inject(key, default)`、`injectFactory(key) { ... }` 支持默认值；
 `requireInject(key)` 在缺失时抛错。提供的 null 是有效值，不会触发默认工厂。
-类型化 key 也可直接传给 `vue.App.provide`，并通过 `app.runWithContext { ... }` 在应用上下文中读取。
+类型化 key 也可直接传给 `com.IceCreamQAQ.KVUE.vue.App.provide`，并通过 `app.runWithContext { ... }` 在应用上下文中读取。
 原生层保留 [Vue provide / inject](https://vuejs.org/api/composition-api-dependency-injection.html) 的字符串 key 接口。
 
 ```kotlin
@@ -225,10 +225,10 @@ scope.stop()
 - 普通对象的 `readonly` 依靠 Vue 在运行时保护，Kotlin 的 `var` 声明不会自动变成 `val`；ref 包装层则有独立只读类型。
 - `toRefs` 返回 `Map<String, RefValue<Any?>>`。`toRef<T>(object, "key")` 使用真实 JS 属性名；Kotlin 属性优先使用 `toRef(object::property)`，不猜测编译后的字段名。
 - Kotlin 集合不是原生 JS Map/Set 的类型别名；需要原生对象/数组接口时应显式建模和转换。
-- 原生 `vue.*` 的 options、slots、attrs 和异步 loader 等边界仍使用 `dynamic`；`kvue.defineAsyncComponent` 和 `kvue.vdom` 内置组件入口提供对应的 Kotlin 类型封装。
+- 原生 `com.IceCreamQAQ.KVUE.vue.*` 的 options、slots、attrs 和异步 loader 等边界仍使用 `dynamic`；`com.IceCreamQAQ.KVUE.defineAsyncComponent` 和 `com.IceCreamQAQ.KVUE.vdom` 内置组件入口提供对应的 Kotlin 类型封装。
 - SFC 的 `defineProps` / `defineEmits` / `defineModel` 等编译宏、Vue 内部编译器辅助函数不作为 Kotlin 运行时 API 模拟。
 
-`createApp(ComponentVue.definition)` 是 Kotlin 层便利入口；已有的 `vue.createApp(ComponentVue.definition.vue)` 仍可使用。
+`createApp(ComponentVue.definition)` 是 Kotlin 层便利入口；已有的 `com.IceCreamQAQ.KVUE.vue.createApp(ComponentVue.definition.vue)` 仍可使用。
 
 浏览器验证随本模块运行：`gradlew :kvue-runtime:jsBrowserTest`。测试覆盖委托与句柄、computed、watch 清理和调度、深度、
 effect scope、真实 class 组件的生命周期/注入/模板引用、卸载自动停止及原生渲染入口。

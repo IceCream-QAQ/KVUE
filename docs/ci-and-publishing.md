@@ -27,12 +27,12 @@
 
 发布范围包括：
 
-- `org.kvue:kvue-runtime` 及其 Kotlin/JS 目标包。
-- `org.kvue:kvui` 及其 Kotlin/JS 目标包。
-- `org.kvue:kvue-codegen-core`。
-- `org.kvue:kvue-ksp`。
-- `org.kvue:kvue-compiler-plugin`。
-- `org.kvue:kvue-gradle-plugin` 以及插件 ID `org.kvue` 对应的 Gradle 插件标记。
+- `com.IceCreamQAQ.KVUE:kvue-runtime` 及其 Kotlin/JS 目标包。
+- `com.IceCreamQAQ.KVUE:kvui` 及其 Kotlin/JS 目标包。
+- `com.IceCreamQAQ.KVUE:kvue-codegen-core`。
+- `com.IceCreamQAQ.KVUE:kvue-ksp`。
+- `com.IceCreamQAQ.KVUE:kvue-compiler-plugin`。
+- `com.IceCreamQAQ.KVUE:kvue-gradle-plugin` 以及插件 ID `com.IceCreamQAQ.KVUE` 对应的 Gradle 插件标记。
 
 工作流通过 `GITHUB_REPOSITORY` 确定发布地址，例如 `https://maven.pkg.github.com/icecream-qaq/kvue`。派生仓库运行时会使用派生仓库自身的地址。
 
@@ -77,7 +77,7 @@ dependencyResolutionManagement {
 }
 ```
 
-然后在 `build.gradle.kts` 中使用 `id("org.kvue") version "0.1.0-SNAPSHOT"` 和 `implementation("org.kvue:kvui:0.1.0-SNAPSHOT")`；完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
+然后在 `build.gradle.kts` 中使用 `id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"` 和 `implementation("com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT")`；完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
 
 ## 本地验证发布任务
 

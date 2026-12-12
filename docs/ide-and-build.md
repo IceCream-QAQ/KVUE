@@ -45,20 +45,20 @@ flowchart LR
 
 ## Gradle 插件做了什么
 
-插件 ID 为 `org.kvue`，当前开发版本为 `0.1.0-SNAPSHOT`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
+插件 ID 为 `com.IceCreamQAQ.KVUE`，当前开发版本为 `0.1.0-SNAPSHOT`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
 KVUE 插件不会替应用选择或应用这两个插件。
 
 ```kotlin
 plugins {
     kotlin("multiplatform") version "2.4.21"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("org.kvue") version "0.1.0-SNAPSHOT"
+    id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"
 }
 
 kotlin { js { browser(); binaries.executable() } }
 
 kvue {
-    // version 默认与 org.kvue 插件版本相同，运行库、KSP 和编译器插件随之一致，通常无需设置。
+    // version 默认与 com.IceCreamQAQ.KVUE 插件版本相同，运行库、KSP 和编译器插件随之一致，通常无需设置。
     // 默认目标是 js；可指定其他已声明的 Kotlin/JS 目标名称。
     targetName.set("js")
     // 存在 kvue.components.json 时自动使用；也可显式指定其他文件。
@@ -68,8 +68,8 @@ kvue {
 
 配置完成后，插件：
 
-1. 向目标 main source set 的 `api` 添加 `org.kvue:kvue-runtime`，供应用和公开生成 API 使用。
-2. 向对应 `kspJs` / `kspJsTest` 配置添加 `org.kvue:kvue-ksp`。`processTests=false` 可关闭测试处理。
+1. 向目标 main source set 的 `api` 添加 `com.IceCreamQAQ.KVUE:kvue-runtime`，供应用和公开生成 API 使用。
+2. 向对应 `kspJs` / `kspJsTest` 配置添加 `com.IceCreamQAQ.KVUE:kvue-ksp`。`processTests=false` 可关闭测试处理。
 3. 有外部组件配置时，注册 `generateKvueJsComponents` / `generateKvueJsTestComponents`，并添加 TypeScript 开发依赖。
 4. 根据 `exposeGeneratedSources`，将生成接口及 KVUE 实现加入 source set，或只接入 KSP / Kotlin 编译任务。
 5. 连接 npm 准备、接口生成、KSP、必要的源码整理任务与 Kotlin 编译。KSP 任务仍由官方 KSP 插件创建和执行。
@@ -96,7 +96,7 @@ npm 准备 → generateKvueJsComponents → KSP → Kotlin/JS 编译 → 打包
 插件包包含 JS 分析脚本，消费方无需复制本仓库的 `tools` 目录。
 
 需要标准 DOM 元素时，另外发布 `:kvui:publishToMavenLocal`，并在消费方 `jsMain` 中添加
-`implementation("org.kvue:kvui:0.1.0-SNAPSHOT")`。Gradle 插件不会自动添加 UI 包。
+`implementation("com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT")`。Gradle 插件不会自动添加 UI 包。
 KVUI 的标签是普通编译库声明，无需 KSP 生成或 IDEA 虚拟声明；表单绑定使用相同的二进制 `@VBind` 契约。
 
 ## 双向绑定的编译器展开
@@ -132,11 +132,20 @@ ElInput(modelValue = provided(text), onUpdateModelValue = { text = it })
 - 必需受控属性是否由直接值或绑定提供。未配对的必需属性仍由 Kotlin 普通必需参数检查。
 - 生成的 `bindXxx` / `vModel` 是否与已有参数重名；此类组件声明会在生成时报告冲突。
 
-update 事件至少需要一个值参数。额外参数不会写回；不定参 JS 事件使用第一个 payload。TS 联合类型或未知类型降级为 `Any` 时，编译器会在回写时转换为目标属性类型，错误的运行时值仍会导致类型转换错误，不能将 `Any` 当成精确静态类型。
+update 事件至少需要一个值参数。仅第一个值用于写回。编译器会先代入调用点的泛型实参，再检查事件返回的每个可能值能否写入目标。来自第三方组件的 `Any` 或 `Any?` 事件无法直接绑定到更窄的变量，不定参事件的首个值按 `Any?` 检查。KVUI 的原生表单由 Vue 的 DOM 指令决定写回值，使用单独的 `nativeDom` 标记。
+
+例如 Element Plus 的开关允许自定义字符串、数字和布尔值。只需要布尔状态时，可将读取和更新分开，明确处理接收的值。
+
+```kotlin
+ElSwitch(
+    modelValue = enabled,
+    onUpdateModelValue = { if (it is Boolean) enabled = it },
+)
+```
 
 常量、`val`、普通函数结果、属性引用、索引表达式与安全调用不能作为绑定目标。可以把需要的读写逻辑包装为带 getter/setter 的 Kotlin `var` 属性。
 
-生成入口用二进制保留的 `@VBind` / `@RequiredBindingProp` 参数标记传递契约，消费其他模块中已生成的 API 时也能展开。未启用编译器插件却调用绑定入口时，运行时会明确报错；普通 props / emits 调用仍可使用。
+生成入口用二进制保留的 `@VBind`、`@RequiredBindingProp` 和 `@JsDomain` 传递参数约束，消费其他模块中已生成的 API 时也能展开。未启用编译器插件时，绑定入口会在运行时报错，普通参数缺少联合类型和字面量检查。
 IDE 插件的 Kotlin Annotator 读取相同标记，使用 K2 符号、类型和可见性检查，在参数处标红；虚拟声明与 KSP 实现使用相同的绑定签名。
 
 目前编译器插件针对 Kotlin **2.4.21** 构建；IR API 随编译器版本变化，升级 Kotlin 时需要一起更新并验证。

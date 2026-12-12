@@ -1,6 +1,6 @@
 package {{PACKAGE}}
 
-import kvue.createApp
+import com.IceCreamQAQ.KVUE.createApp
 
 fun main() {
 {{ELEMENT_PLUS_STYLE}}

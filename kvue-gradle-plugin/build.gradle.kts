@@ -3,7 +3,7 @@ plugins {
     `java-gradle-plugin`
     `maven-publish`
 }
-group = "org.kvue"
+group = "com.IceCreamQAQ.KVUE"
 version = "0.1.0-SNAPSHOT"
 repositories { mavenCentral(); gradlePluginPortal() }
 kotlin { jvmToolchain(21) }
@@ -17,8 +17,8 @@ dependencies {
 gradlePlugin {
     plugins {
         create("kvue") {
-            id = "org.kvue"
-            implementationClass = "kvue.gradle.KvuePlugin"
+            id = "com.IceCreamQAQ.KVUE"
+            implementationClass = "com.IceCreamQAQ.KVUE.gradle.KvuePlugin"
             displayName = "KVUE component generation"
             description = "Configures KVUE runtime, KSP, and third-party JS/TS component imports."
         }
@@ -29,7 +29,7 @@ tasks.processResources {
     // KvueExtension defaults the runtime, KSP and compiler plugin artifacts to this plugin's own version.
     val pluginVersion = version.toString()
     inputs.property("kvueVersion", pluginVersion)
-    filesMatching("kvue/gradle/version.properties") { expand("version" to pluginVersion) }
+    filesMatching("com/IceCreamQAQ/KVUE/gradle/version.properties") { expand("version" to pluginVersion) }
 }
 publishing { repositories { maven { name = "test"; url = layout.buildDirectory.dir("test-repository").get().asFile.toURI() } } }
 tasks.test {

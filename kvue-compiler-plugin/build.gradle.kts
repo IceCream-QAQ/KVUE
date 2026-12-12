@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 
-group = "org.kvue"
+group = "com.IceCreamQAQ.KVUE"
 version = "0.1.0-SNAPSHOT"
 repositories { mavenCentral() }
 kotlin { jvmToolchain(21) }
@@ -16,8 +16,8 @@ publishing { publications { create<MavenPublication>("maven") { from(components[
 tasks.test {
     dependsOn(tasks.jar)
     systemProperty("kvue.compiler.jar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
-    systemProperty("kvue.content.runtime", rootProject.file("kvue-runtime/src/main/kotlin/kvue/vdom/ComponentContent.kt").absolutePath)
-    systemProperty("kvue.annotations.runtime", rootProject.file("kvue-runtime/src/main/kotlin/kvue/annotation/Annotations.kt").absolutePath)
-    inputs.file(rootProject.file("kvue-runtime/src/main/kotlin/kvue/vdom/ComponentContent.kt")).withPropertyName("componentContentRuntime")
-    inputs.file(rootProject.file("kvue-runtime/src/main/kotlin/kvue/annotation/Annotations.kt")).withPropertyName("runtimeAnnotations")
+    systemProperty("kvue.content.runtime", rootProject.file("kvue-runtime/src/main/kotlin/com/IceCreamQAQ/KVUE/vdom/ComponentContent.kt").absolutePath)
+    systemProperty("kvue.annotations.runtime", rootProject.file("kvue-runtime/src/main/kotlin/com/IceCreamQAQ/KVUE/annotation/Annotations.kt").absolutePath)
+    inputs.file(rootProject.file("kvue-runtime/src/main/kotlin/com/IceCreamQAQ/KVUE/vdom/ComponentContent.kt")).withPropertyName("componentContentRuntime")
+    inputs.file(rootProject.file("kvue-runtime/src/main/kotlin/com/IceCreamQAQ/KVUE/annotation/Annotations.kt")).withPropertyName("runtimeAnnotations")
 }

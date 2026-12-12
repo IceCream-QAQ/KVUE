@@ -127,7 +127,7 @@ implementation(npm("element-plus", "2.14.7"))
   "libraries": [
     {
       "module": "element-plus",
-      "package": "kvue.js.elementplus",
+      "package": "com.IceCreamQAQ.KVUE.js.elementplus",
       "exports": "*"
     }
   ]
@@ -153,7 +153,7 @@ implementation(npm("element-plus", "2.14.7"))
     {
       "module": "some-vue-library",
       "source": "./node_modules/some-vue-library/dist/index.mjs",
-      "package": "kvue.js.widgets",
+      "package": "com.IceCreamQAQ.KVUE.js.widgets",
       "exports": "*"
     }
   ]
@@ -192,10 +192,10 @@ Gradle 会跟踪生成器、npm 中的源码/声明、显式入口及报告中�
 例如在组件的 `body` 中使用生成的 Element Plus 接口：
 
 ```kotlin
-import kvue.js.elementplus.ElButton
-import kvue.js.elementplus.ElInput
-import kvue.provided
-import kvui.text
+import com.IceCreamQAQ.KVUE.js.elementplus.ElButton
+import com.IceCreamQAQ.KVUE.js.elementplus.ElInput
+import com.IceCreamQAQ.KVUE.provided
+import com.IceCreamQAQ.KVUE.kvui.text
 
 // text 是当前组件的 ref 属性。
 override val body = RenderFun {
@@ -244,22 +244,60 @@ facade 的 `asDynamic()` 用于未建模的公开接口。函数式组件没有�
 
 | TypeScript 声明 | 生成的 Kotlin 形态 |
 | --- | --- |
-| `string`、同类字符串字面量联合 | `String`，原始联合保留在 KDoc/报告中 |
+| `string`、同类字符串字面量联合 | `String`，对有限候选的输入附加 `@JsDomain` 检查 |
 | `number` | `Double` |
 | `boolean` | `Boolean` |
-| 数组 | `Array<T>` |
+| 数组、只读数组 | `Array<T>`、`Array<out T>` |
+| 普通记录 | 具名 `external interface` 和同名工厂函数 |
 | 普通函数 | Kotlin 函数类型 |
-| 部分 DOM 事件类型 | `org.w3c.dom.events` 类型 |
+| DOM 事件 | 匹配 lib.dom 来源的 Kotlin 类型，缺少直接对应时可退到已知事件父类 |
 | 可选、非空 prop | 可空参数，`null` 表示省略 |
 | 可选且允许 `null` 的 prop | `OptionalProp<T?>`，通过 `provided(null)` 显式传空值 |
 | rest 事件或 rest callback prop | 以 `Array<Any?>` 接收全部 JS 参数，生成适配函数 |
-| 异类联合、结构对象、无法准确表达的复杂类型 | `Any`/`Any?`，并记录转换说明 |
+| 异类联合、无法准确表达的复杂类型 | `Any`/`Any?` 并记录转换说明。可枚举的原始值输入还会带有类型约束 |
 
 类型放宽不会偷偷转成一个虚假的精确类型。使用复杂对象时应传 JS 原生对象或数组，例如通过 `jso(...)` 构建对象；不会自动把 Kotlin `Map`/`List` 序列化成第三方库的数据结构。
 
-作用域插槽通过 `slots.default { ... }`、`slots.item { ... }` 等函数的接收者提供参数。可表达的字段保留 Kotlin 类型；复杂结构对象、未知类型和未绑定泛型以 `dynamic` 暴露，原始对象始终可通过 `slotProps` 访问。支持泛型 SFC 的 `__ctx.slots` 声明；例如 Element Plus 表格列的 `row` 和 `$index`。具体写法及嵌套接收者规则见 [作用域插槽](slots.md#作用域插槽)。
+对于形状已知的记录，使用生成的同名函数构造原生 JS 对象。以测试组件 `Picker` 为例，调用时选项、当前值、更新事件和插槽共享一个类型参数。
 
-当前不自动生成字符串字面量枚举、任意 TypeScript 结构类型的 Kotlin wrapper，或组件库的普通服务 API。
+```kotlin
+val entry = PickerEntry(label = "北京", value = "BJ")
+var city = "BJ"
+Picker(entries = arrayOf(entry), vModel = city) {
+    slots.item { text(this.entry.label + value) }
+}
+```
+
+工厂省略未提供的可选字段。允许显式空值时传 `provided(null)`。只读数组的投影限制 Kotlin 侧写入，JS 仍收到原数组。记录有大小和嵌套深度限制，外部接口不会在运行时校验传入的 JS 对象。
+
+导入器仅为存在类型化输入的无约束参数生成泛型。开放的 `keyof R`、无法直接表达的上界和默认类型会记录降级原因。固定对象的键及字符串字面量联合可使用字面量、常量或所有分支都合法的 `if` / `when` 表达式。原始 `unknown` 插槽字段以 `Any?` 提供，使用前需显式收窄。其他未解析字段可通过 `slotProps` 读取。详见[作用域插槽](slots.md#作用域插槽)。
+
+显式 emit 优先。可识别的 `onXxx`、返回 `void` 的函数属性也提供链式方法，多次注册仍向 JS 传递一个函数。普通带返回值的回调保留原签名。需要传入未声明的属性时，可对返回节点调用 `property` 或 `listener`。
+
+`report.json` 中的 `diagnostics` 保留逐条说明，`diagnosticSummary` 按模块、组件、成员和原因汇总次数。一个成员可能产生多条记录。
+
+### 只有 import 入口的包
+
+如果 npm 包只提供 ES 模块入口，在应用的 Kotlin/JS 配置中启用 `useEsModules()`，并用 `jsBrowserDistribution` 检查生产打包。组件仍然通过 `kvue.components.json` 导入。应用负责加载组件库的 CSS。
+
+```kotlin
+kotlin {
+    js {
+        useEsModules()
+        browser()
+        binaries.executable()
+    }
+}
+```
+
+普通服务函数需要独立的 JS 绑定。例如，若名为 `only-import` 的包还导出了 `status(): string`，可在单独的 Kotlin 文件中声明它。
+
+```kotlin
+@file:JsModule("only-import")
+package sample
+
+external fun status(): String
+```
 
 源码分析有额外边界：
 

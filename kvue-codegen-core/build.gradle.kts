@@ -4,7 +4,7 @@ plugins {
     `maven-publish`
 }
 
-group = "org.kvue"
+group = "com.IceCreamQAQ.KVUE"
 version = "0.1.0-SNAPSHOT"
 repositories { mavenCentral() }
 kotlin { jvmToolchain(21) }

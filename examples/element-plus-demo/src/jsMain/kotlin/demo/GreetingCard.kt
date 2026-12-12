@@ -2,13 +2,13 @@ package demo
 
 import demo.elementplus.ElButton
 import demo.elementplus.ElCard
-import kvue.Component
-import kvue.annotation.Emit
-import kvue.annotation.Expose
-import kvue.annotation.Prop
-import kvue.annotation.VueComponent
-import kvue.vdom.RenderFun
-import kvui.*
+import com.IceCreamQAQ.KVUE.Component
+import com.IceCreamQAQ.KVUE.annotation.Emit
+import com.IceCreamQAQ.KVUE.annotation.Expose
+import com.IceCreamQAQ.KVUE.annotation.Prop
+import com.IceCreamQAQ.KVUE.annotation.VueComponent
+import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import com.IceCreamQAQ.KVUE.kvui.*
 
 @VueComponent
 class GreetingCard : Component() {

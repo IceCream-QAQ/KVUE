@@ -23,7 +23,7 @@
 
 - `src/jsMain/kotlin/demo/Playground.kt`：`ElInput(vModel = name)`、`ElSwitch(bindModelValue = enabled)`、`GreetingCard(bindName = name)`，均直接绑定可写属性。
 - `src/jsMain/kotlin/demo/GreetingCard.kt`：带 `@Prop` / `@Emit` 的 class 组件，`update:name` 会回写父组件的 name。修改声明后，编辑器会更新对应的 DSL 提示。
-- 页面中的 `main`、`div`、`label`、标题和文本使用 `kvui.*`，无需维护项目私有 HTML helper。
+- 页面中的 `main`、`div`、`label`、标题和文本使用 `com.IceCreamQAQ.KVUE.kvui.*`，无需维护项目私有 HTML helper。
 - 计数器进度使用 `by computed`，说明文字由 `watch(::count)` 更新，可同时观察委托读取、计算缓存和监听回调。
 - “聚焦输入框”通过 `ElInputVue.ref()` 调用 Element Plus 的 `focus()`；“调用子组件 greet”调用 Kotlin `@Expose` 方法。
 - 加一按钮演示 `.css {}.style {}.onClick {}`，子组件演示 `.ref(greeting).onReset {}`。

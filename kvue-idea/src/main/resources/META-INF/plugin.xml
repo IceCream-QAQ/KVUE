@@ -1,5 +1,5 @@
 <idea-plugin>
-    <id>org.kvue.idea</id>
+    <id>com.IceCreamQAQ.KVUE.idea</id>
     <name>KVUE</name>
     <vendor>KVUE</vendor>
     <description>Create KVUE projects and edit live Kotlin declarations for Vue components. Builds continue to use KSP.</description>
@@ -9,20 +9,20 @@
     <depends optional="true" config-file="kvue-gradle.xml">com.intellij.gradle</depends>
     <extensions defaultExtensionNs="org.jetbrains.kotlin">
         <supportsKotlinPluginMode supportsK1="false" supportsK2="true"/>
-        <kaResolveExtensionProvider implementation="kvue.idea.KvueResolveExtensionProvider"/>
+        <kaResolveExtensionProvider implementation="com.IceCreamQAQ.KVUE.idea.KvueResolveExtensionProvider"/>
     </extensions>
     <extensions defaultExtensionNs="com.intellij">
-        <gotoDeclarationHandler implementation="kvue.idea.KvueGotoDeclarationHandler" order="first"/>
-        <annotator language="kotlin" implementationClass="kvue.idea.KvueBindingAnnotator"/>
-        <annotator language="kotlin" implementationClass="kvue.idea.KvueSlotAnnotator"/>
-        <annotator language="kotlin" implementationClass="kvue.idea.KvuePropAnnotator"/>
-        <postStartupActivity implementation="kvue.idea.KvueStartupActivity"/>
+        <gotoDeclarationHandler implementation="com.IceCreamQAQ.KVUE.idea.KvueGotoDeclarationHandler" order="first"/>
+        <annotator language="kotlin" implementationClass="com.IceCreamQAQ.KVUE.idea.KvueBindingAnnotator"/>
+        <annotator language="kotlin" implementationClass="com.IceCreamQAQ.KVUE.idea.KvueSlotAnnotator"/>
+        <annotator language="kotlin" implementationClass="com.IceCreamQAQ.KVUE.idea.KvuePropAnnotator"/>
+        <postStartupActivity implementation="com.IceCreamQAQ.KVUE.idea.KvueStartupActivity"/>
     </extensions>
     <actions>
-        <group id="KVUE.Tools" text="KVUE" popup="true">
+        <group id="com.IceCreamQAQ.KVUE.Tools" text="KVUE" popup="true">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
-            <action id="KVUE.Refresh" class="kvue.idea.RefreshKvueDeclarationsAction" text="Refresh Component Declarations"/>
-            <action id="KVUE.Status" class="kvue.idea.KvueAnalysisStatusAction" text="Show Analysis Status"/>
+            <action id="com.IceCreamQAQ.KVUE.Refresh" class="com.IceCreamQAQ.KVUE.idea.RefreshKvueDeclarationsAction" text="Refresh Component Declarations"/>
+            <action id="com.IceCreamQAQ.KVUE.Status" class="com.IceCreamQAQ.KVUE.idea.KvueAnalysisStatusAction" text="Show Analysis Status"/>
         </group>
     </actions>
 </idea-plugin>

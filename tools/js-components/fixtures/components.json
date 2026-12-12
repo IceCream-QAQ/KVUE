@@ -3,36 +3,42 @@
     {
       "module": "./foreign-fixture.cjs",
       "declarations": "foreign-fixture.d.ts",
-      "package": "kvue.importer.fixtures.foreign",
+      "package": "com.IceCreamQAQ.KVUE.importer.fixtures.foreign",
       "exports": "*"
     },
     {
       "module": "./foreign-default.mjs",
       "declarations": "foreign-default.d.ts",
-      "package": "kvue.importer.fixtures.foreign",
+      "package": "com.IceCreamQAQ.KVUE.importer.fixtures.foreign",
       "exports": { "default": "ForeignDefault" }
     },
     {
       "module": "./foreign-commonjs.cjs",
       "declarations": "foreign-commonjs.d.ts",
-      "package": "kvue.importer.fixtures.foreign",
+      "package": "com.IceCreamQAQ.KVUE.importer.fixtures.foreign",
       "exports": { "export=": "ForeignCommonJs" }
     },
     {
       "module": "./source-options.mjs",
       "source": "source-options.mjs",
-      "package": "kvue.importer.fixtures.source",
+      "package": "com.IceCreamQAQ.KVUE.importer.fixtures.source",
       "exports": "*"
     },
     {
       "module": "./source-commonjs.cjs",
       "source": "source-commonjs.cjs",
-      "package": "kvue.importer.fixtures.source",
+      "package": "com.IceCreamQAQ.KVUE.importer.fixtures.source",
       "exports": { "export=": "SourceCommonJs" }
     },
     {
+      "module": "./controls.cjs",
+      "declarations": "controls.d.ts",
+      "package": "com.IceCreamQAQ.KVUE.importer.fixtures.controls",
+      "exports": "*"
+    },
+    {
       "module": "element-plus",
-      "package": "kvue.importer.fixtures.elementplus",
+      "package": "com.IceCreamQAQ.KVUE.importer.fixtures.elementplus",
       "exports": ["ElButton", "ElInput", "ElTable", "ElTableColumn"]
     }
   ]

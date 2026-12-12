@@ -10,16 +10,16 @@ import demo.elementplus.ElSwitch
 import demo.elementplus.ElTag
 import demo.elementplus.ElTable
 import demo.elementplus.ElTableColumn
-import kvue.Component
-import kvue.`fun`.jso
-import kvue.annotation.VueComponent
-import kvue.vdom.RenderFun
-import kvue.vdom.Transition
-import kvue.vdom.knode.css
-import kvue.vdom.knode.style
-import kvue.watch
-import kvue.show
-import kvui.*
+import com.IceCreamQAQ.KVUE.Component
+import com.IceCreamQAQ.KVUE.`fun`.jso
+import com.IceCreamQAQ.KVUE.annotation.VueComponent
+import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import com.IceCreamQAQ.KVUE.vdom.Transition
+import com.IceCreamQAQ.KVUE.vdom.knode.css
+import com.IceCreamQAQ.KVUE.vdom.knode.style
+import com.IceCreamQAQ.KVUE.watch
+import com.IceCreamQAQ.KVUE.show
+import com.IceCreamQAQ.KVUE.kvui.*
 
 @VueComponent
 class Playground : Component() {
@@ -67,7 +67,8 @@ class Playground : Component() {
                     div(className = "switch-row") {
                         span { text("启用计数器") }
                         ElSwitch(
-                            bindModelValue = enabled,
+                            modelValue = enabled,
+                            onUpdateModelValue = { if (it is Boolean) enabled = it },
                             ariaLabel = "启用计数器",
                         )
                     }

@@ -6,6 +6,8 @@ KVUE 以 Kotlin 类声明组件，通过 KSP 生成可复用的 Vue 组件定义
 
 当前开发版本为 `0.1.0-SNAPSHOT`。下面的体验流程使用工作区内的本地依赖仓库。
 
+当前版本统一使用 `com.IceCreamQAQ.KVUE` 作为 Kotlin 根包、Maven group 和 Gradle 插件 ID。标准元素位于 `com.IceCreamQAQ.KVUE.kvui`，Vue 原生绑定位于 `com.IceCreamQAQ.KVUE.vue`。IDEA 插件 ID 为 `com.IceCreamQAQ.KVUE.idea`。迁移旧工程时请同步更新依赖、插件和导入，重新生成组件接口，并在安装新 IDEA 插件前停用旧插件。
+
 ## 主要能力
 
 - **声明组件**：使用 `@VueComponent`、`@Prop`、`@Emit` 和 `@Expose` 描述组件、输入属性、事件和公开接口。
@@ -75,24 +77,24 @@ Set-Location examples/element-plus-demo
 
 ## 声明和使用组件
 
-接入 `org.kvue` Gradle 插件并添加 KVUI 依赖后，可以编写下面的组件。依赖仓库、插件和源码目录配置见 [构建接入说明](docs/ide-and-build.md#gradle-插件做了什么)。
+接入 `com.IceCreamQAQ.KVUE` Gradle 插件并添加 KVUI 依赖后，可以编写下面的组件。依赖仓库、插件和源码目录配置见 [构建接入说明](docs/ide-and-build.md#gradle-插件做了什么)。
 
 ```kotlin
 package demo
 
-import kvue.Component
-import kvue.annotation.Emit
-import kvue.annotation.Expose
-import kvue.annotation.Prop
-import kvue.annotation.VueComponent
-import kvue.createApp
-import kvue.vdom.RenderFun
-import kvue.vdom.knode.css
-import kvue.vdom.knode.style
-import kvui.button
-import kvui.div
-import kvui.p
-import kvui.text
+import com.IceCreamQAQ.KVUE.Component
+import com.IceCreamQAQ.KVUE.annotation.Emit
+import com.IceCreamQAQ.KVUE.annotation.Expose
+import com.IceCreamQAQ.KVUE.annotation.Prop
+import com.IceCreamQAQ.KVUE.annotation.VueComponent
+import com.IceCreamQAQ.KVUE.createApp
+import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import com.IceCreamQAQ.KVUE.vdom.knode.css
+import com.IceCreamQAQ.KVUE.vdom.knode.style
+import com.IceCreamQAQ.KVUE.kvui.button
+import com.IceCreamQAQ.KVUE.kvui.div
+import com.IceCreamQAQ.KVUE.kvui.p
+import com.IceCreamQAQ.KVUE.kvui.text
 
 @VueComponent
 class Counter : Component() {
@@ -182,7 +184,7 @@ fun main() {
 
 事件使用 `@Emit` 和 `event()` 委托声明，支持无参数和多参数回调。事件名 `saved`、`changed` 和 `update:modelValue` 分别生成 `onSaved`、`onChanged` 和 `onUpdateModelValue` 参数及链式方法。
 
-参数监听器在前，链式监听器按调用顺序追加。同名事件不会互相覆盖，也不会覆盖双向绑定的回写逻辑。重新渲染会更新监听配置，不会跨渲染累积订阅。
+参数监听器在前，链式监听器按调用顺序追加。同一节点的同一事件只登记一次相同的函数引用。重新渲染会更新监听配置，不会跨渲染累积订阅。
 
 ## 双向绑定与响应式监听
 
@@ -204,7 +206,7 @@ override val body = RenderFun {
 监听委托属性时，传入属性引用或读取函数：
 
 ```kotlin
-// 在组件初始化阶段调用，需要导入 kvue.watch。
+// 在组件初始化阶段调用，需要导入 com.IceCreamQAQ.KVUE.watch。
 watch(::count) { value, old ->
     println("计数变化：$old → $value")
 }
@@ -232,7 +234,7 @@ watch({ count * 2 }) { value, _ ->
 
 ## 标准元素、样式与插槽
 
-添加 `org.kvue:kvui:0.1.0-SNAPSHOT` 依赖并导入 `kvui.*`，即可使用标准 HTML 元素：
+添加 `com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT` 依赖并导入 `com.IceCreamQAQ.KVUE.kvui.*`，即可使用标准 HTML 元素：
 
 ```kotlin
 override val body = RenderFun {
@@ -248,18 +250,18 @@ override val body = RenderFun {
 
 `.css {}` 用于添加或按条件添加类名，`.style {}` 用于合并内联样式。两者都会保留具体节点类型，因此后面仍能继续调用组件的事件方法。它们不生成样式表、选择器或伪类规则。
 
-组件内容块中的普通内容组成默认插槽，具名插槽可以直接写为 `slot("header") { ... }`。声明了名称的组件还提供 `slots.header { ... }`，与 `kvui.header` 等 HTML 函数区分。原生组件使用 `@SlotNames` 声明名称，第三方组件从 TypeScript 声明中读取。各插槽仍按需执行。
+组件内容块中的普通内容组成默认插槽，具名插槽可以直接写为 `slot("header") { ... }`。声明了名称的组件还提供 `slots.header { ... }`，与 `com.IceCreamQAQ.KVUE.kvui.header` 等 HTML 函数区分。原生组件使用 `@SlotNames` 声明名称，第三方组件从 TypeScript 声明中读取。各插槽仍按需执行。
 
 原有 `节点.slot("header") { ... }` 也可使用，并能继续链式配置。作用域插槽通过 `slots.item { text(row.name) }` 的接收者读取参数，原生组件用嵌套的 `@Slot("item") interface` 声明字段；第三方组件从 TS／JSDoc 读取。显式 `slot("item")` 可通过 `slotProps` 读取原始参数。内嵌声明的位置、类型边界和复用方式见 [插槽说明](docs/slots.md)。
 
 KVUE 将单根直接交给 Vue，使组件指令和过渡动画作用于真实根元素；多根返回 Fragment，并需要明确选择属性的落点。根节点数量会变化且需要保留子组件状态时，使用显式 `Fragment { ... }` 分组。
 原生标签、表单绑定和属性边界见 [KVUI 使用说明](kvui/README.md)。
 
-`kvue.show` 提供链式 `v-show`，`directive<T> { ... }` 提供类型化自定义指令。`kvue.vdom` 包提供 `Transition`、`TransitionGroup`、`KeepAlive`、`Teleport`、`Suspense`、`Fragment` 和动态 `component(...)`；异步组件使用 `kvue.defineAsyncComponent`。具体用法与根结构迁移说明见 [指令与内置组件](docs/directives-and-builtins.md)。
+`com.IceCreamQAQ.KVUE.show` 提供链式 `v-show`，`directive<T> { ... }` 提供类型化自定义指令。`com.IceCreamQAQ.KVUE.vdom` 包提供 `Transition`、`TransitionGroup`、`KeepAlive`、`Teleport`、`Suspense`、`Fragment` 和动态 `component(...)`；异步组件使用 `com.IceCreamQAQ.KVUE.defineAsyncComponent`。具体用法与根结构迁移说明见 [指令与内置组件](docs/directives-and-builtins.md)。
 
 ## 导入第三方 Vue 组件
 
-应用启用 `org.kvue` Gradle 插件后，在 Kotlin/JS 依赖中添加组件库：
+应用启用 `com.IceCreamQAQ.KVUE` Gradle 插件后，在 Kotlin/JS 依赖中添加组件库：
 
 ```kotlin
 implementation(npm("element-plus", "2.14.7"))

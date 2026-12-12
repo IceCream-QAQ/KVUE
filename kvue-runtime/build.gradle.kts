@@ -1,11 +1,11 @@
 plugins {
     kotlin("multiplatform")
     id("com.google.devtools.ksp")
-    id("org.kvue")
+    id("com.IceCreamQAQ.KVUE")
     `maven-publish`
 }
 
-group = "org.kvue"
+group = "com.IceCreamQAQ.KVUE"
 version = "0.1.0-SNAPSHOT"
 repositories { mavenCentral() }
 kotlin {

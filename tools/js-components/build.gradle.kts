@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 plugins {
     kotlin("multiplatform")
     id("com.google.devtools.ksp")
-    id("org.kvue")
+    id("com.IceCreamQAQ.KVUE")
 }
 
 repositories { mavenCentral() }

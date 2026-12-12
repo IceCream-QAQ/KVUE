@@ -1,7 +1,7 @@
 plugins {
     kotlin("multiplatform") version "2.4.21"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("org.kvue") version "0.1.0-SNAPSHOT"
+    id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"
 }
 
 repositories {
@@ -24,7 +24,7 @@ kotlin {
     }
     sourceSets {
         jsMain.dependencies {
-            implementation("org.kvue:kvui:0.1.0-SNAPSHOT")
+            implementation("com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT")
             implementation(npm("element-plus", "2.14.7"))
         }
     }

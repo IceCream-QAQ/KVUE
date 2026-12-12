@@ -19,7 +19,7 @@ test('extracts named slots from intersected component constructors and emits the
   const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kvue-slot-schema-'));
   try {
     generate(configuration, nodeModules, directory, configDirectory);
-    const schema = fs.readFileSync(path.join(directory, 'kotlin/kvue/importer/fixtures/foreign/ForeignCounter.kt'), 'utf8');
+    const schema = fs.readFileSync(path.join(directory, 'kotlin/com/IceCreamQAQ/KVUE/importer/fixtures/foreign/ForeignCounter.kt'), 'utf8');
     assert.ok(schema.includes('@SlotNames("default", "header", "item")'));
     assert.ok(schema.includes('@Slot("item")'));
     assert.ok(schema.includes('val index: Double'));
@@ -32,13 +32,14 @@ test('extracts named slots from intersected component constructors and emits the
   }
 });
 
-test('slot receivers preserve primitive, optional and callback fields with dynamic JS object fallback', () => {
+test('slot receivers preserve primitive, optional, record and callback fields', () => {
   const slots = component('ForeignCounter').scopedSlots;
   assert.deepEqual(slots.find(slot => slot.name === 'default').properties, [
     { name: 'count', memberName: 'count', kotlin: 'Double' },
   ]);
   const fields = slots.find(slot => slot.name === 'item').properties;
-  assert.equal(fields.find(field => field.name === 'row').kotlin, 'dynamic');
+  assert.equal(fields.find(field => field.name === 'row').kotlin, 'ForeignCounterRow');
+  assert.equal(component('ForeignCounter').records[0].fields[0].kotlin, 'String');
   assert.equal(fields.find(field => field.name === 'format').kotlin, '(String) -> String');
   assert.equal(fields.find(field => field.name === 'data-id').memberName, 'dataId');
   assert.equal(slots.some(slot => slot.name === 'header'), false);
@@ -146,7 +147,7 @@ test('navigation coordinates use UTF-16 columns and survive CRLF line endings', 
 });
 
 test('discovers named, default, CommonJS, functional and plain options components', () => {
-  assert.deepEqual(report.components.filter(value => value.analysis === 'declaration').map(value => value.name).sort(), ['ElButton', 'ElInput', 'ElTable', 'ElTableColumn', 'ForeignCommonJs', 'ForeignCounter', 'ForeignDefault', 'ForeignFunctional', 'ForeignOptions']);
+  assert.deepEqual(report.components.filter(value => value.analysis === 'declaration' && value.module !== './controls.cjs').map(value => value.name).sort(), ['ElButton', 'ElInput', 'ElTable', 'ElTableColumn', 'ForeignCommonJs', 'ForeignCounter', 'ForeignDefault', 'ForeignFunctional', 'ForeignOptions']);
   assert.equal(component('ForeignFunctional').kind, 'functional');
   assert.equal(component('ForeignOptions').kind, 'options');
   assert.ok(report.skipped.some(value => value.exportName === 'installer'));
@@ -298,4 +299,75 @@ test('regeneration removes stale generated declarations and preserves unrelated 
   const content = fs.readFileSync(path.join(output, second.files[0]), 'utf8');
   assert.match(content, /@JsComponent/);
   assert.match(content, /variadic = true/);
+});
+
+test('DOM mappings require lib.dom provenance and keep function props separate from emits', () => {
+  const prop = (name, key) => component(name).props.find(p => p.name === key);
+  assert.equal(prop('BareAction', 'onClick'), undefined);
+  assert.equal(prop('CallbackAction', 'onClick').listener, true);
+  assert.equal(component('CallbackAction').events.length, 0);
+  assert.equal(prop('EmitAction', 'onClick'), undefined);
+  assert.deepEqual(component('EmitAction').events.map(e => e.name), ['click']);
+  assert.equal(prop('NativeAction', 'onClick').kotlin, '(org.w3c.dom.pointerevents.PointerEvent) -> Unit');
+  assert.equal(prop('NativeEditor', 'onInput').kotlin, '(org.w3c.dom.events.InputEvent) -> Unit');
+  assert.equal(prop('NativeEditor', 'onSubmit').kotlin, '(org.w3c.dom.events.Event) -> Unit');
+  assert.ok(report.diagnostics.some(d => d.typescript === 'SubmitEvent' && d.reason.includes('Kotlin parent')));
+  assert.deepEqual(prop('BareAction', 'variant').domain, ['=solid', '=quiet']);
+  assert.deepEqual(prop('ScalarEditor', 'width').domain, ['string', 'number']);
+});
+
+test('concrete, open, bounded and any arguments have different generated contracts', () => {
+  const slot = (name, field) => component(name).scopedSlots[0].properties.find(p => p.name === field).kotlin;
+  const text = component('TextPicker');
+  assert.equal(text.props.find(p => p.name === 'entries').kotlin, 'Array<out TextPickerEntry>');
+  assert.deepEqual(text.records[0].fields.map(f => [f.name, f.kotlin, f.optional]), [
+    ['label', 'String', false], ['value', 'String', false], ['disabled', 'Boolean', true],
+  ]);
+  assert.equal(slot('TextPicker', 'entry'), 'TextPickerEntry');
+  assert.equal(slot('People', 'row'), 'PeoplePerson');
+  assert.equal(slot('People', 'value'), 'Any?');
+  assert.deepEqual(component('People').props.find(p => p.name === 'rowKey').domain.sort(), ['=id', '=name']);
+  assert.deepEqual(component('Picker').typeParameters, ['T']);
+  assert.deepEqual(component('Picker').events[0].arguments, ['T']);
+  assert.equal(slot('Picker', 'entry'), 'PickerEntry<T>');
+  assert.equal(slot('Picker', 'value'), 'T');
+  assert.equal(slot('Grid', 'row'), 'R');
+  assert.equal(slot('Grid', 'value'), 'Any?');
+  assert.deepEqual(component('LimitedPicker').typeParameters, []);
+  assert.deepEqual(component('LimitedPicker').records[0].fields.find(f => f.name === 'value').domain, ['string', 'number']);
+  assert.deepEqual(component('UntypedPicker').typeParameters, []);
+  assert.ok(report.diagnostics.some(d => d.component === 'UntypedPicker' && d.typescript === 'any'));
+  assert.equal(report.diagnosticSummary.reduce((n, item) => n + item.count, 0), report.diagnostics.length);
+});
+
+test('records terminate recursive aliases, keep omission and avoid DOM and listener false positives', t => {
+  const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kvue-records-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const declarations = path.join(directory, 'records.d.ts');
+  fs.writeFileSync(declarations, `
+    interface PointerEvent { custom: boolean }
+    type Leaf = { label: string; next?: Leaf; hint?: string | null }
+    interface Tree { leaves: readonly Leaf[] }
+    export declare const OutputOnly: <T>(p: {}) => {
+      __ctx?: { props: {}; emit: (e: "changed", value: T) => void; slots: {} }
+    }
+    export declare const Widget: new () => {
+      $props: { tree: Tree; onCheck?: (e: PointerEvent) => boolean; class?: string; style?: string }
+      $emit: {}; $slots: {}; class: string; style: string; focus(): void
+    }
+  `);
+  const result = generate({ libraries: [{ module: 'tree', package: 'trees', declarations }] }, nodeModules, path.join(directory, 'out'));
+  const widget = result.components.find(c => c.name === 'Widget');
+  assert.deepEqual(result.components.find(c => c.name === 'OutputOnly').typeParameters, []);
+  assert.ok(result.diagnostics.some(d => d.component === 'OutputOnly' && d.reason.includes('No typed input')));
+  const leaf = widget.records.find(r => r.name === 'WidgetLeaf');
+  assert.equal(leaf.fields.find(f => f.name === 'next').kotlin, 'WidgetLeaf');
+  const check = widget.props.find(p => p.name === 'onCheck');
+  assert.equal(check.listener, false);
+  assert.equal(check.kotlin, '(WidgetPointerEvent) -> Boolean');
+  assert.deepEqual(widget.exposedProperties, []);
+  assert.deepEqual(widget.methods.map(m => m.name), ['focus']);
+  const kotlin = fs.readFileSync(path.join(directory, 'out', result.files.find(f => f.endsWith('Widget.kt'))), 'utf8');
+  assert.match(kotlin, /hint: .*OptionalProp<String\?>/);
+  assert.match(kotlin, /if \(hint is .*Value<\*>\) record\["hint"\] = hint.value/);
 });

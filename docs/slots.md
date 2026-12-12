@@ -32,7 +32,7 @@ AComponent {
 }
 ```
 
-`slots.header {}` 表示插槽，`kvui.header {}` 或导入后的 `header {}` 仍然表示 HTML 元素。不会生成裸露的 `header`、`footer` 插槽函数，因此它们不会遮蔽同名组件或 DOM 函数。
+`slots.header {}` 表示插槽，`com.IceCreamQAQ.KVUE.kvui.header {}` 或导入后的 `header {}` 仍然表示 HTML 元素。不会生成裸露的 `header`、`footer` 插槽函数，因此它们不会遮蔽同名组件或 DOM 函数。
 
 原生 Kotlin 组件通过 `@SlotNames` 声明名称：
 
@@ -69,7 +69,7 @@ ElTableColumn(label = "名字") {
 }
 ```
 
-这里 `row`、`column` 来自 Element Plus 的插槽参数；原始 `$index` 转换为 Kotlin 成员 `index`，类型为 `Double`。IDEA 在首次构建前提供相同的字段补全和类型检查。第三方声明中的结构对象、未知类型和未绑定泛型保留为 `dynamic`，例如此处的 `row`；这部分字段访问没有静态类型保证。数字、字符串、布尔值、可选字段和可表达的函数签名保留类型。不会推断 `ElTable(data = ...)` 的数据类型来替换第三方泛型。
+这里 `row`、`column` 来自 Element Plus 的插槽参数。原始 `$index` 转换为 Kotlin 成员 `index`，类型为 `Double`。IDEA 在首次构建前提供相同的字段补全和类型检查。固定记录和同一组件内可表达的泛型保留字段类型，原始 `unknown` 需要在使用前收窄。上例的 `ElTableColumn` 与提供数据的 `ElTable` 是独立组件，导入器无法跨两者证明行类型，因而保留 `dynamic`。
 
 进入嵌套的 DOM 或组件 lambda 后，`this` 按 Kotlin DSL 规则切换到新的渲染作用域。可先保存字段，或显式引用外层接收者：
 
@@ -115,7 +115,9 @@ RowView {
 }
 ```
 
-`@Slot` 同时声明插槽名称，无需再加入 `@SlotNames`。支持从基类继承插槽声明，以及接口属性继承中的具体泛型替换。声明接口本身不能有未绑定的类型参数，属性必须是可访问的 `val`；`@SlotProp("原始名称")` 可指定 JS 字段名。与接收者自身 API 冲突的字段会追加 `Prop`，例如原始 `slotProps` 字段生成 `slotPropsProp`。
+`@Slot` 同时声明插槽名称，无需再加入 `@SlotNames`。支持从基类继承插槽声明，以及接口属性继承中的具体泛型替换。属性必须是可访问的 `val`。`@SlotProp("原始名称")` 可指定 JS 字段名。与接收者自身 API 冲突的字段会追加 `Prop`，例如原始 `slotProps` 字段生成 `slotPropsProp`。
+
+原生 `@VueComponent` 及其插槽声明保持非泛型。手写 `@JsComponent` 接口可以声明无约束类型参数。嵌套的 `@Slot` 接口需按相同顺序声明同名参数，例如 `Choice<T>` 内的 `Item<T>`。渲染函数、节点和插槽接收者在一次调用中共享实参，组件定义仍由所有调用复用。
 
 出口仍接受 `Map<String, Any?>`，组件作者需要保证传出的名称和类型符合接口；接口不会自动验证运行时 JS 数据。
 
@@ -182,7 +184,7 @@ AComponent()
 
 同名插槽多次注册时，内容按注册顺序拼接。拥有对应事件的组件可以继续链式注册事件。
 
-组件尾随块的类型现在是 `ComponentContent<AComponentVue.Content>`，其接收者继承 `RenderGroup`，并提供该组件的 `slots`。辅助类型放在 `AComponentVue` 对象内部，避免与组件库中已有的 `XxxContent` 等组件同名。已有的独立 `RenderFun` 可以通过 `kvue.vdom.asComponentContent` 适配：
+组件尾随块的类型现在是 `ComponentContent<AComponentVue.Content>`，其接收者继承 `RenderGroup`，并提供该组件的 `slots`。辅助类型放在 `AComponentVue` 对象内部，避免与组件库中已有的 `XxxContent` 等组件同名。已有的独立 `RenderFun` 可以通过 `com.IceCreamQAQ.KVUE.vdom.asComponentContent` 适配：
 
 ```kotlin
 val reusable = RenderFun { text("复用内容") }

@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 
-group = "org.kvue"
+group = "com.IceCreamQAQ.KVUE"
 version = "0.1.0-SNAPSHOT"
 repositories {
     mavenCentral()
@@ -50,7 +50,7 @@ tasks.processResources {
     // New projects default to the KVUE release this plugin was built with.
     val pluginVersion = version.toString()
     inputs.property("kvueVersion", pluginVersion)
-    filesMatching("kvue/idea/version.properties") { expand("version" to pluginVersion) }
+    filesMatching("com/IceCreamQAQ/KVUE/idea/version.properties") { expand("version" to pluginVersion) }
 }
 tasks.named<JavaExec>("runIde") {
     // The sandbox keeps its Gradle model between runs, while our locally published SNAPSHOT changes.
@@ -67,6 +67,8 @@ val prepareRuntimeKlib = tasks.register<Exec>("prepareRuntimeKlib") {
 }
 tasks.test {
     dependsOn(prepareRuntimeKlib)
+    // Keep the mismatched diagnostic in the Actions log even after test artifacts expire.
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     inputs.file(runtimeKlib).withPropertyName("kvueRuntimeKlib")
     inputs.file(kvuiKlib).withPropertyName("kvuiKlib")
     maxHeapSize = "2g"

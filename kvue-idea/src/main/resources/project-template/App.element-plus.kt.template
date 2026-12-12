@@ -3,10 +3,10 @@ package {{PACKAGE}}
 import {{PACKAGE}}.elementplus.ElButton
 import {{PACKAGE}}.elementplus.ElCard
 import {{PACKAGE}}.elementplus.ElInput
-import kvue.Component
-import kvue.annotation.VueComponent
-import kvue.vdom.RenderFun
-import kvui.*
+import com.IceCreamQAQ.KVUE.Component
+import com.IceCreamQAQ.KVUE.annotation.VueComponent
+import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import com.IceCreamQAQ.KVUE.kvui.*
 
 @VueComponent
 class App : Component() {

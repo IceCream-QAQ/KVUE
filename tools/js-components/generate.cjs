@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
 const sourceAnalyzer = require('./source-analysis.cjs');
+const { recordRegistry, renderRecords, carriesParameter } = require('./records.cjs');
 
 const GLOBAL_PROPS = new Set(['key', 'ref', 'ref_for', 'ref_key', 'class', 'style']);
 const KOTLIN_KEYWORDS = new Set(('as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while').split(' '));
@@ -13,6 +14,8 @@ const DOM_TYPES = new Map([
   ['MouseEvent', 'org.w3c.dom.events.MouseEvent'],
   ['KeyboardEvent', 'org.w3c.dom.events.KeyboardEvent'],
   ['FocusEvent', 'org.w3c.dom.events.FocusEvent'],
+  ['PointerEvent', 'org.w3c.dom.pointerevents.PointerEvent'],
+  ['InputEvent', 'org.w3c.dom.events.InputEvent'],
   ['Element', 'org.w3c.dom.Element'],
   ['HTMLElement', 'org.w3c.dom.HTMLElement'],
   ['HTMLInputElement', 'org.w3c.dom.HTMLInputElement'],
@@ -117,7 +120,9 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
   const components = [];
   const skipped = [];
   const names = new Set();
+  const recordNames = new Set();
   let location = {};
+  let records, parameters;
   const typeText = type => checker.typeToString(type, source, ts.TypeFormatFlags.NoTruncation).slice(0, 2000);
   const symbolType = symbol => checker.getTypeOfSymbolAtLocation(symbol, symbol.valueDeclaration || symbol.declarations?.[0] || source);
   const propertyType = (type, name) => { const symbol = type.getProperty(name); return symbol && symbolType(symbol); };
@@ -149,7 +154,8 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
 
   function toKotlin(type, depth = 0, undefinedAsNull = false) {
     if (depth > 7) return fallback(type, 'Type nesting limit; use a JS object for this value.');
-    if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) return fallback(type, 'TypeScript any/unknown has no narrower Kotlin contract.', true);
+    if (type.flags & ts.TypeFlags.Any) return fallback(type, 'Source any has no narrower Kotlin contract.', true);
+    if (type.flags & ts.TypeFlags.Unknown) return fallback(type, 'Source unknown requires explicit narrowing.', true);
     if (type.isUnion()) {
       const allowNull = type.types.some(item => item.flags & ts.TypeFlags.Null) ||
         (undefinedAsNull && type.types.some(item => item.flags & ts.TypeFlags.Undefined));
@@ -158,15 +164,25 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
       const converted = members.map(item => toKotlin(item, depth + 1, undefinedAsNull));
       const kinds = [...new Set(converted.map(item => item.kotlin))];
       let result = kinds.length === 1 ? converted[0] : fallback(type, 'Heterogeneous union widened to Any.', allowNull);
+      if (members.every(item => item.flags & (ts.TypeFlags.String | ts.TypeFlags.StringLiteral |
+          ts.TypeFlags.Number | ts.TypeFlags.BooleanLike))) {
+        const domain = [...new Set(members.map(item => item.flags & ts.TypeFlags.StringLiteral ? '=' + item.value :
+          item.flags & ts.TypeFlags.String ? 'string' : item.flags & ts.TypeFlags.Number ? 'number' : 'boolean'))];
+        if (domain.length > 1 || domain[0].startsWith('=')) result = { ...result, domain };
+      }
       return { ...result, kotlin: allowNull ? nullable(result.kotlin) : result.kotlin };
     }
+    if (type.flags & ts.TypeFlags.StringLiteral) return { kotlin: 'String', variadic: false, domain: ['=' + type.value] };
     if (type.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.TemplateLiteral)) return { kotlin: 'String', variadic: false };
     if (type.flags & ts.TypeFlags.NumberLike) return { kotlin: 'Double', variadic: false };
     if (type.flags & ts.TypeFlags.BooleanLike) return { kotlin: 'Boolean', variadic: false };
     if (type.flags & ts.TypeFlags.Void) return { kotlin: 'Unit', variadic: false };
     if (type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)) return { kotlin: 'Any?', variadic: false };
     if (type.flags & ts.TypeFlags.TypeParameter) {
+      const parameter = parameters.get(type);
+      if (parameter) return { kotlin: parameter, variadic: false };
       const bound = checker.getBaseConstraintOfType(type);
+      if (bound && bound !== type) warn('Generic bound cannot preserve parameter identity. Using the bound only.', type);
       return bound && bound !== type ? toKotlin(bound, depth + 1, undefinedAsNull) : fallback(type, 'Unbound generic parameter widened to Any.', true);
     }
     if (type.isIntersection()) {
@@ -174,13 +190,14 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
       if (scalar) return toKotlin(scalar, depth + 1, undefinedAsNull);
     }
     const symbol = type.getSymbol();
-    const domType = symbol && DOM_TYPES.get(symbol.name);
-    if (domType && symbol.declarations?.some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').endsWith('/lib.dom.d.ts'))) {
+    const domType = domMapping(type);
+    if (domType) {
       return { kotlin: domType, variadic: false };
     }
     if (checker.isArrayType(type) || (symbol?.name === 'ReadonlyArray' && type.typeArguments?.length)) {
       const item = checker.getTypeArguments(type)[0];
-      return { kotlin: `Array<${toKotlin(item, depth + 1, true).kotlin}>`, variadic: false };
+      const projection = symbol?.name === 'ReadonlyArray' ? 'out ' : '';
+      return { kotlin: `Array<${projection}${toKotlin(item, depth + 1, true).kotlin}>`, variadic: false };
     }
     if (checker.isTupleType(type)) return fallback(type, 'Tuple widened to Any; its JS array representation is preserved.');
     const calls = type.getCallSignatures();
@@ -196,9 +213,30 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
         const result = toKotlin(item.type, depth + 1, true).kotlin;
         return item.optional ? nullable(result) : result;
       });
-      return { kotlin: `(${args.join(', ')}) -> ${returns}`, variadic: false };
+      return { kotlin: `(${args.join(', ')}) -> ${returns}`, variadic: false,
+        returnsVoid: !!(checker.getReturnTypeOfSignature(calls[0]).flags & ts.TypeFlags.Void) };
     }
+    const record = records.resolve(type, depth, location.member);
+    if (record) return { kotlin: record, variadic: false };
     return fallback(type, 'Structural or unsupported type widened to Any; pass the original JS value.');
+  }
+
+  function domMapping(type, seen = new Set()) {
+    const symbol = type.getSymbol();
+    if (seen.has(type) || !symbol?.declarations?.some(d => program.isSourceFileDefaultLibrary(d.getSourceFile()) &&
+        path.basename(d.getSourceFile().fileName) === 'lib.dom.d.ts')) return null;
+    seen.add(type);
+    const known = DOM_TYPES.get(symbol.name);
+    if (known) return known;
+    if (!symbol.name.endsWith('Event') || !(type.objectFlags & ts.ObjectFlags.Interface)) return null;
+    for (const parent of checker.getBaseTypes(type)) {
+      const mapped = domMapping(parent, seen);
+      if (mapped) {
+        if (seen.values().next().value === type) warn('DOM event exposed through its Kotlin parent ' + mapped + '.', type);
+        return mapped;
+      }
+    }
+    return null;
   }
 
   function eventNames(type) {
@@ -228,11 +266,11 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
               for (const field of props.getProperties()) {
                 const previous = location;
                 location = { ...location, member: 'slot:' + symbol.name + '.' + field.name };
-                const noteStart = diagnostics.length;
-                const converted = toKotlin(symbolType(field), 0, true);
-                let kotlin = converted.variadic || /^Any\??$/.test(converted.kotlin) ? 'dynamic' : converted.kotlin;
+                const fieldType = symbolType(field);
+                const converted = toKotlin(fieldType, 0, true);
+                let kotlin = fieldType.flags & ts.TypeFlags.Unknown ? 'Any?' :
+                  converted.variadic || /^Any\??$/.test(converted.kotlin) ? 'dynamic' : converted.kotlin;
                 if (kotlin === 'dynamic') {
-                  diagnostics.length = noteStart;
                   warn('Slot field cannot be represented precisely; exposed as dynamic.', symbolType(field));
                 }
                 if (kotlin !== 'dynamic' && (optionalProps || field.flags & ts.SymbolFlags.Optional)) kotlin = nullable(kotlin);
@@ -315,7 +353,8 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
     for (const signature of constructors) {
       const instance = checker.getReturnTypeOfSignature(signature);
       const props = propertyType(instance, '$props');
-      if (props && instance.getProperty('$emit')) return { kind: 'stateful', instance, props, emits: propertyType(instance, '$emit'), slotTypes };
+      if (props && instance.getProperty('$emit')) return { kind: 'stateful', instance, props,
+        emits: propertyType(instance, '$emit'), slotTypes, typeParameters: signature.typeParameters || [] };
     }
     const calls = type.getCallSignatures();
     // Vue language-tools represents generic SFCs as callable declarations whose VNode
@@ -328,7 +367,8 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
       const emits = context && propertyType(context, 'emit');
       if (props && slots && emits) {
         const exposed = propertyType(context, 'expose')?.getCallSignatures()[0]?.parameters[0];
-        return { kind: 'stateful', props, emits, slotTypes: [slots], instance: exposed && symbolType(exposed) };
+        return { kind: 'stateful', props, emits, slotTypes: [slots], instance: exposed && symbolType(exposed),
+          typeParameters: signature.typeParameters || [] };
       }
     }
     if (calls.length && ((type.getProperty('props') && type.getProperty('emits')) ||
@@ -374,7 +414,8 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
   function exposedModels(shape, sourceInfo, props, memberNames, listeners) {
     const methods = [], exposedProperties = [];
     if ((sourceInfo?.kind || shape.kind) === 'functional') return { methods, exposedProperties };
-    const excluded = new Set([...props.map(prop => prop.name), ...listeners]);
+    const excluded = new Set([...props.map(prop => prop.name), ...listeners,
+      ...[...GLOBAL_PROPS].filter(name => shape.props?.getProperty(name))]);
     const reserved = new Set(['asDynamic', 'rawInstance', 'invokeExposed', 'readExposed', 'writeExposed', 'equals', 'hashCode', 'toString']);
     const entries = sourceInfo ? sourceInfo.exposed || [] :
       shape.instance?.getProperties().filter(member => !member.name.startsWith('$') && !member.name.startsWith('_') &&
@@ -450,7 +491,14 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
     const exportEquals = moduleSymbol.exports?.get('export=');
     if (exportEquals) exported.set('export=', exportEquals);
     const explicit = library.exports !== '*' && library.exports !== undefined;
-    for (const [exportName, rename] of selection(library, [...exported.keys()].sort())) {
+    const selected = selection(library, [...exported.keys()].sort());
+    const componentName = (exportName, rename) => identifier(rename ||
+      (['default', 'export='].includes(exportName) ? upperFirst(identifier(library.module.split('/').pop())) : exportName));
+    for (const [exportName, rename] of selected) {
+      const name = componentName(exportName, rename);
+      for (const suffix of ['', 'Vue', 'Node', 'Instance']) recordNames.add(library.package + '.' + name + suffix);
+    }
+    for (const [exportName, rename] of selected) {
       const exportedSymbol = exported.get(exportName);
       if (!exportedSymbol) throw new Error(`Export '${exportName}' is missing from ${library.module}.`);
       const symbol = exportedSymbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exportedSymbol) : exportedSymbol;
@@ -468,12 +516,30 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
         skipped.push({ module: library.module, exportName, reason: 'Not a recognized Vue public-instance, functional-component or statically readable options export.' });
         continue;
       }
-      const defaultName = upperFirst(identifier(library.module.split('/').pop()));
-      const name = identifier(rename || (['default', 'export='].includes(exportName) ? defaultName : exportName));
+      const name = componentName(exportName, rename);
       const qualifiedName = library.package + '.' + name;
       if (names.has(qualifiedName)) throw new Error(`Duplicate generated component name: ${qualifiedName}`);
       names.add(qualifiedName);
       location = { module: library.module, component: exportName };
+      parameters = new Map();
+      const declaredParameters = shape.typeParameters || [];
+      for (const parameter of declaredParameters) {
+        const declaration = parameter.symbol?.declarations?.[0];
+        if (declaration?.constraint || declaration?.default || !/^[A-Z]\w*$/.test(parameter.symbol?.name) ||
+            ['Any', 'Double', 'Boolean', 'String', 'Unit', 'Array', name].includes(parameter.symbol?.name)) {
+          warn('Generic constraint or default requires specialization. The parameter is not exported.', declaration?.getText() || typeText(parameter));
+          continue;
+        }
+        const inputs = shape.props?.getProperties() || [];
+        if (!inputs.some(prop => !GLOBAL_PROPS.has(prop.name) && !prop.name.startsWith('onVnode') &&
+            carriesParameter(symbolType(prop), parameter, { ts, checker, fieldType: symbolType }))) {
+          warn('No typed input can establish this output parameter.', parameter);
+          continue;
+        }
+        parameters.set(parameter, parameter.symbol.name);
+      }
+      records = recordRegistry({ ts, checker, program, name, parameters, warn, toKotlin, identifier,
+        fieldType: symbolType, typeText, names: recordNames, packageName: library.package });
       const events = eventModels(shape.emits, shape.rawEmits, sourceInfo?.events);
       const listeners = new Set(events.flatMap(event => [listenerName(event.name), callbackName(event.name)]));
       const reserved = new Set(['key', 'content', ...events.map(event => callbackName(event.name))]);
@@ -492,7 +558,9 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
         let memberName = identifier(prop.name, 'prop');
         while (reserved.has(memberName)) memberName += 'Prop';
         reserved.add(memberName);
+        const listener = /^on[A-Z]/.test(prop.name) && mapped.returnsVoid === true && !mapped.kotlin.endsWith('?');
         props.push({ name: prop.name, memberName, kotlin: mapped.kotlin, variadic: mapped.variadic,
+          listener, domain: mapped.domain,
           required: sourceProps ? prop.required || (sourceInfo.kind === 'functional' && typedProps.has(prop.name) && !(typedProps.get(prop.name).flags & ts.SymbolFlags.Optional)) :
             runtime ? (propertyType(declared, 'required') && typeText(propertyType(declared, 'required')) === 'true') || false : !(prop.flags & ts.SymbolFlags.Optional),
           typescript: mapped.typescript || typeText(actualType || declared),
@@ -505,35 +573,47 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
         memberNames.add(memberName);
         event.memberName = memberName;
       }
+      const slots = slotModels(shape.slotTypes);
+      const typeParameters = [...parameters.values()];
+      // Public instance facades outlive individual render calls. Never bind them to the last invocation's T.
+      parameters.clear();
       const exposed = exposedModels(shape, sourceInfo, props, memberNames, listeners);
       components.push({ module: library.module, package: library.package, name, exportName, kind: sourceInfo?.kind || shape.kind,
         analysis: sourceInfo ? 'source' : 'declaration', source: sourceInfo?.file || symbol.declarations?.[0]?.getSourceFile().fileName,
         navigation: declarationLocation(symbol), moduleSource,
         props: props.sort((a, b) => a.name.localeCompare(b.name)), events,
         ...exposed,
-        ...slotModels(shape.slotTypes),
+        ...slots, typeParameters, records: records.list,
       });
     }
   });
-  return { schemaVersion: 2, typescriptVersion: ts.version, components, diagnostics, skipped,
+  const grouped = new Map();
+  for (const { module, component, member, reason } of diagnostics) {
+    const key = JSON.stringify([module, component, member, reason]);
+    if (!grouped.has(key)) grouped.set(key, { module, component, member, reason, count: 0 });
+    grouped.get(key).count++;
+  }
+  return { schemaVersion: 2, typescriptVersion: ts.version, components, diagnostics, diagnosticSummary: [...grouped.values()], skipped,
     declarations: program.getSourceFiles().filter(file => file.isDeclarationFile).map(file => file.fileName).sort(),
     sources: program.getSourceFiles().filter(file => !file.isDeclarationFile && file !== source).map(file => file.fileName).sort(),
   };
 }
 
 function renderSchema(component) {
+  const generics = component.typeParameters?.length ? '<' + component.typeParameters.join(', ') + '>' : '';
   const lines = ['// Generated by KVUE TypeScript importer. Do not edit.', `package ${component.package.split('.').map(kotlinName).join('.')}`, '',
-    'import kvue.annotation.JsComponent', 'import kvue.annotation.Prop', 'import kvue.annotation.Emit',
-    'import kvue.annotation.Expose', 'import kvue.annotation.JsOptional', 'import kvue.annotation.SlotNames',
-    'import kvue.annotation.Slot', 'import kvue.annotation.SlotProp', '',
+    'import com.IceCreamQAQ.KVUE.annotation.JsComponent', 'import com.IceCreamQAQ.KVUE.annotation.Prop', 'import com.IceCreamQAQ.KVUE.annotation.Emit',
+    'import com.IceCreamQAQ.KVUE.annotation.Expose', 'import com.IceCreamQAQ.KVUE.annotation.JsOptional', 'import com.IceCreamQAQ.KVUE.annotation.SlotNames',
+    'import com.IceCreamQAQ.KVUE.annotation.Slot', 'import com.IceCreamQAQ.KVUE.annotation.SlotProp', '',
     `@JsComponent(module = ${kotlinString(component.module)}, exportName = ${kotlinString(component.exportName)}, hasInstance = ${component.kind !== 'functional'})`,
-    `interface ${kotlinName(component.name)} {`,
+    `interface ${kotlinName(component.name)}${generics} {`,
   ];
   if (component.slots?.length) lines.splice(lines.length - 1, 0,
     `@SlotNames(${component.slots.map(kotlinString).join(', ')})`);
   for (const prop of component.props) {
     lines.push(`    /** TypeScript: ${prop.typescript.replaceAll('*/', '* /').replaceAll('/*', '/ *').replace(/[\r\n]/g, ' ')} */`,
-      `    @Prop(required = ${prop.required}, name = ${kotlinString(prop.name)}, variadic = ${prop.variadic})`,
+      `    @Prop(required = ${prop.required}, name = ${kotlinString(prop.name)}, variadic = ${prop.variadic}` +
+      (prop.listener ? ', listener = true' : '') + (prop.domain ? ', domain = [' + prop.domain.map(kotlinString).join(', ') + ']' : '') + ')',
       `    val ${kotlinName(prop.memberName)}: ${prop.kotlin}`, '');
   }
   for (const event of component.events) {
@@ -550,7 +630,7 @@ function renderSchema(component) {
       `    val ${kotlinName(property.memberName)}: ${property.kotlin}`, '');
   }
   (component.scopedSlots || []).forEach((slot, index) => {
-    lines.push('    @Slot(' + kotlinString(slot.name) + ')', '    interface Slot' + index + ' {');
+    lines.push('    @Slot(' + kotlinString(slot.name) + ')', '    interface Slot' + index + generics + ' {');
     for (const field of slot.properties) {
       lines.push('        @SlotProp(' + kotlinString(field.name) + ')',
         '        val ' + kotlinName(field.memberName) + ': ' + field.kotlin);
@@ -558,6 +638,7 @@ function renderSchema(component) {
     lines.push('    }', '');
   });
   lines.push('}', '');
+  renderRecords(component.records || [], lines, { kotlinName, kotlinString, nullable });
   return lines.join('\n');
 }
 

@@ -1,6 +1,6 @@
 # 指令与 Vue 内置组件
 
-这些接口直接使用项目依赖的 Vue 3.5.44。导入 `kvue.*`、`kvue.vdom.*` 以及需要的 `kvui.*` 即可使用。
+这些接口直接使用项目依赖的 Vue 3.5.44。导入 `com.IceCreamQAQ.KVUE.*`、`com.IceCreamQAQ.KVUE.vdom.*` 以及需要的 `com.IceCreamQAQ.KVUE.kvui.*` 即可使用。
 内置组件与原生元素一样返回节点，内容仍在 Vue 请求时执行；无需声明 `@JsComponent` 或配置第三方导入。
 
 ## 单根与 Fragment
@@ -57,7 +57,7 @@ override val body = RenderFun {
 不需要值的指令可以使用 `directive<Unit> { ... }`，通过 `.directive(focusDirective)` 应用。
 
 `.directive(...)` 和 `.show(...)` 都保留生成节点类型，可继续调用组件事件、样式和实例引用方法。
-全局注册使用 `app.directive("label", labelDirective)`；与 JS 互操作时使用 `asVueDirective()`。原有接受原生 `vue.Directive` 的节点方法继续可用。
+全局注册使用 `app.directive("label", labelDirective)`；与 JS 互操作时使用 `asVueDirective()`。原有接受原生 `com.IceCreamQAQ.KVUE.vue.Directive` 的节点方法继续可用。
 
 ## Transition 与 TransitionGroup
 
@@ -158,7 +158,7 @@ Suspense 支持 `timeout`、`suspensible`、`onPending`、`onResolve`、`onFallb
 
 `AsyncComponentOptions` 提供 `loadingComponent`、`errorComponent`、`delay`、`timeout`、`suspensible` 和
 `onError(error, retry, fail, attempts)`。在 Suspense 管理下，加载状态由 Suspense 决定；设置 `suspensible = false` 可使用组件自己的加载/错误状态。
-原生 `vue.defineAsyncComponent` 仍用于接收任意 JS loader/options。
+原生 `com.IceCreamQAQ.KVUE.vue.defineAsyncComponent` 仍用于接收任意 JS loader/options。
 
 ## 验证
 
