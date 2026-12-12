@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 1254 1254" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Vue Pastel Gradient Logo</title>
+  <desc id="desc">Rounded Vue logo with lavender-violet body and mint-to-cyan inner V gradient, on a transparent background.</desc>
+  <defs>
+    <!-- Lavender on the left, periwinkle on the right -->
+    <linearGradient id="outer-base" x1="110" y1="240" x2="1150" y2="710" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#CA94F4"/>
+      <stop offset="0.48" stop-color="#AC94F7"/>
+      <stop offset="1" stop-color="#9EAEF7"/>
+    </linearGradient>
+    <!-- Warm lilac highlight at the top left -->
+    <radialGradient id="outer-warm" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(282 300) rotate(61) scale(580 550)">
+      <stop stop-color="#E6BFF1" stop-opacity="0.66"/>
+      <stop offset="1" stop-color="#E6BFF1" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Soft purple pooling toward the bottom tip -->
+    <radialGradient id="outer-violet" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(609 1029) rotate(-78) scale(646 550)">
+      <stop stop-color="#AC6CF7" stop-opacity="0.83"/>
+      <stop offset="0.57" stop-color="#B174FA" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#B174FA" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Pale blue glimmer on the right wing -->
+    <radialGradient id="outer-blue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(924 470) rotate(130) scale(640 585)">
+      <stop stop-color="#A6CBFB" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#A6CBFB" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Mint tips blend through turquoise into vivid soft cornflower blue -->
+    <linearGradient id="inner-base" x1="615" y1="242" x2="630" y2="741" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A4F6D6"/>
+      <stop offset="0.34" stop-color="#7AE9DB"/>
+      <stop offset="0.67" stop-color="#77C4EE"/>
+      <stop offset="1" stop-color="#7778FB"/>
+    </linearGradient>
+    <radialGradient id="inner-green" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(394 281) rotate(57) scale(409 330)">
+      <stop stop-color="#A4FCD0" stop-opacity="0.78"/>
+      <stop offset="1" stop-color="#A4FCD0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="inner-turquoise" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(862 304) rotate(133) scale(370 300)">
+      <stop stop-color="#70E9D0" stop-opacity="0.60"/>
+      <stop offset="1" stop-color="#70E9D0" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Shared masks are true vector geometry: no raster image is embedded. -->
+    <path id="outer-shape" d="M 115 240
+      L 431 240
+      C 455 240 477 253 491 277
+      L 615 491
+      Q 626 513 637 491
+      L 775 278
+      C 791 254 814 240 845 240
+      L 1137 240
+      C 1179 240 1200 265 1193 294
+      C 1191 307 1184 320 1178 328
+      L 665 1095
+      C 643 1133 607 1136 584 1096
+      L 68 330
+      C 58 316 55 301 61 279
+      C 66 258 86 240 115 240 Z"/>
+    <path id="inner-shape" d="M 298 240
+      L 431 240
+      C 455 240 477 253 491 277
+      L 615 491
+      Q 626 513 637 491
+      L 775 278
+      C 791 254 814 240 845 240
+      L 961 240
+      C 945 246 934 264 922 282
+      L 642 709
+      Q 625 737 608 709
+      L 331 283
+      C 318 262 312 246 298 240 Z"/>
+    <clipPath id="outer-clip"><use href="#outer-shape"/></clipPath>
+    <clipPath id="inner-clip"><use href="#inner-shape"/></clipPath>
+  </defs>
+
+  <!-- Main rounded violet chevron -->
+  <use href="#outer-shape" fill="url(#outer-base)"/>
+  <g clip-path="url(#outer-clip)">
+    <rect x="40" y="220" width="1180" height="930" fill="url(#outer-warm)"/>
+    <rect x="40" y="220" width="1180" height="930" fill="url(#outer-blue)"/>
+    <rect x="40" y="220" width="1180" height="930" fill="url(#outer-violet)"/>
+  </g>
+  <!-- Nested seafoam / mint / cyan / blue chevron -->
+  <use href="#inner-shape" fill="url(#inner-base)"/>
+  <g clip-path="url(#inner-clip)">
+    <rect x="280" y="225" width="700" height="525" fill="url(#inner-green)"/>
+    <rect x="280" y="225" width="700" height="525" fill="url(#inner-turquoise)"/>
+  </g>
+</svg>

@@ -19,7 +19,7 @@ dependencies {
 gradlePlugin {
     plugins {
         create("kvue") {
-            id = "com.IceCreamQAQ.KVUE"
+            id = "com.icecreamqaq.kvue"
             implementationClass = "com.IceCreamQAQ.KVUE.gradle.KvuePlugin"
             displayName = "KVUE component generation"
             description = "Configures KVUE runtime, KSP, and third-party JS/TS component imports."

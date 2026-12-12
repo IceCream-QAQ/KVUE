@@ -12,6 +12,7 @@ import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.testFramework.TestApplicationManager
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase
 import com.intellij.ui.dsl.builder.panel
+import java.awt.image.BufferedImage
 import java.nio.file.Path
 
 class KvueNewProjectWizardTest : LightJavaCodeInsightFixtureTestCase() {
@@ -35,6 +36,19 @@ class KvueNewProjectWizardTest : LightJavaCodeInsightFixtureTestCase() {
         assertNotNull(step.baseData)
         assertTrue(form.componentCount > 0)
         assertTrue(step.baseData!!.name.startsWith("kvue-app"))
+    }
+
+    fun testWizardIconRendersOnTransparentBackground() {
+        val icon = KvueNewProjectWizard().icon
+        val image = BufferedImage(icon.iconWidth, icon.iconHeight, BufferedImage.TYPE_INT_ARGB)
+        val graphics = image.createGraphics()
+        try {
+            icon.paintIcon(null, graphics, 0, 0)
+        } finally {
+            graphics.dispose()
+        }
+        assertEquals(0, image.getRGB(0, 0) ushr 24)
+        assertTrue((image.getRGB(image.width / 2, image.height / 2) ushr 24) > 0)
     }
 
     fun testCreatedProjectGetsTheSelectedJdkAndGradleRunConfigurations() {

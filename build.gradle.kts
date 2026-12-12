@@ -5,7 +5,7 @@ plugins {
     kotlin("jvm") version "2.3.21" apply false
     id("com.google.devtools.ksp") version "2.3.12" apply false
     id("org.jetbrains.dokka") version "2.3.0" apply false
-    id("com.IceCreamQAQ.KVUE") apply false
+    id("com.icecreamqaq.kvue") apply false
 }
 
 apply(from = "gradle/kvue.gradle")

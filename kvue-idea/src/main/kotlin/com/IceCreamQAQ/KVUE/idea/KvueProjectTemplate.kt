@@ -163,7 +163,7 @@ object KvueProjectTemplate {
             }
         """.trimIndent() else "url = uri(${kotlinString(Path.of(options.localRepository).toAbsolutePath().toUri().toASCIIString())})"
         return "maven {\n" + source.prependIndent("    ") +
-            "\n    content { includeGroup(\"com.IceCreamQAQ.KVUE\") }\n}"
+            "\n    content { includeGroup(\"com.icecreamqaq.kvue\") }\n}"
     }
 
     private fun kotlinString(value: String): String = "\"" + value

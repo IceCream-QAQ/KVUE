@@ -66,7 +66,7 @@ internal object KotlinIntegration {
     }
 
     private fun dependency(project: Project, localProject: String?, artifact: String, version: String): Any =
-        if (localProject == null) "com.IceCreamQAQ.KVUE:$artifact:$version" else project.dependencies.project(mapOf("path" to localProject))
+        if (localProject == null) "com.icecreamqaq.kvue:$artifact:$version" else project.dependencies.project(mapOf("path" to localProject))
 
     private fun configureImporter(project: Project, compilation: KotlinCompilation<*>, configuration: RegularFileProperty, test: Boolean, extension: KvueExtension) {
         // The npm DSL follows KGP, which can differ from the configured compiler version.

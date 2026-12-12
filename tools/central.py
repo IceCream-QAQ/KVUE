@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 
-GROUP = "com.IceCreamQAQ.KVUE"
+GROUP = "com.icecreamqaq.kvue"
 MARKER = f"{GROUP}.gradle.plugin"
 ARTIFACTS = (
     "kvue-runtime", "kvue-runtime-js", "kvui", "kvui-js", "kvue-codegen-core", "kvue-ksp",
@@ -51,8 +51,9 @@ def publications(version):
             if not root.findtext("{*}" + key.replace("/", "/{*}")):
                 raise ValueError(f"Missing {key} in {pom}")
         for dep in root.findall(".//{*}dependency"):
-            if dep.findtext("{*}groupId") == GROUP and dep.findtext("{*}version") != version:
-                raise ValueError(f"KVUE dependency version mismatch in {pom}")
+            if dep.findtext("{*}artifactId") in ARTIFACTS:
+                if dep.findtext("{*}groupId") != GROUP or dep.findtext("{*}version") != version:
+                    raise ValueError(f"KVUE dependency coordinates mismatch in {pom}")
         files.append(pom)
         if artifact == MARKER:
             target = root.findtext("{*}dependencies/{*}dependency/{*}artifactId")

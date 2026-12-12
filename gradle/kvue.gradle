@@ -6,7 +6,7 @@ def central = providers.gradleProperty('kvueCentral').getOrElse('false').toBoole
 def github = 'https://github.com/IceCream-QAQ/KVUE'
 
 allprojects { p ->
-    p.group = 'com.IceCreamQAQ.KVUE'
+    p.group = 'com.icecreamqaq.kvue'
     p.version = kvueVersion
     p.pluginManager.withPlugin('maven-publish') {
         p.pluginManager.withPlugin('org.jetbrains.kotlin.jvm') {

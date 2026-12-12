@@ -9,6 +9,12 @@ import central
 
 
 class CentralTest(unittest.TestCase):
+    def test_central_coordinates_match_verified_namespace(self):
+        self.assertEqual(central.GROUP, "com.icecreamqaq.kvue")
+        self.assertEqual(central.MARKER, "com.icecreamqaq.kvue.gradle.plugin")
+        for artifact in central.ARTIFACTS:
+            self.assertEqual(artifact, artifact.lower())
+
     def test_release_tags(self):
         for version in ("0.0.1", "1.0.0-RC1", "12.3.40-beta.2"):
             self.assertEqual(central.release_version("v" + version), version)

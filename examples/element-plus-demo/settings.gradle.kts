@@ -1,6 +1,6 @@
 pluginManagement {
     plugins {
-        id("com.IceCreamQAQ.KVUE") version providers.gradleProperty("kvueVersion")
+        id("com.icecreamqaq.kvue") version providers.gradleProperty("kvueVersion")
             .getOrElse(file("../../gradle/kvue.version").readText().trim())
     }
     repositories {

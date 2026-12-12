@@ -1,5 +1,7 @@
 # 在 IDEA 中快速创建 KVUE 工程
 
+[Quick start in English](#quick-start-in-english)
+
 使用 IntelliJ IDEA 2026.1 首发版至 2026.3，启用 Kotlin K2 和自带的 Gradle 插件。安装 KVUE IDEA 插件后，在欢迎页选择「新建项目」，或通过「文件 → 新建 → 项目」打开向导，在左侧选择 **KVUE**。
 
 ## 填写项目选项
@@ -69,3 +71,14 @@ kvue.github.token=有read:packages权限的传统类型个人访问令牌
 IDEA 中的 Element Plus 声明分析需要可通过 `node` 命令运行的 Node.js，以及已经安装的 npm 依赖。可先运行一次上述构建；终端构建本身所需的 Node.js 由 Gradle 管理。
 
 新工程沿用生成源的自动可见性策略：通过 KVUE IDEA 插件构建时隐藏 KVUE 生成目录，编辑器提供虚拟声明；没有插件时，先构建即可得到普通 Kotlin 源文件支持。向导不会强制改写该设置。
+
+## Quick start in English
+
+Use IntelliJ IDEA 2026.1–2026.3 with Kotlin K2 and the bundled Gradle plugin enabled.
+
+1. Install the KVUE plugin. Choose **New Project → KVUE** and select a JDK version of 21 or later.
+2. Select **基础界面（KVUI）** for the basic starter or **Element Plus** for imported UI components. Set **依赖仓库** to Maven Central for a published release.
+3. Wait for Gradle sync. Open `App.kt` to edit the component and `Main.kt` to see where Vue mounts it.
+4. Run **KVUE 开发服务器** and open [the local development server](http://127.0.0.1:5173). Run **KVUE 生产打包** to build a production bundle.
+
+For Element Plus analysis, make `node` available on the IDE's PATH and let Gradle install npm dependencies. If symbols remain unresolved, choose **Tools → KVUE → Refresh Component Declarations**.

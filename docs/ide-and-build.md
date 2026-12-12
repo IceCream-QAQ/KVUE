@@ -61,20 +61,20 @@ flowchart LR
 
 ## Gradle 插件做了什么
 
-插件 ID 为 `com.IceCreamQAQ.KVUE`，当前版本为 `0.0.1`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
+插件 ID 为 `com.icecreamqaq.kvue`，当前版本为 `0.0.1`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
 KVUE 插件不会替应用选择或应用这两个插件。
 
 ```kotlin
 plugins {
     kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.IceCreamQAQ.KVUE") version "0.0.1"
+    id("com.icecreamqaq.kvue") version "0.0.1"
 }
 
 kotlin { js { browser(); binaries.executable() } }
 
 kvue {
-    // version 默认与 com.IceCreamQAQ.KVUE 插件版本相同，运行库、KSP 和编译器插件随之一致，通常无需设置。
+    // version 默认与 com.icecreamqaq.kvue 插件版本相同，运行库、KSP 和编译器插件随之一致，通常无需设置。
     // 默认目标是 js；可指定其他已声明的 Kotlin/JS 目标名称。
     targetName.set("js")
     // 存在 kvue.components.json 时自动使用；也可显式指定其他文件。
@@ -84,8 +84,8 @@ kvue {
 
 配置完成后，插件：
 
-1. 向目标 main source set 的 `api` 添加 `com.IceCreamQAQ.KVUE:kvue-runtime`，供应用和公开生成 API 使用。
-2. 向对应 `kspJs` / `kspJsTest` 配置添加 `com.IceCreamQAQ.KVUE:kvue-ksp`。`processTests=false` 可关闭测试处理。
+1. 向目标 main source set 的 `api` 添加 `com.icecreamqaq.kvue:kvue-runtime`，供应用和公开生成 API 使用。
+2. 向对应 `kspJs` / `kspJsTest` 配置添加 `com.icecreamqaq.kvue:kvue-ksp`。`processTests=false` 可关闭测试处理。
 3. 有外部组件配置时，注册 `generateKvueJsComponents` / `generateKvueJsTestComponents`，并添加 TypeScript 开发依赖。
 4. 根据 `exposeGeneratedSources`，将生成接口及 KVUE 实现加入 source set，或只接入 KSP / Kotlin 编译任务。
 5. 连接 npm 准备、接口生成、KSP、必要的源码整理任务与 Kotlin 编译。KSP 任务仍由官方 KSP 插件创建和执行。
@@ -112,7 +112,7 @@ npm 准备 → generateKvueJsComponents → KSP → Kotlin/JS 编译 → 打包
 插件包包含 JS 分析脚本，消费方无需复制本仓库的 `tools` 目录。
 
 需要标准 DOM 元素时，在消费方 `jsMain` 中添加
-`implementation("com.IceCreamQAQ.KVUE:kvui:0.0.1")`。Gradle 插件不会自动添加 UI 包。
+`implementation("com.icecreamqaq.kvue:kvui:0.0.1")`。Gradle 插件不会自动添加 UI 包。
 KVUI 的标签是普通编译库声明，无需 KSP 生成或 IDEA 虚拟声明；表单绑定使用相同的二进制 `@VBind` 契约。
 
 ## 双向绑定的编译器展开

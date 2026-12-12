@@ -1,6 +1,5 @@
 package com.IceCreamQAQ.KVUE.idea
 
-import com.intellij.icons.AllIcons
 import com.intellij.ide.util.projectWizard.WizardContext
 import com.intellij.ide.wizard.AbstractNewProjectWizardStep
 import com.intellij.ide.wizard.GeneratorNewProjectWizard
@@ -18,13 +17,15 @@ import com.intellij.openapi.projectRoots.JavaSdkVersion
 import com.intellij.openapi.projectRoots.ProjectJdkTable
 import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.roots.ui.configuration.sdkComboBox
+import com.intellij.openapi.util.IconLoader
 import com.intellij.ui.dsl.builder.*
+import com.intellij.util.IconUtil
 import java.nio.file.Path
 
 class KvueNewProjectWizard : GeneratorNewProjectWizard {
     override val id = "com.IceCreamQAQ.KVUE"
     override val name = "KVUE"
-    override val icon = AllIcons.Nodes.Module
+    override val icon = IconUtil.scale(IconLoader.getIcon("/META-INF/pluginIcon.svg", javaClass), null, 16f / 40f)
     override val description = "使用 Kotlin 创建 Vue 应用，可选 Element Plus。"
 
     override fun createStep(context: WizardContext): NewProjectWizardStep =

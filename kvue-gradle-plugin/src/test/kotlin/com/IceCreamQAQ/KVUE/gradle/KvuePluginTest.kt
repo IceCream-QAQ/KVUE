@@ -21,15 +21,15 @@ class KvuePluginTest {
             plugins {
                 kotlin("multiplatform") version "2.4.21"
                 id("com.google.devtools.ksp") version "2.3.12"
-                id("com.IceCreamQAQ.KVUE") version "$pluginVersion"
+                id("com.icecreamqaq.kvue") version "$pluginVersion"
             }
             repositories { mavenCentral() }
             kotlin { js { browser() } }
             kvue { version.set("$pluginVersion") }
             tasks.register("verifyWiring") {
                 doLast {
-                    check(configurations.getByName("jsMainApi").dependencies.any { it.group == "com.IceCreamQAQ.KVUE" && it.name == "kvue-runtime" })
-                    check(configurations.getByName("kspJs").dependencies.any { it.group == "com.IceCreamQAQ.KVUE" && it.name == "kvue-ksp" })
+                    check(configurations.getByName("jsMainApi").dependencies.any { it.group == "com.icecreamqaq.kvue" && it.name == "kvue-runtime" })
+                    check(configurations.getByName("kspJs").dependencies.any { it.group == "com.icecreamqaq.kvue" && it.name == "kvue-ksp" })
                     check(configurations.getByName("kspJsTest").dependencies.any { it.name == "kvue-ksp" })
                     val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
                     val exposed = project.extensions.getByType(KvueExtension::class.java).exposeGeneratedSources.get()
@@ -58,7 +58,7 @@ class KvuePluginTest {
             plugins {
                 kotlin("multiplatform") version "2.4.21"
                 id("com.google.devtools.ksp") version "2.3.12"
-                id("com.IceCreamQAQ.KVUE") version "$pluginVersion"
+                id("com.icecreamqaq.kvue") version "$pluginVersion"
             }
             repositories { mavenCentral() }
             kotlin { js { browser() } }
@@ -82,7 +82,7 @@ class KvuePluginTest {
     @Test fun reportsMissingRequiredPluginsWithoutApplyingThemImplicitly() {
         val project = temporary.newFolder("missing-plugins")
         project.resolve("settings.gradle.kts").writeText(settings("missing-plugins"))
-        project.resolve("build.gradle.kts").writeText("plugins { id(\"com.IceCreamQAQ.KVUE\") version \"$pluginVersion\" }")
+        project.resolve("build.gradle.kts").writeText("plugins { id(\"com.icecreamqaq.kvue\") version \"$pluginVersion\" }")
         val result = GradleRunner.create().withProjectDir(project).withArguments("help", "--stacktrace").buildAndFail()
         assertTrue(result.output.contains("requires the Kotlin Multiplatform and official com.google.devtools.ksp plugins"), result.output)
     }

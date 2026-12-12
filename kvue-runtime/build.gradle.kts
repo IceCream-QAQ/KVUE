@@ -1,7 +1,7 @@
 plugins {
     kotlin("multiplatform")
     id("com.google.devtools.ksp")
-    id("com.IceCreamQAQ.KVUE")
+    id("com.icecreamqaq.kvue")
     `maven-publish`
 }
 

@@ -1,6 +1,6 @@
 # KVUI
 
-KVUE 的标准 HTML 元素封装。独立 Kotlin/JS 模块，Maven 坐标为 `com.IceCreamQAQ.KVUE:kvui:0.0.1`，Kotlin 包名为 `com.IceCreamQAQ.KVUE.kvui`。
+KVUE 的标准 HTML 元素封装。独立 Kotlin/JS 模块，Maven 坐标为 `com.icecreamqaq.kvue:kvui:0.0.1`，Kotlin 包名为 `com.IceCreamQAQ.KVUE.kvui`。
 首次试用尚未公开发布的版本时，请使用仓库根目录说明中的本地 Maven 仓库。
 
 ## 接入
@@ -9,7 +9,7 @@ KVUE 的标准 HTML 元素封装。独立 Kotlin/JS 模块，Maven 坐标为 `co
 kotlin {
     sourceSets {
         jsMain.dependencies {
-            implementation("com.IceCreamQAQ.KVUE:kvui:0.0.1")
+            implementation("com.icecreamqaq.kvue:kvui:0.0.1")
         }
     }
 }
@@ -17,7 +17,7 @@ kotlin {
 
 仓库内可使用 `implementation(project(":kvui"))`。KVUI 传递依赖 `kvue-runtime` 和 Kotlin DOM API。
 标签扩展函数是包内已编译的普通 Kotlin API，IDE 可以直接解析、补全和导航，无需先生成 KSP 声明。
-`vModel` / `bindModelValue` 需要应用已有的 `com.IceCreamQAQ.KVUE` Gradle 插件，使用与组件绑定相同的编译期展开和 IDEA 检查。
+`vModel` / `bindModelValue` 需要应用已有的 `com.icecreamqaq.kvue` Gradle 插件，使用与组件绑定相同的编译期展开和 IDEA 检查。
 
 ## 写法
 

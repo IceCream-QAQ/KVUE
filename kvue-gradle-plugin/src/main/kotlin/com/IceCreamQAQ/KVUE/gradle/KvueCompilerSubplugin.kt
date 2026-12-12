@@ -41,7 +41,7 @@ class KvueCompilerSubplugin : KotlinCompilerPluginSupportPlugin {
 
     override fun applyToCompilation(kotlinCompilation: KotlinCompilation<*>): Provider<List<SubpluginOption>> {
         extension.compilerProject.orNull?.let { localProject ->
-            val module = "com.IceCreamQAQ.KVUE:$artifact"
+            val module = "com.icecreamqaq.kvue:$artifact"
             project.configurations.matching { it.name.startsWith("kotlinCompilerPluginClasspath") }.configureEach { configuration ->
                 configuration.resolutionStrategy.dependencySubstitution { substitutions ->
                     substitutions.substitute(substitutions.module(module))
@@ -53,5 +53,5 @@ class KvueCompilerSubplugin : KotlinCompilerPluginSupportPlugin {
     }
 
     override fun getCompilerPluginId() = "com.IceCreamQAQ.KVUE.bindings"
-    override fun getPluginArtifact() = SubpluginArtifact("com.IceCreamQAQ.KVUE", artifact, extension.version.get())
+    override fun getPluginArtifact() = SubpluginArtifact("com.icecreamqaq.kvue", artifact, extension.version.get())
 }

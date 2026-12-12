@@ -84,7 +84,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kvue-maven
-          path: .gradle/kvue-demo-repository/com/IceCreamQAQ/KVUE/
+          path: .gradle/kvue-demo-repository/com/icecreamqaq/kvue/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: kvue-maven
-          path: .gradle/kvue-demo-repository/com/IceCreamQAQ/KVUE/
+          path: .gradle/kvue-demo-repository/com/icecreamqaq/kvue/
       - name: 验证依赖解析、生产运行与错误诊断
         run: node tools/kotlin-compatibility/verify.cjs "${{ matrix.kotlin }}"
 
@@ -226,7 +226,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: kvue-maven
-          path: .gradle/kvue-demo-repository/com/IceCreamQAQ/KVUE/
+          path: .gradle/kvue-demo-repository/com/icecreamqaq/kvue/
       - name: 签名已通过兼容性测试的产物
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}

@@ -6,7 +6,7 @@ KVUE 以 Kotlin 类声明组件，通过 KSP 生成可复用的 Vue 组件定义
 
 当前版本为 [0.0.1](gradle/kvue.version)。下面的体验流程使用工作区内的本地依赖仓库。
 
-当前版本统一使用 `com.IceCreamQAQ.KVUE` 作为 Kotlin 根包、Maven group 和 Gradle 插件 ID。标准元素位于 `com.IceCreamQAQ.KVUE.kvui`，Vue 原生绑定位于 `com.IceCreamQAQ.KVUE.vue`。IDEA 插件 ID 为 `com.IceCreamQAQ.KVUE.idea`。迁移旧工程时请同步更新依赖、插件和导入，重新生成组件接口，并在安装新 IDEA 插件前停用旧插件。
+Maven group 和 Gradle 插件 ID 统一使用全小写的 `com.icecreamqaq.kvue`。Kotlin 根包保留 `com.IceCreamQAQ.KVUE`。标准元素位于 `com.IceCreamQAQ.KVUE.kvui`，Vue 原生绑定位于 `com.IceCreamQAQ.KVUE.vue`。IDEA 插件 ID 为 `com.IceCreamQAQ.KVUE.idea`。从混合大小写的 Maven 坐标迁移时，请更新 Gradle 插件 ID、依赖坐标和仓库过滤条件，保留已有 Kotlin 导入。请重新生成组件接口，并在安装新 IDEA 插件前停用旧插件。
 
 ## 主要能力
 
@@ -75,7 +75,7 @@ Set-Location examples/element-plus-demo
 
 ## 声明和使用组件
 
-接入 `com.IceCreamQAQ.KVUE` Gradle 插件并添加 KVUI 依赖后，可以编写下面的组件。依赖仓库、插件和源码目录配置见 [构建接入说明](docs/ide-and-build.md#gradle-插件做了什么)。
+接入 `com.icecreamqaq.kvue` Gradle 插件并添加 KVUI 依赖后，可以编写下面的组件。依赖仓库、插件和源码目录配置见 [构建接入说明](docs/ide-and-build.md#gradle-插件做了什么)。
 
 ```kotlin
 package demo
@@ -232,7 +232,7 @@ watch({ count * 2 }) { value, _ ->
 
 ## 标准元素、样式与插槽
 
-添加 `com.IceCreamQAQ.KVUE:kvui:0.0.1` 依赖并导入 `com.IceCreamQAQ.KVUE.kvui.*`，即可使用标准 HTML 元素：
+添加 `com.icecreamqaq.kvue:kvui:0.0.1` 依赖并导入 `com.IceCreamQAQ.KVUE.kvui.*`，即可使用标准 HTML 元素：
 
 ```kotlin
 override val body = RenderFun {
@@ -259,7 +259,7 @@ KVUE 将单根直接交给 Vue，使组件指令和过渡动画作用于真实�
 
 ## 导入第三方 Vue 组件
 
-应用启用 `com.IceCreamQAQ.KVUE` Gradle 插件后，在 Kotlin/JS 依赖中添加组件库：
+应用启用 `com.icecreamqaq.kvue` Gradle 插件后，在 Kotlin/JS 依赖中添加组件库：
 
 ```kotlin
 npm("element-plus", "2.14.7") // Kotlin 2.3 和 2.4 使用 implementation(npm("element-plus", "2.14.7"))

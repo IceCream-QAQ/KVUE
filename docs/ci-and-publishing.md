@@ -21,7 +21,7 @@
 
 ### 首次配置
 
-1. 在 [Central Portal](https://central.sonatype.com/publishing/namespaces) 确认账号有 `com.IceCreamQAQ` 或 `com.IceCreamQAQ.KVUE` 的发布权限。在 [User Tokens](https://central.sonatype.com/usertoken) 创建令牌，保存它生成的用户名和密码。
+1. 在 [Central Portal](https://central.sonatype.com/publishing/namespaces) 确认账号有 `com.icecreamqaq` 或 `com.icecreamqaq.kvue` 的发布权限。在 [User Tokens](https://central.sonatype.com/usertoken) 创建令牌，保存它生成的用户名和密码。
 2. 准备可签名的 GPG 主密钥。如果旧私钥遗失，可以新建一把。下面的命令在 macOS 或 Linux 上执行，请先换成你愿意公开的名字和邮箱，按提示设置独立的密钥口令。
 
    ```bash
@@ -87,19 +87,19 @@ node tools/kotlin-compatibility/verify.cjs
 
 打开仓库的 **Actions → 构建与发布 → 对应运行记录**，在构建摘要的插件下载链接或 **Artifacts** 中下载 `kvue-idea-<提交号>`。
 
-解压下载的构建产物后，将里面的 `kvue-idea-<版本>.zip` 通过 IDEA 插件设置的「从磁盘安装插件」安装。插件安装包保留 30 天，测试报告保留 14 天。这里分发的是工作流构建产物，不向 JetBrains 插件市场发布。
+解压下载的构建产物后，将里面的 `kvue-idea-<版本>.zip` 通过 IDEA 插件设置的「从磁盘安装插件」安装。插件安装包保留 30 天，测试报告保留 14 天。Marketplace 首次上架需要单独提交，详见 [KVUE 上架资料与审核说明](jetbrains-marketplace.md)。
 
 ## Maven 发布范围与认证
 
 GitHub Packages 和 Maven Central 使用同一组发布坐标。
 
-- `com.IceCreamQAQ.KVUE:kvue-runtime` 及其 Kotlin/JS 目标包。
-- `com.IceCreamQAQ.KVUE:kvui` 及其 Kotlin/JS 目标包。
-- `com.IceCreamQAQ.KVUE:kvue-codegen-core`。
-- `com.IceCreamQAQ.KVUE:kvue-ksp`。
-- `com.IceCreamQAQ.KVUE:kvue-compiler-plugin`。
-- `com.IceCreamQAQ.KVUE:kvue-compiler-plugin-kotlin-2.3.21` 和 `com.IceCreamQAQ.KVUE:kvue-compiler-plugin-kotlin-2.4.0`。
-- `com.IceCreamQAQ.KVUE:kvue-gradle-plugin` 以及插件 ID `com.IceCreamQAQ.KVUE` 对应的 Gradle 插件标记。
+- `com.icecreamqaq.kvue:kvue-runtime` 及其 Kotlin/JS 目标包。
+- `com.icecreamqaq.kvue:kvui` 及其 Kotlin/JS 目标包。
+- `com.icecreamqaq.kvue:kvue-codegen-core`。
+- `com.icecreamqaq.kvue:kvue-ksp`。
+- `com.icecreamqaq.kvue:kvue-compiler-plugin`。
+- `com.icecreamqaq.kvue:kvue-compiler-plugin-kotlin-2.3.21` 和 `com.icecreamqaq.kvue:kvue-compiler-plugin-kotlin-2.4.0`。
+- `com.icecreamqaq.kvue:kvue-gradle-plugin` 以及插件 ID `com.icecreamqaq.kvue` 对应的 Gradle 插件标记。
 
 GitHub Packages 作业通过 `GITHUB_REPOSITORY` 确定发布地址，例如 `https://maven.pkg.github.com/icecream-qaq/kvue`。派生仓库运行时会使用派生仓库自身的地址。
 
@@ -133,7 +133,7 @@ pluginManagement {
                 username = providers.environmentVariable("GITHUB_ACTOR").orNull
                 password = providers.environmentVariable("GITHUB_TOKEN").orNull
             }
-            content { includeGroup("com.IceCreamQAQ.KVUE") }
+            content { includeGroup("com.icecreamqaq.kvue") }
         }
         gradlePluginPortal()
         mavenCentral()
@@ -149,13 +149,13 @@ dependencyResolutionManagement {
                 username = providers.environmentVariable("GITHUB_ACTOR").orNull
                 password = providers.environmentVariable("GITHUB_TOKEN").orNull
             }
-            content { includeGroup("com.IceCreamQAQ.KVUE") }
+            content { includeGroup("com.icecreamqaq.kvue") }
         }
     }
 }
 ```
 
-然后在 `build.gradle.kts` 中使用 `id("com.IceCreamQAQ.KVUE") version "0.0.1"` 和 `implementation("com.IceCreamQAQ.KVUE:kvui:0.0.1")`；完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
+然后在 `build.gradle.kts` 中使用 `id("com.icecreamqaq.kvue") version "0.0.1"` 和 `implementation("com.icecreamqaq.kvue:kvui:0.0.1")`；完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
 
 ## 本地验证发布任务
 

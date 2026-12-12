@@ -72,6 +72,7 @@ intellijPlatform {
     instrumentCode = false
 }
 tasks.processResources {
+    from("../LICENSE") { into("META-INF") }
     from("../tools/js-components") { include("*.cjs"); exclude("*.test.cjs"); into("js-importer") }
     from("..") {
         include("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties")

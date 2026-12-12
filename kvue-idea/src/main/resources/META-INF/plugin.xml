@@ -1,8 +1,32 @@
-<idea-plugin>
+<idea-plugin url="https://github.com/IceCream-QAQ/KVUE">
     <id>com.IceCreamQAQ.KVUE.idea</id>
     <name>KVUE</name>
-    <vendor>KVUE</vendor>
-    <description>Create KVUE projects and edit live Kotlin declarations for Vue components. Builds continue to use KSP.</description>
+    <vendor url="https://github.com/IceCream-QAQ/KVUE" email="www@withdata.net">IceCream</vendor>
+    <description><![CDATA[
+        Write Vue components in Kotlin/JS with code completion, navigation and diagnostics in IntelliJ IDEA.
+        <p>KVUE makes component declarations available to the Kotlin K2 editor as you type.
+        For example, after declaring a prop, you can complete it at a call site and navigate back
+        to its declaration before running a build. Gradle and KSP generate the implementation at build time.</p>
+        <ul>
+            <li>Create a KVUI or Element Plus application from <b>New Project &gt; KVUE</b>.</li>
+            <li>Navigate from generated component APIs to Kotlin source declarations.</li>
+            <li>Catch invalid property bindings and slot declarations in the editor.</li>
+            <li>Refresh imported JavaScript and TypeScript component declarations from <b>Tools &gt; KVUE</b>.</li>
+        </ul>
+        <p>Requires IntelliJ IDEA 2026.1–2026.3 with Kotlin K2. Enable the bundled Gradle plugin and
+        use JDK 21 or later for the project wizard. Imported component analysis requires Node.js on
+        your PATH and the project's npm dependencies.</p>
+        <p><a href="https://github.com/IceCream-QAQ/KVUE/blob/master/docs/new-project.md">Getting started</a>
+        · <a href="https://github.com/IceCream-QAQ/KVUE/tree/master/examples/element-plus-demo">Example project</a>
+        · <a href="https://github.com/IceCream-QAQ/KVUE/issues">Report an issue</a></p>
+    ]]></description>
+    <change-notes><![CDATA[
+        <ul>
+            <li>Added KVUI and Element Plus project templates with development and production run configurations.</li>
+            <li>Added live K2 declarations, navigation and diagnostics for props, bindings and slots.</li>
+            <li>Added JavaScript and TypeScript component analysis and manual refresh.</li>
+        </ul>
+    ]]></change-notes>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.java</depends>
     <depends>org.jetbrains.kotlin</depends>

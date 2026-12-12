@@ -1,13 +1,13 @@
 plugins {
     kotlin("multiplatform")
     id("com.google.devtools.ksp")
-    id("com.IceCreamQAQ.KVUE")
+    id("com.icecreamqaq.kvue")
 }
 
 repositories {
     exclusiveContent {
         forRepository { maven { url = uri(providers.gradleProperty("kvueRepo").get()) } }
-        filter { includeGroup("com.IceCreamQAQ.KVUE") }
+        filter { includeGroup("com.icecreamqaq.kvue") }
     }
     mavenCentral()
 }
@@ -19,7 +19,7 @@ kotlin {
     }
     sourceSets.jsMain {
         if (providers.gradleProperty("negative").isPresent) kotlin.srcDir("negative")
-        dependencies { implementation("com.IceCreamQAQ.KVUE:kvui:${providers.gradleProperty("kvueVersion").get()}") }
+        dependencies { implementation("com.icecreamqaq.kvue:kvui:${providers.gradleProperty("kvueVersion").get()}") }
     }
 }
 
@@ -31,7 +31,7 @@ tasks.register("verifyArtifacts") {
     doLast {
         fun modules(configuration: String) = configurations.getByName(configuration)
             .incoming.resolutionResult.allComponents.mapNotNull { it.moduleVersion }
-        val plugins = modules("kotlinCompilerPluginClasspathJsMain").filter { it.group == "com.IceCreamQAQ.KVUE" }
+        val plugins = modules("kotlinCompilerPluginClasspathJsMain").filter { it.group == "com.icecreamqaq.kvue" }
         check(plugins.singleOrNull()?.name == expectedCompiler) { "Expected $expectedCompiler, got $plugins" }
         val libraries = modules("jsCompileClasspath")
         for (name in listOf("kotlin-stdlib-js", "kotlin-dom-api-compat")) {
