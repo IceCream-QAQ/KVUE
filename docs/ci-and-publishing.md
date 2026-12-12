@@ -1,46 +1,124 @@
 # 持续集成与包发布
 
-[构建与发布工作流](../.github/workflows/ci.yml) 在推送到 `master`、向 `master` 提交拉取请求，或从 GitHub Actions 页面手动运行时执行。
+[构建与发布工作流](../.github/workflows/ci.yml) 在推送到 `master`、向 `master` 提交拉取请求、推送版本标签或从 GitHub Actions 页面手动运行时执行。
 
 ## 构建流程
 
 | 作业 | 执行内容 |
 | --- | --- |
 | 检查与 Maven 打包 | 使用 JDK 21 执行主工程和 Gradle 插件检查，再将所有 Maven 发布产物写入工作区临时仓库 |
-| IDEA 插件 | 安装 JDK 21 与 JDK 25，下载构建配置指定的 IDEA，执行插件测试、打包和结构检查，上传安装包 |
-| 发布 GitHub Packages | 前两项全部成功后，将当前版本的 Maven 包上传到本仓库的 GitHub Packages |
+| Kotlin 兼容性 | 从上述仓库下载同一批产物，在六个 Kotlin 版本上分别验证依赖、KSP、生产运行和错误诊断 |
+| IDEA 插件 | 使用 2026.1 首发 SDK 编译，在四个 IDEA 环境运行测试，完成结构和二进制兼容性校验后上传同一个 ZIP |
+| 发布 GitHub Packages | `master` 推送或手动运行 `master`，所有检查成功后发布仓库默认版本 |
+| 发布 Maven Central | 原仓库推送版本标签，所有检查成功后签名、上传并等待自动发布完成 |
 
-拉取请求只检查和生成构建产物。推送到 `master`，或手动选择 `master` 运行时，才会执行远端发布；手动运行其他分支不会发布包。
+拉取请求只检查和生成构建产物。手动运行标签会检查正式版产物，但不会发布到 Central。CNB 发布流程保持独立。
 
 检查阶段显式使用 `kvue.exposeGeneratedSources=false`，覆盖 IDEA 插件使用的构建模式；生成 Maven 源码包时显式设为 `true`。
-发布作业失败会使本次工作流失败，已经生成的 IDEA 插件产物仍可下载。多模块 Maven 发布不是原子操作，失败后可能已有部分包上传；修正问题后可重新运行发布作业。
+发布作业失败会使本次工作流失败，已经生成的 IDEA 插件产物仍可下载。GitHub Packages 按模块上传，失败时可能已有部分包上传。
+
+## 发布 Maven Central
+
+### 首次配置
+
+1. 在 [Central Portal](https://central.sonatype.com/publishing/namespaces) 确认账号有 `com.IceCreamQAQ` 或 `com.IceCreamQAQ.KVUE` 的发布权限。在 [User Tokens](https://central.sonatype.com/usertoken) 创建令牌，保存它生成的用户名和密码。
+2. 准备可签名的 GPG 主密钥。如果旧私钥遗失，可以新建一把。下面的命令在 macOS 或 Linux 上执行，请先换成你愿意公开的名字和邮箱，按提示设置独立的密钥口令。
+
+   ```bash
+   gpg --quick-generate-key "Your Name <you@example.com>" rsa4096 sign 2y
+   gpg --list-secret-keys --fingerprint
+   ```
+
+3. 将下面的 `FPR` 替换为新主密钥的完整指纹，仅向 [Central 支持的公钥服务器](https://central.sonatype.org/publish/requirements/gpg/) 发送公钥。确认公钥已可查询后再发布。请离线加密备份私钥、口令和吊销证书，并在密钥到期前更新。
+
+   ```bash
+   FPR='新主密钥的完整指纹'
+   gpg --keyserver hkps://keyserver.ubuntu.com --send-keys "$FPR"
+   gpg --keyserver hkps://keyserver.ubuntu.com --search-keys "$FPR"
+   ```
+
+4. 在仓库 **Settings → Environments** 创建 `maven-central` [环境](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)。建议只允许 `v*.*.*` 标签部署，并通过仓库规则限制谁可以创建或更改这些标签。如需全自动发布，请勿在该环境启用人工审批。
+
+| Environment secret | 值 |
+| --- | --- |
+| `MAVEN_CENTRAL_USERNAME` | Portal Token 生成的用户名 |
+| `MAVEN_CENTRAL_PASSWORD` | 同一个 Token 生成的密码 |
+| `SIGNING_KEY` | ASCII 装甲格式的完整私钥，包含首尾行和换行 |
+| `SIGNING_PASSWORD` | 生成密钥时设置的口令 |
+
+已登录 [GitHub CLI](https://cli.github.com/manual/gh_secret_set) 时，可以在仓库中用管道直接保存私钥，避免把密钥写进工程或打印到终端。其余三项按提示输入。
+
+```bash
+gpg --armor --export-secret-keys "$FPR" | gh secret set SIGNING_KEY --env maven-central
+gh secret set SIGNING_PASSWORD --env maven-central
+gh secret set MAVEN_CENTRAL_USERNAME --env maven-central
+gh secret set MAVEN_CENTRAL_PASSWORD --env maven-central
+```
+
+### 版本和触发方式
+
+[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.1`。主工程、Gradle 插件、IDEA 插件、演示工程和兼容性测试都使用这个默认值。推送 `v0.0.1` 或 `v0.0.1-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。同一正式版本发布后，后续开发应先切换到新的快照版本。
+
+确定要公开发布时，在已通过检查的提交上执行以下命令。请将示例版本替换为尚未发布的版本。
+
+```bash
+git tag v0.0.1
+git push origin v0.0.1
+```
+
+签名作业下载兼容性测试使用的同一个 `kvue-maven` 构建产物。[发布脚本](../tools/central.py) 校验 11 个坐标、POM、源码、Dokka API 文档和校验和，在临时密钥环中签名，然后一次上传一个 ZIP。只有签名步骤接触私钥，只有上传步骤接触 Portal Token。
+
+工作流调用 [Central Publisher API](https://central.sonatype.org/publish/publish-portal-api/) 并设置 `publishingType=AUTOMATIC`。Central 校验通过后会自动上线，工作流等到 `PUBLISHED` 才成功。若校验失败，请看日志中的错误。若上传中断或等待超时，先到 [Deployments](https://central.sonatype.com/publishing/deployments) 核对部署 ID 和状态，再决定是否重跑。[已经发布的版本无法覆盖](https://central.sonatype.org/publish/requirements/immutability/)。
+
+### 本地预检
+
+使用 JDK 21 和 Python 3，在根目录运行。下面的命令只生成并检查本地文件，无需密钥。`-PkvueCentral=true` 会为 Kotlin/JVM 和 Kotlin/JS 生成 Dokka HTML 文档并打成 `-javadoc.jar`。纯 POM 的 Gradle 插件标记没有源码或文档包。
+
+```bash
+./gradlew --init-script tools/publish-demo.gradle --max-workers=2 \
+  -PkvueCentral=true -Pkvue.exposeGeneratedSources=true \
+  publishAllPublicationsToKvueDemoRepository \
+  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+python3 tools/central.py check "v$(cat gradle/kvue.version)"
+node tools/kotlin-compatibility/verify.cjs
+```
 
 ## 下载 IDEA 插件
 
 打开仓库的 **Actions → 构建与发布 → 对应运行记录**，在构建摘要的插件下载链接或 **Artifacts** 中下载 `kvue-idea-<提交号>`。
 
-解压下载的构建产物后，将里面的 `kvue-idea-0.1.0-SNAPSHOT.zip` 通过 IDEA 插件设置的「从磁盘安装插件」安装。插件安装包保留 30 天，测试报告保留 14 天。这里分发的是工作流构建产物，不向 JetBrains 插件市场发布。
+解压下载的构建产物后，将里面的 `kvue-idea-<版本>.zip` 通过 IDEA 插件设置的「从磁盘安装插件」安装。插件安装包保留 30 天，测试报告保留 14 天。这里分发的是工作流构建产物，不向 JetBrains 插件市场发布。
 
 ## Maven 发布范围与认证
 
-当前版本为 `0.1.0-SNAPSHOT`，沿用各模块的版本声明，不根据构建号或标签改写版本。GitHub Packages 支持 Maven 快照版本，后续构建会继续更新该开发版本；使用正式版本时需要先统一更新版本号，再发布尚未存在的版本。
-
-发布范围包括：
+GitHub Packages 和 Maven Central 使用同一组发布坐标。
 
 - `com.IceCreamQAQ.KVUE:kvue-runtime` 及其 Kotlin/JS 目标包。
 - `com.IceCreamQAQ.KVUE:kvui` 及其 Kotlin/JS 目标包。
 - `com.IceCreamQAQ.KVUE:kvue-codegen-core`。
 - `com.IceCreamQAQ.KVUE:kvue-ksp`。
 - `com.IceCreamQAQ.KVUE:kvue-compiler-plugin`。
+- `com.IceCreamQAQ.KVUE:kvue-compiler-plugin-kotlin-2.3.21` 和 `com.IceCreamQAQ.KVUE:kvue-compiler-plugin-kotlin-2.4.0`。
 - `com.IceCreamQAQ.KVUE:kvue-gradle-plugin` 以及插件 ID `com.IceCreamQAQ.KVUE` 对应的 Gradle 插件标记。
 
-工作流通过 `GITHUB_REPOSITORY` 确定发布地址，例如 `https://maven.pkg.github.com/icecream-qaq/kvue`。派生仓库运行时会使用派生仓库自身的地址。
+GitHub Packages 作业通过 `GITHUB_REPOSITORY` 确定发布地址，例如 `https://maven.pkg.github.com/icecream-qaq/kvue`。派生仓库运行时会使用派生仓库自身的地址。
 
-只有发布作业申请 `packages: write`，凭据使用 GitHub 自动提供的 `GITHUB_TOKEN`，无需另建发布密钥。普通构建不会加载发布脚本，也不需要 GitHub 凭据。
+只有 GitHub Packages 作业申请 `packages: write`，凭据使用 GitHub 自动提供的 `GITHUB_TOKEN`，无需另建发布密钥。普通构建不需要任何发布凭据。
 
 如果仓库或组织策略限制令牌写入包，需要在 GitHub 侧允许该仓库工作流发布包。认证方式与快照支持见 [GitHub 官方 Gradle 包仓库说明](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry)。
 
 ## 在其他工程使用已发布的包
+
+### Maven Central 正式版
+
+在 `settings.gradle.kts` 中为插件和普通依赖都配置 `mavenCentral()`，保留 `gradlePluginPortal()` 以解析其他 Gradle 插件。将 KVUE 插件和 KVUI 依赖设为相同的已发布版本，无需 GitHub 凭据。
+
+```kotlin
+pluginManagement { repositories { gradlePluginPortal(); mavenCentral() } }
+dependencyResolutionManagement { repositories { mavenCentral() } }
+```
+
+### GitHub Packages 开发版
 
 GitHub 的 Maven 仓库读取包也需要认证。本地开发可设置 `GITHUB_ACTOR` 为 GitHub 用户名，`GITHUB_TOKEN` 为有 `read:packages` 权限的传统类型个人访问令牌（classic）；不要将令牌写入工程文件。其他仓库的工作流使用 `GITHUB_TOKEN` 时，需要有相应的包读取权限。
 
@@ -55,7 +133,7 @@ pluginManagement {
                 username = providers.environmentVariable("GITHUB_ACTOR").orNull
                 password = providers.environmentVariable("GITHUB_TOKEN").orNull
             }
-            content { includeGroupByRegex("org\\.kvue(\\..*)?") }
+            content { includeGroup("com.IceCreamQAQ.KVUE") }
         }
         gradlePluginPortal()
         mavenCentral()
@@ -71,13 +149,13 @@ dependencyResolutionManagement {
                 username = providers.environmentVariable("GITHUB_ACTOR").orNull
                 password = providers.environmentVariable("GITHUB_TOKEN").orNull
             }
-            content { includeGroupByRegex("org\\.kvue(\\..*)?") }
+            content { includeGroup("com.IceCreamQAQ.KVUE") }
         }
     }
 }
 ```
 
-然后在 `build.gradle.kts` 中使用 `id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"` 和 `implementation("com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT")`；完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
+然后在 `build.gradle.kts` 中使用 `id("com.IceCreamQAQ.KVUE") version "0.0.1"` 和 `implementation("com.IceCreamQAQ.KVUE:kvui:0.0.1")`；完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
 
 ## 本地验证发布任务
 
@@ -99,3 +177,5 @@ dependencyResolutionManagement {
 ```
 
 该命令将发布产物写入 `.gradle/kvue-demo-repository`，与演示工程使用同一套本地仓库。
+
+设置 `JAVA_HOME` 为 JDK 21，确保 `node` 在 PATH 中。执行 `node tools/kotlin-compatibility/verify.cjs` 验证全部版本，或执行 `node tools/kotlin-compatibility/verify.cjs 2.3.21 2.5.0` 只验证指定版本。测试工程位于 `build/kotlin-compatibility/<版本>`，只解析本地发布的 KVUE 包。每组先编译并运行 Kotlin/JS 生产产物，再编译包含四处错误的源文件。脚本要求四条预期诊断都包含源码位置，编译器崩溃会使检查失败。

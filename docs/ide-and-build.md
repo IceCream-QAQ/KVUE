@@ -10,7 +10,7 @@
 | `kvui` | 标准 HTML 元素 DSL、类型化 DOM 属性和事件、原生表单绑定 | runtime、Kotlin DOM API |
 | `kvue-codegen-core` | 独立组件模型、参数命名、可选参数规则、Kotlin 实现和编辑期声明生成 | KotlinPoet |
 | `kvue-ksp` | 读取 KSP 符号、解析别名和泛型继承、验证组件、写出实际源码 | KSP API、codegen-core |
-| `kvue-compiler-plugin` | 展开双向绑定，并将内嵌具名插槽与延迟执行的默认内容分开 | Kotlin 2.4.21 compiler IR API |
+| `kvue-compiler-plugin` 及两个兼容产物 | 展开双向绑定，并将内嵌具名插槽与延迟执行的默认内容分开 | 对应版本的 Kotlin IR API |
 | `tools/js-components`（`:js-component-importer`） | 静态分析第三方 TS/JS；自身维护 Node 分析测试、浏览器接入测试及夹具 | Node.js、TypeScript；测试使用 runtime、kvui、KSP |
 | `kvue-gradle-plugin` | 为消费方配置依赖、源码目录和生成任务，并内置 JS 导入器 | Gradle API；消费方提供 Kotlin Gradle / KSP Gradle API |
 | `kvue-idea` | 后台分析编辑器源码，发布 K2 虚拟声明，处理更新、导航和旧产物遮蔽 | IntelliJ/Kotlin K2 API、codegen-core；内置 JS 导入器 |
@@ -43,16 +43,32 @@ flowchart LR
     I -. analyze .-> J
 ```
 
+## Kotlin 兼容性
+
+新建应用默认使用 Kotlin 2.5.0。已有应用保留自己的 Kotlin 版本即可。KVUE 通过 Kotlin Gradle 插件读取编译器版本，按下表加载一个编译器插件。三份产物使用相同的 KVUE 版本号。未验证的编译器版本会在配置阶段给出可选版本列表。
+
+| 应用 Kotlin 版本 | 自动选择的 artifactId | 消费工程测试使用的 Gradle |
+| --- | --- | --- |
+| 2.3.21 | `kvue-compiler-plugin-kotlin-2.3.21` | 9.2.1 |
+| 2.4.0、2.4.10 | `kvue-compiler-plugin-kotlin-2.4.0` | 9.2.1 |
+| 2.4.20、2.4.21、2.5.0 | `kvue-compiler-plugin` | 9.7.1 |
+
+运行库和 KVUI 由 Kotlin 2.3.21 生成 KLIB。消费方解析到的 JS 标准库和 DOM 库随应用版本变化。KSP 测试基线为 2.3.12。IDEA 插件独立适配 261 至 263 系列，应用的 Kotlin 版本与 IDEA 平台版本各自验证。
+
+维护者在 [variant.gradle](../kvue-compiler-plugin/variant.gradle) 为每种编译器 API 分配独立的编译和测试类路径。2.3.21 与 2.4.0 的扩展注册接口不同，2.4.20 又改变了 IR 诊断接口。早期版本通过诊断文本保留文件、行和列，2.4.20 起使用结构化的源码位置。三种构建共享所有转换逻辑和测试。
+
+验证其他版本时，请检查[官方 Gradle 兼容范围](https://kotlinlang.org/docs/gradle-configure-project.html)，再更新 [插件选择规则](../kvue-gradle-plugin/src/main/kotlin/com/IceCreamQAQ/KVUE/gradle/KvueCompilerSubplugin.kt)、消费工程测试和 CI 矩阵。验证需同时覆盖生产运行和错误诊断。仅编译合法代码无法发现错误报告接口的二进制差异。
+
 ## Gradle 插件做了什么
 
-插件 ID 为 `com.IceCreamQAQ.KVUE`，当前开发版本为 `0.1.0-SNAPSHOT`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
+插件 ID 为 `com.IceCreamQAQ.KVUE`，当前版本为 `0.0.1`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
 KVUE 插件不会替应用选择或应用这两个插件。
 
 ```kotlin
 plugins {
-    kotlin("multiplatform") version "2.4.21"
+    kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"
+    id("com.IceCreamQAQ.KVUE") version "0.0.1"
 }
 
 kotlin { js { browser(); binaries.executable() } }
@@ -88,15 +104,15 @@ npm 准备 → generateKvueJsComponents → KSP → Kotlin/JS 编译 → 打包
 这些坐标是本地原型的发布坐标，尚未上传公共仓库。需要跨仓库试用时，可发布到本机 Maven：
 
 ```powershell
-.\gradlew.bat :kvue-runtime:publishToMavenLocal :kvue-codegen-core:publishToMavenLocal :kvue-ksp:publishToMavenLocal :kvue-compiler-plugin:publishToMavenLocal
+.\gradlew.bat publishToMavenLocal
 .\gradlew.bat -p kvue-gradle-plugin publishToMavenLocal
 ```
 
 消费方分别在 `pluginManagement.repositories` 和普通 `repositories` 中添加 `mavenLocal()`。
 插件包包含 JS 分析脚本，消费方无需复制本仓库的 `tools` 目录。
 
-需要标准 DOM 元素时，另外发布 `:kvui:publishToMavenLocal`，并在消费方 `jsMain` 中添加
-`implementation("com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT")`。Gradle 插件不会自动添加 UI 包。
+需要标准 DOM 元素时，在消费方 `jsMain` 中添加
+`implementation("com.IceCreamQAQ.KVUE:kvui:0.0.1")`。Gradle 插件不会自动添加 UI 包。
 KVUI 的标签是普通编译库声明，无需 KSP 生成或 IDEA 虚拟声明；表单绑定使用相同的二进制 `@VBind` 契约。
 
 ## 双向绑定的编译器展开
@@ -147,8 +163,6 @@ ElSwitch(
 
 生成入口用二进制保留的 `@VBind`、`@RequiredBindingProp` 和 `@JsDomain` 传递参数约束，消费其他模块中已生成的 API 时也能展开。未启用编译器插件时，绑定入口会在运行时报错，普通参数缺少联合类型和字面量检查。
 IDE 插件的 Kotlin Annotator 读取相同标记，使用 K2 符号、类型和可见性检查，在参数处标红；虚拟声明与 KSP 实现使用相同的绑定签名。
-
-目前编译器插件针对 Kotlin **2.4.21** 构建；IR API 随编译器版本变化，升级 Kotlin 时需要一起更新并验证。
 
 ## 生成源的可见性开关
 
@@ -201,21 +215,31 @@ KVUE Gradle 插件通过处理器参数，把自身生成文件放入该目录�
 
 这层集成验证了 Kotlin 2.4.21 / KSP 2.3.12 的普通 `kotlin` 目录注册和 `generatedKotlin` 目录注册两条路径。升级 Kotlin/KSP 后需要重跑插件集成测试；这里使用了 KGP 的实验性 `generatedKotlin` API。
 
-## IDEA 原型
+## IDEA 插件兼容性
 
-当前目标为 IntelliJ IDEA **2026.2.3 / 262** 的 Kotlin K2，插件开发构建使用 **JDK 25**。普通 KVUE 应用构建继续使用 JDK 21。
+同一个 K2 插件 ZIP 支持 IntelliJ IDEA **2026.1 首发版至 2026.3**，范围为 `261.22158.277` 至 `263.*`。使用 JDK 25 运行 Gradle，使用 2026.1 首发 SDK 和 JDK 21 工具链编译插件。测试运行在各自的 IDE 环境中。普通 KVUE 应用构建使用 JDK 21。
 
 ```powershell
-# 在 JAVA_HOME 指向 JDK 25 后执行；ideaHome 指向本地安装，可省去下载 SDK。
-.\gradlew.bat -p kvue-idea "-PideaHome=C:\path\to\IntelliJ IDEA" test buildPlugin
+# 在仓库根目录运行，JAVA_HOME 指向 JDK 25。
+.\gradlew.bat -p kvue-idea test buildPlugin verifyIdeaCompatibility
 ```
 
-不传 `ideaHome` 时，独立构建会下载配置的 2026.2.3 SDK。
-产物为 `kvue-idea/build/distributions/kvue-idea-0.1.0-SNAPSHOT.zip`，可通过 IDE 的 **Install Plugin from Disk** 安装。
+默认由 Gradle 下载下表中的 IDE。也可以传入对应版本的本地安装路径，例如 `-PideaHome263=...`。macOS 的路径指向应用内的 `Contents` 目录。编译基线 `ideaHome` 只使用首发 SDK，换用更高的编译 SDK 可能引入旧版 IDE 无法调用的接口。
+
+| 任务 | 目标 IDEA | 本地路径属性 |
+| --- | --- | --- |
+| `test` | 2026.1 | `ideaHome` |
+| `testIdea261Patch` | 2026.1.5.2 | `ideaHome261Patch` |
+| `testIdea262` | 2026.2.3 | `ideaHome262` |
+| `testIdea263` | 2026.3 | `ideaHome263` |
+
+`verifyIdeaCompatibility` 汇总上述任务和插件结构、二进制兼容性校验。每个测试环境校验实际运行的构建号，防止测试未执行或错误地沿用基线 IDE。真实 KLIB 测试默认使用 Kotlin/JS 2.5.0 标准库与 DOM 库。用 `-Pkvue.idea.jsVersion=2.3.21` 可复测应用的最低 Kotlin 版本。使用 [JetBrains 平台版本表](https://plugins.jetbrains.com/docs/intellij/build-number-ranges.html) 核对版本后再调整范围。
+
+产物为 `kvue-idea/build/distributions/kvue-idea-0.0.1.zip`，可通过 IDE 的 **Install Plugin from Disk** 安装。
 先让 IDE 完成正常的 Gradle 同步，以识别运行库和 source set；随后新建、修改组件不需要先运行生成任务。
 
 开发用 `runIde` 会设置 `kvue.development.refreshGradleOnStartup=true`：
-项目受信任且外部项目管理器初始化完成后，重新导入 Gradle 模型，刷新本地 SNAPSHOT 的 KLIB 与源码依赖。
+项目受信任且外部项目管理器初始化完成后，重新导入 Gradle 模型，刷新本地仓库的 KLIB 与源码依赖。
 仅替换插件或在终端构建不会更新沙箱里保存的库路径，因此开发版依赖更新后必须完成这次同步。
 安装 ZIP 到普通 IDEA 不会开启该行为，仍由用户正常的 Gradle 同步管理依赖。
 
@@ -286,14 +310,14 @@ node tools/js-components/generate.cjs --analyze --config tools/js-components/fix
 - `gradlew :kvui:check`：原生 DOM 和表单测试，以及标签声明与 `kvui/tools/generate.cjs` 的一致性检查。
 - `gradlew :js-component-importer:check`：Node 中的 TS/JS 静态分析测试、浏览器中的外部组件行为和真实 Element Plus 绑定；所有夹具归入 `tools/js-components/fixtures`。
 - `examples/element-plus-demo` 目录 `gradlew jsBrowserDistribution`：使用本地发布的依赖构建独立演示应用，验证主源码 KSP、全部 Element Plus 组件导入和生产打包。首次运行先按示例 README 准备本地仓库。
-- `gradlew :kvue-compiler-plugin:test`：编译并运行使用绑定参数的 Kotlin 程序，覆盖成员 / 局部 / 委托属性、参数求值顺序、单次接收对象求值、必需属性、错误目标、参数冲突、类型不兼容和跨模块 / 友元 setter 权限。
+- 根项目的 `check` 对三种编译器 API 分别执行绑定、属性与插槽测试，覆盖写回类型、参数求值顺序、接收对象求值、访问权限与错误诊断。
 - `gradlew -p kvue-gradle-plugin test validatePlugins`：测试将插件发布到 `build/test-repository`，由独立消费项目加载，检查依赖、源码目录、任务顺序和缺失插件提示；还验证配置优先级、同一 daemon 的环境变化、配置缓存复用、两种 KSP 源目录 API、其他生成器及处理器的接线、切换模式和删除产物。
-- `gradlew -p kvue-idea ... test buildPlugin verifyPluginStructure`：真实 IntelliJ/K2 测试框架检查跨包解析、补全导入、参数更新、删除组件、旧产物遮蔽、继承/别名、Kotlin/JS 模块、外部模型的虚拟声明与绑定错误标红；验证 Ctrl+点击目标、实际编辑器光标位置、未保存编辑、来源迁移和删除后的回退。通过 SDK 的 `GradleExecutionHelper.prepareForExecution` 验证模型导入 / 执行任务的环境默认值。额外构建真实运行库 KLIB，以 Kotlin/JS 库根加载，覆盖 `ComponentRef.value` 的继承、委托读取、CSS/样式 lambda 接收者，以及原生/导入组件的混合调用链。
+- `gradlew -p kvue-idea test buildPlugin verifyIdeaCompatibility` 在四个 IDE 环境验证补全、导航、K2 诊断、未保存编辑、真实 KLIB、向导和 Gradle 环境透传。测试还检查 263 仅提供诊断标识符时错误的高亮位置。
 
 本地 IU 262.10968.63 的测试 classpath 中，一个混淆过的 Ultimate 启动扩展被解析成接口；测试启动时只隔离这个无关扩展。
 Kotlin 解析器、Resolve Extension、补全和高亮均使用真实 SDK；插件发行包不包含此测试适配。
 
-原型依赖实验性的 K2 SPI，兼容范围暂限定 262，尚未覆盖其他 IDE 版本或 Android Studio。
+插件依赖实验性的 K2 SPI，尚未覆盖其他 IDEA 系列或 Android Studio。
 源码索引暂按项目合并扫描，尚未做细粒度的组件依赖图；大型项目需进一步测量编辑延迟。
 外部库复杂类型和动态 JS 的边界沿用 [TS/JS 导入说明](vue-js-components.md)。
 IDE 声明不进入 Gradle source set，也不替代 KSP 的构建验证；未安装插件时，应用构建链路仍然完整。

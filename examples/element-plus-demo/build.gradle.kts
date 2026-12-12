@@ -1,7 +1,7 @@
 plugins {
-    kotlin("multiplatform") version "2.4.21"
+    kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"
+    id("com.IceCreamQAQ.KVUE")
 }
 
 repositories {
@@ -9,7 +9,7 @@ repositories {
     mavenCentral()
 }
 
-// This example consumes locally published development snapshots.
+// Always pick up a refreshed local snapshot during development.
 configurations.configureEach { resolutionStrategy.cacheChangingModulesFor(0, "seconds") }
 
 kotlin {
@@ -24,8 +24,8 @@ kotlin {
     }
     sourceSets {
         jsMain.dependencies {
-            implementation("com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT")
-            implementation(npm("element-plus", "2.14.7"))
+            implementation("com.IceCreamQAQ.KVUE:kvui:${kvue.version.get()}")
+            npm("element-plus", "2.14.7")
         }
     }
 }

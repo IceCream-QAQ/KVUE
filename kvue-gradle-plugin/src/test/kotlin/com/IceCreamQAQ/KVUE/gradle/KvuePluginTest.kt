@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 
 class KvuePluginTest {
     @get:Rule val temporary = TemporaryFolder()
+    private val pluginVersion = System.getProperty("kvue.plugin.version")
 
     @Test fun configuresDownstreamDependenciesSourcesAndTaskOrder() {
         val project = temporary.newFolder("consumer")
@@ -20,11 +21,11 @@ class KvuePluginTest {
             plugins {
                 kotlin("multiplatform") version "2.4.21"
                 id("com.google.devtools.ksp") version "2.3.12"
-                id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"
+                id("com.IceCreamQAQ.KVUE") version "$pluginVersion"
             }
             repositories { mavenCentral() }
             kotlin { js { browser() } }
-            kvue { version.set("0.1.0-SNAPSHOT") }
+            kvue { version.set("$pluginVersion") }
             tasks.register("verifyWiring") {
                 doLast {
                     check(configurations.getByName("jsMainApi").dependencies.any { it.group == "com.IceCreamQAQ.KVUE" && it.name == "kvue-runtime" })
@@ -50,7 +51,6 @@ class KvuePluginTest {
     }
 
     @Test fun artifactVersionsDefaultToThePluginVersion() {
-        val pluginVersion = System.getProperty("kvue.plugin.version")
         val project = temporary.newFolder("default-version")
         project.resolve("settings.gradle.kts").writeText(settings("default-version"))
         project.resolve("build.gradle.kts").writeText("""
@@ -82,7 +82,7 @@ class KvuePluginTest {
     @Test fun reportsMissingRequiredPluginsWithoutApplyingThemImplicitly() {
         val project = temporary.newFolder("missing-plugins")
         project.resolve("settings.gradle.kts").writeText(settings("missing-plugins"))
-        project.resolve("build.gradle.kts").writeText("plugins { id(\"com.IceCreamQAQ.KVUE\") version \"0.1.0-SNAPSHOT\" }")
+        project.resolve("build.gradle.kts").writeText("plugins { id(\"com.IceCreamQAQ.KVUE\") version \"$pluginVersion\" }")
         val result = GradleRunner.create().withProjectDir(project).withArguments("help", "--stacktrace").buildAndFail()
         assertTrue(result.output.contains("requires the Kotlin Multiplatform and official com.google.devtools.ksp plugins"), result.output)
     }

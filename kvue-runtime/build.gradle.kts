@@ -5,8 +5,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.IceCreamQAQ.KVUE"
-version = "0.1.0-SNAPSHOT"
+description = "Kotlin/JS runtime and Vue bindings for reactive KVUE components."
 repositories { mavenCentral() }
 kotlin {
     js {
@@ -24,7 +23,7 @@ kotlin {
             kotlin.srcDir("src/main/kotlin")
             dependencies {
                 api(npm("vue", "3.5.44"))
-                api("org.jetbrains.kotlin:kotlin-dom-api-compat:2.4.21")
+                api(kotlin("dom-api-compat"))
             }
         }
         jsTest.dependencies { implementation(kotlin("test")) }
@@ -35,6 +34,6 @@ kvue {
     addRuntimeDependency.set(false)
     // Only test fixtures need generated component declarations.
     addProcessorDependency.set(false)
-    compilerProject.set(":kvue-compiler-plugin")
+    compilerProject.set(":kvue-compiler-plugin-kotlin-2.3.21")
 }
 dependencies { add("kspJsTest", project(":kvue-ksp")) }

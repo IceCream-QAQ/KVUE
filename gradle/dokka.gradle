@@ -1,0 +1,15 @@
+// Dokka and the Kotlin plugin must share the build's plugin classloader.
+apply plugin: 'org.jetbrains.dokka'
+
+dokka {
+    dokkaPublications.configureEach { offlineMode.set(true) }
+}
+
+def docsJar = tasks.register('dokkaJavadocJar', Jar) {
+    archiveClassifier.set('javadoc')
+    from(tasks.named('dokkaGeneratePublicationHtml').flatMap { it.outputDirectory })
+}
+publishing.publications.withType(MavenPublication).configureEach {
+    // The Gradle marker consists only of a POM pointing at the implementation.
+    if (!name.endsWith('PluginMarkerMaven')) artifact(docsJar)
+}

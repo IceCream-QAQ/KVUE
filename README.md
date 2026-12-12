@@ -4,7 +4,7 @@
 
 KVUE 以 Kotlin 类声明组件，通过 KSP 生成可复用的 Vue 组件定义和类型安全的渲染函数。你可以使用 Kotlin 委托维护状态，以嵌套函数描述界面，并在同一个渲染作用域中组合原生 HTML 元素、Kotlin 组件和第三方 Vue 组件。
 
-当前开发版本为 `0.1.0-SNAPSHOT`。下面的体验流程使用工作区内的本地依赖仓库。
+当前版本为 [0.0.1](gradle/kvue.version)。下面的体验流程使用工作区内的本地依赖仓库。
 
 当前版本统一使用 `com.IceCreamQAQ.KVUE` 作为 Kotlin 根包、Maven group 和 Gradle 插件 ID。标准元素位于 `com.IceCreamQAQ.KVUE.kvui`，Vue 原生绑定位于 `com.IceCreamQAQ.KVUE.vue`。IDEA 插件 ID 为 `com.IceCreamQAQ.KVUE.idea`。迁移旧工程时请同步更新依赖、插件和导入，重新生成组件接口，并在安装新 IDEA 插件前停用旧插件。
 
@@ -28,11 +28,13 @@ KVUE 以 Kotlin 类声明组件，通过 KSP 生成可复用的 Vue 组件定义
 | --- | --- |
 | JDK 21 | 主工程、运行库和演示应用的构建 |
 | Chrome | 浏览器测试；必要时通过 `CHROME_BIN` 指定路径 |
-| IntelliJ IDEA 2026.2.3／262 | 当前 IDEA 插件的适配版本 |
-| JDK 25 | IDEA 插件开发；测试同时需要主工程的 JDK 21 工具链 |
-| 可通过 `node` 命令运行的 Node.js | IDEA 中的第三方组件静态分析 |
+| IntelliJ IDEA 2026.1 首发版至 2026.3（K2） | 同一个插件 ZIP，支持构建号 `261.22158.277` 至 `263.*` |
+| JDK 25 | 运行 IDEA 插件开发构建。编译插件另需 JDK 21 工具链 |
+| 可通过 `node` 命令运行的 Node.js | IDEA 中的第三方组件静态分析及独立消费工程测试 |
 
-仓库已提供 Gradle 包装脚本，普通构建所需的 Node.js 和 npm 依赖由 Gradle 管理。当前工程使用 Kotlin 2.4.21、KSP 2.3.12、Gradle 9.7.1 和 Vue 3.5.44。
+IDEA 新建工程和 Element Plus 示例默认使用 Kotlin **2.5.0**。已有应用可以继续使用 2.3.21、2.4.0、2.4.10、2.4.20 或 2.4.21。Gradle 插件自动选择对应的编译器插件，详见 [Kotlin 兼容性](docs/ide-and-build.md#kotlin-兼容性)。
+
+仓库使用 Kotlin 2.3.21 构建运行库和 KVUI，让上述版本共用同一套 JS 库。常规构建由 Gradle 9.7.1 包装脚本管理 Node.js 和 npm 依赖，使用 KSP 2.3.12 与 Vue 3.5.44。
 
 以下命令以 PowerShell 为例。其他终端请使用对应的 `./gradlew` 脚本，并调整多行命令的续行方式。
 
@@ -40,7 +42,7 @@ KVUE 以 Kotlin 类声明组件，通过 KSP 生成可复用的 Vue 组件定义
 
 安装 KVUE IDEA 插件后，在 **新建项目 → KVUE** 中填写名称、目录和包名，选择 JDK 21 或更高版本，即可生成应用。提供基础 KVUI 和 Element Plus 两种模板，自动配置 Gradle、示例组件和运行入口。
 
-依赖默认来自 GitHub Packages，需要配置读取凭据；开发时也可选择本地 Maven 仓库。创建后等待同步完成，运行 **KVUE 开发服务器** 并访问 [本地页面](http://127.0.0.1:5173)。详细步骤见 [快速创建工程](docs/new-project.md)。
+正式版插件默认从 Maven Central 获取依赖，开发快照默认使用需要读取凭据的 GitHub Packages，也可以选择本地 Maven 仓库。创建后等待同步完成，运行 **KVUE 开发服务器** 并访问 [本地页面](http://127.0.0.1:5173)。详细步骤见 [快速创建工程](docs/new-project.md)。
 
 ### 获取工程并验证
 
@@ -60,11 +62,7 @@ Set-Location KVUE
 
 ```powershell
 ./gradlew.bat --init-script tools/publish-demo.gradle '-Pkvue.exposeGeneratedSources=true' `
-    :kvue-codegen-core:publishAllPublicationsToKvueDemoRepository `
-    :kvue-ksp:publishAllPublicationsToKvueDemoRepository `
-    :kvue-runtime:publishAllPublicationsToKvueDemoRepository `
-    :kvui:publishAllPublicationsToKvueDemoRepository `
-    :kvue-compiler-plugin:publishAllPublicationsToKvueDemoRepository `
+    publishAllPublicationsToKvueDemoRepository `
     :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 
 Set-Location examples/element-plus-demo
@@ -234,7 +232,7 @@ watch({ count * 2 }) { value, _ ->
 
 ## 标准元素、样式与插槽
 
-添加 `com.IceCreamQAQ.KVUE:kvui:0.1.0-SNAPSHOT` 依赖并导入 `com.IceCreamQAQ.KVUE.kvui.*`，即可使用标准 HTML 元素：
+添加 `com.IceCreamQAQ.KVUE:kvui:0.0.1` 依赖并导入 `com.IceCreamQAQ.KVUE.kvui.*`，即可使用标准 HTML 元素：
 
 ```kotlin
 override val body = RenderFun {
@@ -264,7 +262,7 @@ KVUE 将单根直接交给 Vue，使组件指令和过渡动画作用于真实�
 应用启用 `com.IceCreamQAQ.KVUE` Gradle 插件后，在 Kotlin/JS 依赖中添加组件库：
 
 ```kotlin
-implementation(npm("element-plus", "2.14.7"))
+npm("element-plus", "2.14.7") // Kotlin 2.3 和 2.4 使用 implementation(npm("element-plus", "2.14.7"))
 ```
 
 在项目根目录创建 `kvue.components.json`：
@@ -306,7 +304,7 @@ ElButton { text("聚焦输入框") }
 
 ## IDEA 编辑支持
 
-当前插件面向 IntelliJ IDEA 2026.2.3／262 的 Kotlin K2，提供：
+插件支持 IntelliJ IDEA 2026.1、2026.2 和 2026.3 的 Kotlin K2。主要能力包括以下几项。
 
 - 新建 KVUE 工程，选择 KVUI 或 Element Plus 模板，配置依赖并自动关联 Gradle。
 - 首次构建前的组件解析、参数提示、自动导入和链式调用补全。
@@ -314,13 +312,13 @@ ElButton { text("聚焦输入框") }
 - Kotlin 组件公开实例方法的补全和导航。
 - 按住 Ctrl 并用鼠标左键点击虚拟组件，跳转到 Kotlin 类、实际 TypeScript 声明或 JavaScript 来源。
 
-使用 JDK 25，在仓库根目录构建插件。将下面的路径替换为本机 IDEA 安装目录：
+同时安装 JDK 21 和 25，将 `JAVA_HOME` 指向 JDK 25，在仓库根目录构建插件。
 
 ```powershell
-./gradlew.bat -p kvue-idea '-PideaHome=C:/你的IDEA安装目录' test buildPlugin verifyPluginStructure
+./gradlew.bat -p kvue-idea test buildPlugin verifyIdeaCompatibility
 ```
 
-在 IDEA 的插件设置中，从磁盘安装 `kvue-idea/build/distributions/kvue-idea-0.1.0-SNAPSHOT.zip`，然后完成 Gradle 同步。
+在 IDEA 的插件设置中，从磁盘安装 `kvue-idea/build/distributions/kvue-idea-0.0.1.zip`，然后完成 Gradle 同步。要试用尚未对外发布的版本，请在向导中选择本地 Maven 仓库，指向前面生成的 `.gradle/kvue-demo-repository`。
 编辑器分析第三方组件还需要已安装的 npm 依赖和可用的 `node` 命令。
 
 不安装 IDEA 插件时，生成源默认进入源码目录，构建后即可获得生成接口提示。安装插件后，通过 IDE 同步和构建会默认隐藏 KVUE 生成源，由虚拟声明提供提示，避免重复候选。
@@ -355,20 +353,21 @@ ElButton { text("聚焦输入框") }
 | 原生元素和表单绑定 | `:kvui:check` |
 | 第三方声明分析与浏览器接入 | `:js-component-importer:check` |
 | 共享生成规则 | `:kvue-codegen-core:test` |
-| 绑定编译器 | `:kvue-compiler-plugin:test` |
+| 编译器插件的三种构建 | `:kvue-compiler-plugin:test :kvue-compiler-plugin-kotlin-2.3.21:test :kvue-compiler-plugin-kotlin-2.4.0:test` |
+| Kotlin 消费工程 | 准备本地 Maven 仓库后运行 `node tools/kotlin-compatibility/verify.cjs`，可追加要验证的 Kotlin 版本号 |
 | Gradle 插件 | `./gradlew.bat -p kvue-gradle-plugin test validatePlugins` |
-| IDEA 插件 | 前述 JDK 25 下的 `test buildPlugin verifyPluginStructure` 命令 |
+| IDEA 插件 | 前述 JDK 25 下的 `test buildPlugin verifyIdeaCompatibility` 命令 |
 
 IDEA 测试除虚拟声明解析外，还会构建并加载真实 Kotlin/JS 运行库，检查引用继承、样式接收者及原生与导入组件的调用链。
 修改功能时，请将测试放到对应模块，并同步更新相关说明和演示。
 
 ## 自动构建与发布
 
-GitHub Actions 在推送到 `master`、向 `master` 提交拉取请求，以及手动触发时执行检查和打包。IDEA 插件 ZIP 会保存在该次运行的 **Artifacts** 中，构建摘要提供下载入口，保留 30 天。
+GitHub Actions 在推送到 `master`、向 `master` 提交拉取请求、推送版本标签或手动触发时执行检查和打包。IDEA 插件 ZIP 会保存在该次运行的 **Artifacts** 中，构建摘要提供下载入口，保留 30 天。
 
-`master` 上的推送或手动构建在所有检查通过后，会使用自动提供的 `GITHUB_TOKEN` 将当前版本的六个 Maven 模块、Kotlin/JS 目标包和 Gradle 插件标记发布到 GitHub Packages。拉取请求不执行远端发布。
+`master` 上的推送或手动构建在主工程、六个 Kotlin 消费工程和 IDEA 检查通过后，会使用自动提供的 `GITHUB_TOKEN` 将当前版本的 Maven 模块、Kotlin/JS 目标包和 Gradle 插件标记发布到 GitHub Packages。拉取请求不执行远端发布。
 
-工作流、认证、下载和依赖接入方式见 [持续集成与包发布](docs/ci-and-publishing.md)。
+[gradle/kvue.version](gradle/kvue.version) 管理全仓库默认版本。向原仓库推送 `v0.0.1`、`v0.0.1-RC1` 等标签会以标签版本构建和测试，再签名并自动发布到 Maven Central。首次配置、发布预检和接入方式见 [持续集成与包发布](docs/ci-and-publishing.md)。
 
 CNB 提供对应的 [.cnb.yml](.cnb.yml) 流程：使用内置 CNB_TOKEN 将 Maven 包发布到 IceCream/maven，将 IDEA 插件上传到当前 commit 的附件。支持 master 推送、拉取请求检查和手动构建，详见 [CNB 构建与发布](docs/cnb-ci.md)。
 

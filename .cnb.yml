@@ -43,18 +43,16 @@
       script: >-
         xvfb-run --auto-servernum ./gradlew -p kvue-idea
         --no-daemon --console=plain --stacktrace
-        test buildPlugin verifyPluginStructure
+          --max-workers=2 test buildPlugin verifyIdeaCompatibility
 
     - name: 准备 IDEA 插件附件
       script: |
         set -eu
         test -n "${CNB_BUILD_ID:-}"
         mkdir -p build/cnb-artifacts
-        for artifact in kvue-idea/build/distributions/*.zip; do
-          test -f "$artifact"
-          artifact_name=$(basename "$artifact" .zip)
-          cp "$artifact" "build/cnb-artifacts/${artifact_name}-${CNB_BUILD_ID}.zip"
-        done
+          version=${ORG_GRADLE_PROJECT_kvueVersion:-$(cat gradle/kvue.version)}
+          artifact_name="kvue-idea-$version"
+          cp "kvue-idea/build/distributions/$artifact_name.zip" "build/cnb-artifacts/${artifact_name}-${CNB_BUILD_ID}.zip"
 
     - name: 上传 IDEA 插件到 commit 附件
       if: &publish-condition >-

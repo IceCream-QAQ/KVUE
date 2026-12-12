@@ -5,7 +5,6 @@ package com.IceCreamQAQ.KVUE.compiler
 
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
-import org.jetbrains.kotlin.cli.common.messages.CompilerMessageLocation
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactoryToRendererMap
 import org.jetbrains.kotlin.diagnostics.KtSourcelessDiagnosticFactory
 import org.jetbrains.kotlin.diagnostics.Severity
@@ -27,11 +26,8 @@ internal class PropIrExtension : IrGenerationExtension {
             override fun visitProperty(declaration: IrProperty) {
                 val delegate = missingDefault(declaration)
                 if (delegate != null) {
-                    val entry = file.fileEntry
-                    val offset = delegate.startOffset.coerceAtLeast(0)
-                    pluginContext.diagnosticReporter.report(PropErrors.ERROR,
-                        "KVUE: Optional prop '${declaration.name}' has no default value. Use property(default), or mark it @Prop(required = true).",
-                        CompilerMessageLocation.create(entry.name, entry.getLineNumber(offset) + 1, entry.getColumnNumber(offset) + 1, null))
+                    pluginContext.reportKvueError(PropErrors.ERROR, file, delegate,
+                        "Optional prop '${declaration.name}' has no default value. Use property(default), or mark it @Prop(required = true).")
                 }
                 super.visitProperty(declaration)
             }

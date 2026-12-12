@@ -1,4 +1,6 @@
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask
 import java.security.MessageDigest
 
 plugins {
@@ -6,24 +8,33 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 
-group = "com.IceCreamQAQ.KVUE"
-version = "0.1.0-SNAPSHOT"
+apply(from = "../gradle/kvue.gradle")
 repositories {
     mavenCentral()
     intellijPlatform { defaultRepositories() }
 }
-kotlin { jvmToolchain(25) }
+// Compile every distribution against the first supported release. Only the test IDEs vary.
+kotlin { jvmToolchain(21) }
+val baselineBuild = "261.22158.277"
+val baselineVersion = "2026.1"
+val testPlatforms = mapOf(
+    "261Patch" to ("2026.1.5.2" to "261.27258.169"),
+    "262" to ("2026.2.3" to "262.10968.63"),
+    "263" to ("2026.3" to "263.7307.200"),
+)
+val baselineHome = providers.gradleProperty("ideaHome")
+val jsLibraryVersion = providers.gradleProperty("kvue.idea.jsVersion").getOrElse("2.5.0")
 val analysisStdlib = configurations.create("analysisStdlib") { isTransitive = false }
 val analysisJsStdlib = configurations.create("analysisJsStdlib") { isTransitive = false }
 val analysisJsDom = configurations.create("analysisJsDom") { isTransitive = false }
 dependencies {
     add(analysisStdlib.name, "org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
-    add(analysisJsStdlib.name, "org.jetbrains.kotlin:kotlin-stdlib-js:2.4.21@klib")
-    add(analysisJsDom.name, "org.jetbrains.kotlin:kotlin-dom-api-compat:2.4.21@klib")
+    add(analysisJsStdlib.name, "org.jetbrains.kotlin:kotlin-stdlib-js:$jsLibraryVersion@klib")
+    add(analysisJsDom.name, "org.jetbrains.kotlin:kotlin-dom-api-compat:$jsLibraryVersion@klib")
     implementation(project(":kvue-codegen-core")) { exclude(group = "org.jetbrains.kotlin") }
     intellijPlatform {
-        val localIde = providers.gradleProperty("ideaHome")
-        if (localIde.isPresent) local(localIde.get()) else intellijIdea("2026.2.3")
+        if (baselineHome.isPresent) local(baselineHome.get()) else intellijIdea(baselineVersion)
+        pluginVerifier("1.411")
         bundledPlugin("org.jetbrains.kotlin")
         bundledPlugin("com.intellij.java")
         bundledPlugin("com.intellij.gradle")
@@ -36,7 +47,26 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         name = "KVUE"
-        ideaVersion { sinceBuild = "262"; untilBuild = "262.*" }
+        ideaVersion { sinceBuild = baselineBuild; untilBuild = "263.*" }
+    }
+    pluginVerification {
+        // All plugin dependencies ship with IDEA. Verify against the selected installations.
+        freeArgs.add("-offline")
+        ides {
+            if (baselineHome.isPresent) local(baselineHome.get())
+            else create(IntelliJPlatformType.IntellijIdea, baselineVersion)
+            for ((key, platform) in testPlatforms) {
+                val home = providers.gradleProperty("ideaHome$key")
+                if (home.isPresent) local(home.get())
+                else create(IntelliJPlatformType.IntellijIdea, platform.first)
+            }
+        }
+        failureLevel.set(listOf(
+            VerifyPluginTask.FailureLevel.COMPATIBILITY_PROBLEMS,
+            VerifyPluginTask.FailureLevel.MISSING_DEPENDENCIES,
+            VerifyPluginTask.FailureLevel.INVALID_PLUGIN,
+            VerifyPluginTask.FailureLevel.INTERNAL_API_USAGES,
+        ))
     }
     buildSearchableOptions = false
     instrumentCode = false
@@ -57,15 +87,15 @@ tasks.named<JavaExec>("runIde") {
     systemProperty("kvue.development.refreshGradleOnStartup", "true")
 }
 // Exercise the published binary shape rather than test doubles for ref inheritance and DSL receivers.
-val runtimeKlib = layout.projectDirectory.file("../kvue-runtime/build/libs/kvue-runtime-js-0.1.0-SNAPSHOT.klib")
-val kvuiKlib = layout.projectDirectory.file("../kvui/build/libs/kvui-js-0.1.0-SNAPSHOT.klib")
+val runtimeKlib = layout.projectDirectory.file("../kvue-runtime/build/libs/kvue-runtime-js-$version.klib")
+val kvuiKlib = layout.projectDirectory.file("../kvui/build/libs/kvui-js-$version.klib")
 val prepareRuntimeKlib = tasks.register<Exec>("prepareRuntimeKlib") {
     workingDir(layout.projectDirectory.dir(".."))
     // Windows looks up a relative executable from Gradle's own directory, not workingDir; cmd.exe starts in workingDir.
     val wrapper = if (System.getProperty("os.name").startsWith("Windows")) listOf("cmd", "/c", ".\\gradlew.bat") else listOf("./gradlew")
-    commandLine(wrapper + listOf("--no-daemon", "--console=plain", ":kvue-runtime:jsJar", ":kvui:jsJar"))
+    commandLine(wrapper + listOf("--no-daemon", "--console=plain", "-PkvueVersion=$version", ":kvue-runtime:jsJar", ":kvui:jsJar"))
 }
-tasks.test {
+tasks.withType<Test>().configureEach {
     dependsOn(prepareRuntimeKlib)
     // Keep the mismatched diagnostic in the Actions log even after test artifacts expire.
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
@@ -89,6 +119,44 @@ tasks.test {
             target.parentFile.mkdirs()
             if (!target.exists()) source.asFile.copyTo(target)
             systemProperty(property, target.absolutePath)
+        }
+    }
+}
+
+tasks.test { systemProperty("kvue.test.idea.build", baselineBuild) }
+val platformTests = testPlatforms.map { (key, platform) ->
+    val taskName = "testIdea$key"
+    val home = providers.gradleProperty("ideaHome$key")
+    intellijPlatformTesting.testIde.register(taskName) {
+        if (home.isPresent) localPath.set(file(home.get()))
+        else {
+            type.set(IntelliJPlatformType.IntellijIdea)
+            version.set(platform.first)
+        }
+        testFramework(TestFrameworkType.Platform)
+        testFramework(TestFrameworkType.Plugin.Java)
+    }
+    tasks.named<Test>(taskName) {
+        dependsOn(tasks.testClasses)
+        testClassesDirs = sourceSets["test"].output.classesDirs
+        classpath += sourceSets["test"].output
+        systemProperty("kvue.test.idea.build", platform.second)
+    }
+}
+
+// A Test task with no class directories can be skipped as NO-SOURCE without failing Gradle.
+tasks.register("verifyIdeaCompatibility") {
+    group = "verification"
+    description = "Run the same KVUE plugin on each supported IDE and verify the distribution ZIP."
+    val tests = listOf(tasks.named<Test>("test")) + platformTests
+    dependsOn(tests, "verifyPluginStructure", "verifyPlugin")
+    val results = tests.map { layout.buildDirectory.dir("test-results/${it.name}") }
+    doLast {
+        results.forEach { directory ->
+            val report = directory.get().asFile.resolve("TEST-com.IceCreamQAQ.KVUE.idea.KvueRuntimeResolveTest.xml")
+            check(report.isFile && report.readText().contains("name=\"testExpectedIdeaBuild\"")) {
+                "Missing platform test result in ${report.parentFile}"
+            }
         }
     }
 }

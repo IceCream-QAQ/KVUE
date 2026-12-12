@@ -1,0 +1,50 @@
+// Loaded by the main, Gradle plugin and IDEA builds, including standalone invocations.
+def configDir = buildscript.sourceFile.parentFile
+def kvueVersion = providers.gradleProperty('kvueVersion')
+    .getOrElse(new File(configDir, 'kvue.version').text.trim())
+def central = providers.gradleProperty('kvueCentral').getOrElse('false').toBoolean()
+def github = 'https://github.com/IceCream-QAQ/KVUE'
+
+allprojects { p ->
+    p.group = 'com.IceCreamQAQ.KVUE'
+    p.version = kvueVersion
+    p.pluginManager.withPlugin('maven-publish') {
+        p.pluginManager.withPlugin('org.jetbrains.kotlin.jvm') {
+            p.java.withSourcesJar()
+        }
+        p.pluginManager.withPlugin('org.jetbrains.kotlin.multiplatform') {
+            // Both libraries are JS-only. Their commonMain-only source archives would be empty.
+            p.tasks.named { it == 'sourcesJar' }.configureEach { jar ->
+                jar.from(p.kotlin.sourceSets.getByName('jsMain').kotlin) { into 'jsMain' }
+            }
+        }
+        p.publishing.publications.withType(MavenPublication).configureEach { publication ->
+            publication.pom {
+                name.set(p.name)
+                description.set(p.provider { p.description })
+                url.set(github)
+                licenses {
+                    license {
+                        name.set('The Apache License, Version 2.0')
+                        url.set('https://www.apache.org/licenses/LICENSE-2.0.txt')
+                    }
+                }
+                developers {
+                    developer {
+                        id.set('IceCream-QAQ')
+                        name.set('IceCream')
+                        url.set('https://github.com/IceCream-QAQ')
+                    }
+                }
+                scm {
+                    url.set(github)
+                    connection.set("scm:git:${github}.git")
+                    developerConnection.set('scm:git:ssh://git@github.com/IceCream-QAQ/KVUE.git')
+                }
+            }
+        }
+        if (central) {
+            p.apply from: new File(configDir, 'dokka.gradle')
+        }
+    }
+}

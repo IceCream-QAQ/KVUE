@@ -7,7 +7,6 @@ import org.jetbrains.kotlin.backend.common.IrElementTransformerVoidWithContext
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.backend.common.lower.DeclarationIrBuilder
-import org.jetbrains.kotlin.cli.common.messages.CompilerMessageLocation
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactoryToRendererMap
 import org.jetbrains.kotlin.diagnostics.KtSourcelessDiagnosticFactory
 import org.jetbrains.kotlin.diagnostics.Severity
@@ -144,10 +143,7 @@ private class SlotTransformer(private val context: IrPluginContext) : IrElementT
 
     private fun error(expression: IrExpression, message: String) {
         hasErrors = true
-        val entry = currentFile.fileEntry
-        val offset = expression.startOffset.coerceAtLeast(0)
-        context.diagnosticReporter.report(SlotErrors.ERROR, "KVUE: $message",
-            CompilerMessageLocation.create(entry.name, entry.getLineNumber(offset) + 1, entry.getColumnNumber(offset) + 1, null))
+        context.reportKvueError(SlotErrors.ERROR, currentFile, expression, message)
     }
 }
 
@@ -188,11 +184,8 @@ private fun validateSlotUsage(module: IrModuleFragment, context: IrPluginContext
         override fun visitCall(expression: IrCall) {
             if (expression.symbol.owner.hasAnnotation(SLOT) && function !in configurations &&
                 function?.hasAnnotation(SLOT) != true) {
-                val entry = checkNotNull(file).fileEntry
-                val offset = expression.startOffset.coerceAtLeast(0)
-                context.diagnosticReporter.report(SlotErrors.ERROR,
-                    "KVUE: Declare slots directly in component content, not in a separate helper or render callback.",
-                    CompilerMessageLocation.create(entry.name, entry.getLineNumber(offset) + 1, entry.getColumnNumber(offset) + 1, null))
+                context.reportKvueError(SlotErrors.ERROR, checkNotNull(file), expression,
+                    "Declare slots directly in component content, not in a separate helper or render callback.")
             }
             super.visitCall(expression)
         }

@@ -1,11 +1,11 @@
 # KVUE × Element Plus
 
-独立的 Kotlin/JS 示例，使用 Maven 形式的 KVUE / KVUI 开发版依赖，以及 npm 中的 Element Plus 2.14.7。
+独立的 Kotlin/JS 2.5.0 示例，使用本地 Maven 仓库中的 KVUE 和 KVUI，以及 npm 中的 Element Plus 2.14.7。依赖版本默认读取 [gradle/kvue.version](../../gradle/kvue.version)，当前为 `0.0.1`。
 
 首次使用，在仓库根目录以 JDK 21 运行，准备工作区内的开发依赖仓库：
 
 ```powershell
-.\gradlew.bat --init-script tools/publish-demo.gradle :kvue-codegen-core:publishAllPublicationsToKvueDemoRepository :kvue-ksp:publishAllPublicationsToKvueDemoRepository :kvue-runtime:publishAllPublicationsToKvueDemoRepository :kvui:publishAllPublicationsToKvueDemoRepository :kvue-compiler-plugin:publishAllPublicationsToKvueDemoRepository :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+.\gradlew.bat --init-script tools/publish-demo.gradle publishAllPublicationsToKvueDemoRepository :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 ```
 
 然后在本目录运行：
@@ -19,9 +19,9 @@
 生产构建同样在本目录运行 `./gradlew.bat jsBrowserDistribution`，产物位于
 `build/dist/js/productionExecutable`。仓库根项目汇总各模块检查，网页运行和打包统一使用本示例。
 
-用装有 KVUE 插件的 IDEA 262 打开本目录并完成 Gradle 同步。主要查看：
+用装有 KVUE 插件的 IDEA 2026.1 至 2026.3 打开本目录并完成 Gradle 同步。可以检查以下功能。
 
-- `src/jsMain/kotlin/demo/Playground.kt`：`ElInput(vModel = name)`、`ElSwitch(bindModelValue = enabled)`、`GreetingCard(bindName = name)`，均直接绑定可写属性。
+- `Playground.kt` 中的 `ElInput(vModel = name)` 和 `GreetingCard(bindName = name)` 直接绑定可写属性。`ElSwitch` 的更新事件可能返回多种类型，示例用显式回调只接收布尔值。
 - `src/jsMain/kotlin/demo/GreetingCard.kt`：带 `@Prop` / `@Emit` 的 class 组件，`update:name` 会回写父组件的 name。修改声明后，编辑器会更新对应的 DSL 提示。
 - 页面中的 `main`、`div`、`label`、标题和文本使用 `com.IceCreamQAQ.KVUE.kvui.*`，无需维护项目私有 HTML helper。
 - 计数器进度使用 `by computed`，说明文字由 `watch(::count)` 更新，可同时观察委托读取、计算缓存和监听回调。
@@ -36,8 +36,8 @@
 插件开发者也可以在仓库根目录使用 JDK 25 启动独立 IDEA 实例：
 
 ```powershell
-.\gradlew.bat -p kvue-idea "-PideaHome=C:\path\to\IntelliJ IDEA" runIde "--args=F:/path/to/KVUE/examples/element-plus-demo"
+.\gradlew.bat -p kvue-idea runIde "--args=F:/path/to/KVUE/examples/element-plus-demo"
 ```
 
-开发沙箱启动后会重新同步 Gradle，以加载本地仓库最新的 SNAPSHOT 运行库。
+开发沙箱启动后会重新同步 Gradle，以加载本地仓库中当前版本的运行库。
 等待同步和 KVUE 声明分析完成后再检查提示；命令行构建成功并不代表先前打开的 IDEA 已更新自己的库路径。

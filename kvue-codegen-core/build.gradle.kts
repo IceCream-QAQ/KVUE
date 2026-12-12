@@ -4,8 +4,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.IceCreamQAQ.KVUE"
-version = "0.1.0-SNAPSHOT"
+description = "Shared Kotlin source generation and component models for KVUE."
 repositories { mavenCentral() }
 kotlin { jvmToolchain(21) }
 dependencies {

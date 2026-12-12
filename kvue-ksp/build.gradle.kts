@@ -3,8 +3,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.IceCreamQAQ.KVUE"
-version = "0.1.0-SNAPSHOT"
+description = "KSP processor for KVUE component declarations and render functions."
 
 repositories {
     mavenCentral()

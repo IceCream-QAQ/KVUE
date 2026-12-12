@@ -6,6 +6,7 @@ import org.gradle.api.Project
 import org.gradle.api.file.RegularFileProperty
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
+import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import com.google.devtools.ksp.gradle.KspAATask
 import com.google.devtools.ksp.gradle.KspExtension
@@ -68,7 +69,15 @@ internal object KotlinIntegration {
         if (localProject == null) "com.IceCreamQAQ.KVUE:$artifact:$version" else project.dependencies.project(mapOf("path" to localProject))
 
     private fun configureImporter(project: Project, compilation: KotlinCompilation<*>, configuration: RegularFileProperty, test: Boolean, extension: KvueExtension) {
-        compilation.defaultSourceSet.dependencies { implementation(devNpm("typescript", extension.typescriptVersion.get())) }
+        // The npm DSL follows KGP, which can differ from the configured compiler version.
+        val newNpmDsl = project.getKotlinPluginVersion().startsWith("2.5.")
+        compilation.defaultSourceSet.dependencies {
+            if (newNpmDsl) npmDev("typescript", extension.typescriptVersion.get())
+            else {
+                @Suppress("DEPRECATION")
+                implementation(devNpm("typescript", extension.typescriptVersion.get()))
+            }
+        }
         val node = project.rootProject.extensions.getByType(NodeJsEnvSpec::class.java)
         val nodeModulesDirectory = project.rootProject.layout.buildDirectory.dir("js/node_modules")
         val generate = project.tasks.register(if (test) "generateKvueJsTestComponents" else "generateKvueJsComponents", GenerateKvueJsComponents::class.java) {

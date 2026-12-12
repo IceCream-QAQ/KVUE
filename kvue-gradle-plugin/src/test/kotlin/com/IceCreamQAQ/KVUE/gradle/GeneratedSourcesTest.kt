@@ -96,7 +96,7 @@ class GeneratedSourcesTest {
             plugins {
                 kotlin("multiplatform") version "2.4.21"
                 id("com.google.devtools.ksp") version "2.3.12"
-                id("com.IceCreamQAQ.KVUE") version "0.1.0-SNAPSHOT"
+                id("com.IceCreamQAQ.KVUE") version "${System.getProperty("kvue.plugin.version")}"
             }
             repositories { mavenCentral() }
             kotlin { js { browser() } }

@@ -15,10 +15,15 @@ enum class KvueStarter(private val label: String) {
 }
 
 enum class KvueRepository(private val label: String) {
+    CENTRAL("Maven Central"),
     GITHUB("GitHub Packages"),
     LOCAL("本地 Maven 仓库");
 
     override fun toString() = label
+
+    companion object {
+        fun defaultFor(version: String) = if (version.endsWith("-SNAPSHOT")) GITHUB else CENTRAL
+    }
 }
 
 data class KvueProjectOptions(
@@ -26,7 +31,7 @@ data class KvueProjectOptions(
     val packageName: String = "app",
     val version: String = KvueVersion.current,
     val starter: KvueStarter = KvueStarter.KVUI,
-    val repository: KvueRepository = KvueRepository.GITHUB,
+    val repository: KvueRepository = KvueRepository.defaultFor(version),
     val localRepository: String = "",
 )
 
@@ -51,7 +56,7 @@ object KvueProjectTemplate {
         else "包名应由点分隔的 Kotlin 标识符组成，不能使用关键字。"
 
     fun versionError(value: String): String? =
-        if (value.matches(Regex("[0-9][A-Za-z0-9._+\\-]*"))) null else "请输入有效的 KVUE 版本，例如 0.1.0-SNAPSHOT。"
+        if (value.matches(Regex("[0-9][A-Za-z0-9._+\\-]*"))) null else "请输入有效的 KVUE 版本，例如 ${KvueVersion.current}。"
 
     fun repositoryError(value: String): String? = try {
         if (value.isNotBlank() && Files.isDirectory(Path.of(value))) null else "请选择已有的本地 Maven 仓库目录。"
@@ -77,12 +82,14 @@ object KvueProjectTemplate {
             "{{VERSION}}" to options.version,
             "{{REPOSITORY}}" to repositoryBlock(options).prependIndent("        "),
             "{{ELEMENT_PLUS_DEPENDENCY}}" to if (options.starter == KvueStarter.ELEMENT_PLUS)
-                """            implementation(npm("element-plus", "2.14.7"))""" else "",
+                """            npm("element-plus", "2.14.7")""" else "",
             "{{ELEMENT_PLUS_STYLE}}" to if (options.starter == KvueStarter.ELEMENT_PLUS)
                 """    js("require('element-plus/dist/index.css')")""" else "",
-            "{{REPOSITORY_HELP}}" to if (options.repository == KvueRepository.GITHUB)
-                "依赖来自 GitHub Packages。同步前请设置 GITHUB_ACTOR 和有 read:packages 权限的 GITHUB_TOKEN（传统类型个人访问令牌），或在用户目录的 .gradle/gradle.properties 中配置 kvue.github.user 与 kvue.github.token。"
-                else "依赖来自创建向导选择的本地 Maven 仓库。请先将相同版本的 KVUE 各模块发布到该仓库。",
+            "{{REPOSITORY_HELP}}" to when (options.repository) {
+                KvueRepository.CENTRAL -> "KVUE 插件和依赖来自 Maven Central，无需配置仓库凭据。"
+                KvueRepository.GITHUB -> "依赖来自 GitHub Packages。同步前请设置 GITHUB_ACTOR 和有 read:packages 权限的 GITHUB_TOKEN（传统类型个人访问令牌），或在用户目录的 .gradle/gradle.properties 中配置 kvue.github.user 与 kvue.github.token。"
+                KvueRepository.LOCAL -> "依赖来自创建向导选择的本地 Maven 仓库。请先将相同版本的 KVUE 各模块发布到该仓库。"
+            },
         )
         fun text(resource: String): ByteArray {
             val source = bytes(resource).toString(Charsets.UTF_8).replace("\r\n", "\n")
@@ -144,6 +151,8 @@ object KvueProjectTemplate {
         requireNotNull(javaClass.getResourceAsStream(PREFIX + resource)) { "缺少项目模板资源：$resource" }.use { it.readBytes() }
 
     private fun repositoryBlock(options: KvueProjectOptions): String {
+        // The settings template already includes mavenCentral() for both plugins and libraries.
+        if (options.repository == KvueRepository.CENTRAL) return ""
         val source = if (options.repository == KvueRepository.GITHUB) """
             url = uri("https://maven.pkg.github.com/icecream-qaq/kvue")
             credentials {
@@ -154,7 +163,7 @@ object KvueProjectTemplate {
             }
         """.trimIndent() else "url = uri(${kotlinString(Path.of(options.localRepository).toAbsolutePath().toUri().toASCIIString())})"
         return "maven {\n" + source.prependIndent("    ") +
-            "\n    content { includeGroupByRegex(\"org\\\\.kvue(\\\\..*)?\") }\n}"
+            "\n    content { includeGroup(\"com.IceCreamQAQ.KVUE\") }\n}"
     }
 
     private fun kotlinString(value: String): String = "\"" + value

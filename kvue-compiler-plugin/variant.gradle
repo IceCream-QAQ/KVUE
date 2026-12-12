@@ -1,0 +1,30 @@
+// Each artifact has its own compiler classpath, service entry, tests and Maven publication.
+description = "KVUE compiler plugin for Kotlin ${compilerApi} with binding, prop and slot diagnostics."
+repositories { mavenCentral() }
+
+def sources = rootProject.file('kvue-compiler-plugin/src')
+def diagnostics = compilerApi == '2.4.21' ? 'located' : 'legacy'
+kotlin {
+    jvmToolchain(21)
+    sourceSets.main.kotlin.setSrcDirs([new File(sources, 'main/kotlin'), new File(sources, "${diagnostics}/kotlin")])
+    sourceSets.test.kotlin.setSrcDirs([new File(sources, 'test/kotlin')])
+}
+sourceSets.main.resources.setSrcDirs([new File(sources, 'main/resources')])
+
+dependencies {
+    compileOnly "org.jetbrains.kotlin:kotlin-compiler-embeddable:${compilerApi}"
+    testImplementation "org.jetbrains.kotlin:kotlin-compiler-embeddable:${compilerApi}"
+    testImplementation "org.jetbrains.kotlin:kotlin-test-junit:${compilerApi}"
+}
+publishing { publications { maven(MavenPublication) { from components.java } } }
+
+def runtime = rootProject.file('kvue-runtime/src/main/kotlin/com/IceCreamQAQ/KVUE')
+tasks.named('test') {
+    dependsOn tasks.named('jar')
+    systemProperty 'kvue.compiler.jar', tasks.named('jar').get().archiveFile.get().asFile.absolutePath
+    for (entry in ['content': 'vdom/ComponentContent.kt', 'annotations': 'annotation/Annotations.kt']) {
+        def file = new File(runtime, entry.value)
+        systemProperty "kvue.${entry.key}.runtime", file.absolutePath
+        inputs.file(file).withPropertyName("${entry.key}Runtime")
+    }
+}

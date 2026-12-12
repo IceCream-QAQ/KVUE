@@ -3,6 +3,7 @@ name: 构建与发布
 on:
   push:
     branches: [master]
+    tags: ['v*.*.*']
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -20,8 +21,32 @@ defaults:
     shell: bash
 
 jobs:
+  version:
+    name: 确定 KVUE 版本
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    outputs:
+      kvue: ${{ steps.version.outputs.kvue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 测试标签解析和发布状态处理
+        run: python3 -B tools/test_central.py
+      - id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=$(python3 tools/central.py version "$GITHUB_REF_NAME")
+          else
+            version=$(cat gradle/kvue.version)
+          fi
+          echo "kvue=$version" >> "$GITHUB_OUTPUT"
+
   check:
     name: 检查与 Maven 打包
+    needs: version
+    env:
+      ORG_GRADLE_PROJECT_kvueVersion: ${{ needs.version.outputs.kvue }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -43,12 +68,27 @@ jobs:
           -Pkvue.exposeGeneratedSources=false
           check :kvue-gradle-plugin:check
       - name: 验证所有 Maven 发布产物
+        env:
+          ORG_GRADLE_PROJECT_kvueCentral: ${{ github.ref_type == 'tag' }}
         run: >-
           ./gradlew --no-daemon --console=plain --stacktrace
+          --max-workers=2
           --init-script tools/publish-demo.gradle
           -Pkvue.exposeGeneratedSources=true
           publishAllPublicationsToKvueDemoRepository
           :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+      - name: 校验 Central 发布文件
+        if: github.ref_type == 'tag'
+        run: python3 tools/central.py check "$GITHUB_REF_NAME"
+      - name: 保存兼容性测试用的 Maven 仓库
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kvue-maven
+          path: .gradle/kvue-demo-repository/com/IceCreamQAQ/KVUE/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
       - name: 保存测试报告
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -59,8 +99,38 @@ jobs:
             **/build/test-results/**/*.xml
           retention-days: 14
 
+  compatibility:
+    name: Kotlin ${{ matrix.kotlin }} 消费工程
+    needs: [version, check]
+    env:
+      ORG_GRADLE_PROJECT_kvueVersion: ${{ needs.version.outputs.kvue }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        kotlin: ['2.3.21', '2.4.0', '2.4.10', '2.4.20', '2.4.21', '2.5.0']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kvue-maven
+          path: .gradle/kvue-demo-repository/com/IceCreamQAQ/KVUE/
+      - name: 验证依赖解析、生产运行与错误诊断
+        run: node tools/kotlin-compatibility/verify.cjs "${{ matrix.kotlin }}"
+
   idea:
     name: IDEA 插件
+    needs: version
+    env:
+      ORG_GRADLE_PROJECT_kvueVersion: ${{ needs.version.outputs.kvue }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -78,17 +148,17 @@ jobs:
         run: |
           mkdir -p "$HOME/.gradle"
           echo 'org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64' >> "$HOME/.gradle/gradle.properties"
-      - name: 测试并构建插件
+      - name: 验证 IDEA 2026.1 至 2026.3 的插件兼容性
         run: >-
           xvfb-run --auto-servernum ./gradlew -p kvue-idea
-          --no-daemon --console=plain --stacktrace
-          test buildPlugin verifyPluginStructure
+          --no-daemon --console=plain --stacktrace --max-workers=2
+          test buildPlugin verifyIdeaCompatibility
       - name: 保存 IDEA 插件安装包
         id: plugin
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kvue-idea-${{ github.sha }}
-          path: kvue-idea/build/distributions/*.zip
+          path: kvue-idea/build/distributions/kvue-idea-${{ needs.version.outputs.kvue }}.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
@@ -104,12 +174,13 @@ jobs:
           name: idea-test-reports
           path: |
             kvue-idea/build/reports/tests/
+            kvue-idea/build/reports/pluginVerifier/
             kvue-idea/build/test-results/**/*.xml
           retention-days: 14
 
   publish:
     name: 发布 GitHub Packages
-    needs: [check, idea]
+    needs: [check, compatibility, idea]
     if: >-
       github.ref == 'refs/heads/master' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -138,3 +209,31 @@ jobs:
           -Pkvue.exposeGeneratedSources=true
           publishAllPublicationsToGitHubPackagesRepository
           :kvue-gradle-plugin:publishAllPublicationsToGitHubPackagesRepository
+
+  central:
+    name: 签名并发布到 Maven Central
+    needs: [check, compatibility, idea]
+    if: >-
+      github.event_name == 'push' && github.ref_type == 'tag' &&
+      startsWith(github.ref, 'refs/tags/v') && github.repository == 'IceCream-QAQ/KVUE'
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kvue-maven
+          path: .gradle/kvue-demo-repository/com/IceCreamQAQ/KVUE/
+      - name: 签名已通过兼容性测试的产物
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: python3 tools/central.py bundle "$GITHUB_REF_NAME"
+      - name: 自动发布并等待 Central 确认
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: python3 tools/central.py publish "$GITHUB_REF_NAME"

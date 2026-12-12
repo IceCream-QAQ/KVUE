@@ -89,7 +89,6 @@ class KvueGradleEnvironmentTest : BasePlatformTestCase() {
                 override fun getJavaHome() = File(System.getProperty("java.home"))
                 override fun getJvmArguments() = emptyList<String>()
             }
-            override fun getVersionInfo() = "9.7.1"
         }
         GradleExecutionHelper.prepareForExecution(operation, context)
         return requireNotNull(environment)

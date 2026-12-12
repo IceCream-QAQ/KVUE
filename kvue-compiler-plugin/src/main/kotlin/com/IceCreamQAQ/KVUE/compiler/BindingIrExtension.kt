@@ -7,7 +7,6 @@ import org.jetbrains.kotlin.backend.common.IrElementTransformerVoidWithContext
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.backend.common.lower.DeclarationIrBuilder
-import org.jetbrains.kotlin.cli.common.messages.CompilerMessageLocation
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.diagnostics.KtSourcelessDiagnosticFactory
 import org.jetbrains.kotlin.diagnostics.Severity
@@ -302,10 +301,7 @@ private class BindingTransformer(
     }
 
     private fun error(expression: IrExpression, message: String) {
-        val entry = currentFile.fileEntry
-        val offset = expression.startOffset.coerceAtLeast(0)
-        context.diagnosticReporter.report(BindingErrors.ERROR, "KVUE: $message",
-            CompilerMessageLocation.create(entry.name, entry.getLineNumber(offset) + 1, entry.getColumnNumber(offset) + 1, null))
+        context.reportKvueError(BindingErrors.ERROR, currentFile, expression, message)
     }
 }
 

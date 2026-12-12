@@ -7,8 +7,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.IceCreamQAQ.KVUE"
-version = "0.1.0-SNAPSHOT"
+description = "Type-safe HTML elements and form bindings for KVUE."
 repositories { mavenCentral() }
 
 kotlin {
@@ -27,7 +26,7 @@ kotlin {
             kotlin.srcDir("src/main/kotlin")
             dependencies {
                 api(project(":kvue-runtime"))
-                api("org.jetbrains.kotlin:kotlin-dom-api-compat:2.4.21")
+                api(kotlin("dom-api-compat"))
             }
         }
         jsTest.dependencies { implementation(kotlin("test")) }
@@ -37,7 +36,7 @@ kotlin {
 kvue {
     addRuntimeDependency.set(false)
     addProcessorDependency.set(false)
-    compilerProject.set(":kvue-compiler-plugin")
+    compilerProject.set(":kvue-compiler-plugin-kotlin-2.3.21")
 }
 dependencies { add("kspJsTest", project(":kvue-ksp")) }
 

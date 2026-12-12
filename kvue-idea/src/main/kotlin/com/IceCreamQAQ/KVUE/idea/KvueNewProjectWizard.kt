@@ -18,7 +18,6 @@ import com.intellij.openapi.projectRoots.JavaSdkVersion
 import com.intellij.openapi.projectRoots.ProjectJdkTable
 import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.roots.ui.configuration.sdkComboBox
-import com.intellij.openapi.startup.StartupManager
 import com.intellij.ui.dsl.builder.*
 import java.nio.file.Path
 
@@ -39,7 +38,7 @@ internal class KvueProjectWizardStep(parent: NewProjectWizardStep) : AbstractNew
     val packageNameProperty = propertyGraph.property("app")
     val versionProperty = propertyGraph.property(KvueVersion.current)
     val starterProperty = propertyGraph.property(KvueStarter.KVUI)
-    val repositoryProperty = propertyGraph.property(KvueRepository.GITHUB)
+    val repositoryProperty = propertyGraph.property(KvueRepository.defaultFor(KvueVersion.current))
     val localRepositoryProperty = propertyGraph.property("")
     val sdkProperty = propertyGraph.property<Sdk?>(
         context.projectJdk?.takeIf(::supportedSdk)
@@ -67,7 +66,7 @@ internal class KvueProjectWizardStep(parent: NewProjectWizardStep) : AbstractNew
             }
             row("依赖仓库:") {
                 comboBox(KvueRepository.entries)
-                    .bindItem({ repositoryProperty.get() }, { repositoryProperty.set(it ?: KvueRepository.GITHUB) })
+                    .bindItem({ repositoryProperty.get() }, { repositoryProperty.set(it ?: KvueRepository.defaultFor(versionProperty.get())) })
             }
             val localRow = row("仓库目录:") {
                 textFieldWithBrowseButton(FileChooserDescriptorFactory.createSingleFolderDescriptor(), context.project)
@@ -105,9 +104,7 @@ internal class KvueProjectWizardStep(parent: NewProjectWizardStep) : AbstractNew
             repositoryProperty.get(), localRepositoryProperty.get(),
         ))
         KvueCreatedProjectService.configure(project, root, sdk)
-        StartupManager.getInstance(project).runAfterOpened {
-            if (!project.isDisposed) project.service<KvueCreatedProjectService>().openAndSync(root, entry)
-        }
+        project.service<KvueCreatedProjectService>().openAndSync(root, entry)
     }
 
     private fun supportedSdk(sdk: Sdk): Boolean =

@@ -1,14 +1,16 @@
 plugins {
     kotlin("jvm") version "2.4.21"
+    id("org.jetbrains.dokka") version "2.3.0" apply false
     `java-gradle-plugin`
     `maven-publish`
 }
-group = "com.IceCreamQAQ.KVUE"
-version = "0.1.0-SNAPSHOT"
+apply(from = "../gradle/kvue.gradle")
+description = "Gradle integration for the KVUE runtime, KSP, compiler plugins and JS component imports."
 repositories { mavenCentral(); gradlePluginPortal() }
 kotlin { jvmToolchain(21) }
 dependencies {
-    compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+    // The consuming build supplies KGP. The 2.5 npm DSL is used only when present.
+    compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
     compileOnly("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.12")
     compileOnly(localGroovy())
     testImplementation(kotlin("test-junit"))

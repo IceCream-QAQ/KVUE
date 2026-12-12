@@ -35,7 +35,7 @@ kotlin {
 kvue {
     runtimeProject.set(":kvue-runtime")
     addProcessorDependency.set(false)
-    compilerProject.set(":kvue-compiler-plugin")
+    compilerProject.set(":kvue-compiler-plugin-kotlin-2.3.21")
     testComponentsFile.set(layout.projectDirectory.file("fixtures/components.json"))
 }
 dependencies { add("kspJsTest", project(":kvue-ksp")) }

@@ -6,6 +6,7 @@ package com.IceCreamQAQ.KVUE.idea
 import com.google.gson.JsonParser
 import com.intellij.facet.FacetManager
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.components.service
@@ -84,6 +85,10 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
                 }
             }
         } finally { super.tearDown() }
+    }
+
+    fun testExpectedIdeaBuild() {
+        assertEquals(System.getProperty("kvue.test.idea.build"), ApplicationInfo.getInstance().build.asStringWithoutProductCode())
     }
 
     fun testRefValueAndStyleReceiversResolveFromRealRuntimeKlib() {
@@ -211,9 +216,14 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
             import com.IceCreamQAQ.KVUE.vdom.RenderFun
             val invalidContent = RenderFun { Rows { slots.item { val wrong: String = index } } }
         """.trimIndent())
-        val errors = myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description.orEmpty() }
+        val errors = myFixture.doHighlighting(HighlightSeverity.ERROR)
         assertEquals(errors.toString(), 1, errors.size)
-        assertTrue(errors.toString(), errors.single().contains("type mismatch", ignoreCase = true))
+        val info = errors.single()
+        val message = info.description.orEmpty()
+        // 263 can give the diagnostic ID alone and highlight the initializer instead of '='.
+        val highlighted = myFixture.file.text.substring(info.startOffset, info.endOffset)
+        assertTrue(errors.toString(), message.contains("type mismatch", ignoreCase = true) ||
+            (message.contains("INITIALIZER_TYPE_MISMATCH") && highlighted == "index"))
     }
 
     fun testImportedScopedReceiversUseTypesFromTheImporterReport() {
@@ -351,9 +361,14 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
         """.trimIndent())
         publishNativeComponents()
         // Inside a component, the nested block must not silently become an outlet with lambda props.
-        val descriptions = myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description.orEmpty() }
-        assertEquals(descriptions.toString(), 1, descriptions.size)
-        assertTrue(descriptions.single(), descriptions.single().contains("declares a slot for a child component"))
+        val errors = myFixture.doHighlighting(HighlightSeverity.ERROR)
+        assertEquals(errors.toString(), 1, errors.size)
+        val info = errors.single()
+        val message = info.description.orEmpty()
+        val source = myFixture.file.text
+        val misplaced = source.indexOf("slot(", source.indexOf("div {"))
+        assertTrue(errors.toString(), message.contains("declares a slot for a child component") ||
+            (message.contains("DEPRECATION_ERROR") && info.startOffset == misplaced))
     }
 
     fun testOptionalPropsWithoutDefaultsAreReported() {

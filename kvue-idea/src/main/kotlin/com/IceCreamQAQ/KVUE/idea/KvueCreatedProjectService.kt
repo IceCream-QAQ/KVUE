@@ -4,12 +4,15 @@ import com.intellij.execution.RunManager
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.service
 import com.intellij.openapi.externalSystem.service.execution.ExternalSystemRunConfiguration
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.roots.ProjectRootManager
+import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.vfs.LocalFileSystem
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -20,8 +23,18 @@ import java.nio.file.Path
 
 @Service(Service.Level.PROJECT)
 class KvueCreatedProjectService(private val project: Project, private val scope: CoroutineScope) {
+    // The wizard may run before project startup or in an already open project.
+    private val opened = CompletableDeferred<Unit>()
+
+    class OnProjectOpened : ProjectActivity {
+        override suspend fun execute(project: Project) {
+            project.service<KvueCreatedProjectService>().opened.complete(Unit)
+        }
+    }
+
     fun openAndSync(root: Path, entry: Path) {
         scope.launch {
+            if (!project.isInitialized) opened.await()
             withContext(Dispatchers.EDT) {
                 LocalFileSystem.getInstance().refreshAndFindFileByNioFile(entry)?.let {
                     FileEditorManager.getInstance(project).openFile(it, true)

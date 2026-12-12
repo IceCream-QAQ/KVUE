@@ -316,7 +316,12 @@ class KvueResolveTest : LightJavaCodeInsightFixtureTestCase() {
             PsiDocumentManager.getInstance(project).commitDocument(document)
         }
         refresh()
-        assertTrue(myFixture.doHighlighting(HighlightSeverity.ERROR).any { it.description?.contains("step") == true })
+        val errors = myFixture.doHighlighting(HighlightSeverity.ERROR)
+        assertTrue(errors.toString(), errors.any {
+            val message = it.description.orEmpty()
+            val range = caller.text.substring(it.startOffset, it.endOffset)
+            message.contains("step") || (message.contains("NAMED_PARAMETER_NOT_FOUND") && range == "step")
+        })
         WriteCommandAction.runWriteCommandAction(project) {
             val document = PsiDocumentManager.getInstance(project).getDocument(caller)!!
             document.setText(document.text.replace("Counter(step = 2)", "Counter(amount = \"updated\")"))

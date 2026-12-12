@@ -117,8 +117,10 @@ KSP 为每个导入接口生成：
 先在 `jsMain.dependencies` 中声明依赖，例如：
 
 ```kotlin
-implementation(npm("element-plus", "2.14.7"))
+npm("element-plus", "2.14.7")
 ```
+
+上述写法适用于 Kotlin 2.5.0。使用 Kotlin 2.3.21 或 2.4 系列时写成 `implementation(npm("element-plus", "2.14.7"))`。
 
 然后编辑 `kvue.components.json`：
 

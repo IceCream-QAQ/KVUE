@@ -20,6 +20,7 @@ class KvueProjectTemplateTest {
         assertFalse(Files.exists(root.resolve("kvue.components.json")))
         val build = Files.readString(root.resolve("build.gradle.kts"))
         assertFalse(build.contains("element-plus"))
+        assertTrue(build.contains("kotlin(\"multiplatform\") version \"2.5.0\""))
         // The default KVUE version is this plugin's own; the Gradle plugin applies it to every KVUE artifact.
         val pluginVersion = System.getProperty("kvue.plugin.version")
         assertEquals(pluginVersion, KvueVersion.current)
@@ -27,9 +28,6 @@ class KvueProjectTemplateTest {
         assertTrue(build.contains("com.IceCreamQAQ.KVUE:kvui:$pluginVersion"))
         assertFalse(build.contains("version.set("))
         assertTrue(Files.readString(root.resolve("src/jsMain/kotlin/demo/hello/Main.kt")).contains("createApp(AppVue.definition)"))
-        val settings = Files.readString(root.resolve("settings.gradle.kts"))
-        assertEquals(2, Regex("https://maven.pkg.github.com/icecream-qaq/kvue").findAll(settings).count())
-        assertTrue(settings.contains("kvue.github.token"))
         assertFalse(Files.readString(root.resolve("gradle.properties")).contains("token"))
         assertFalse(Files.readString(root.resolve("gradlew")).contains('\r'))
         assertTrue(Files.size(root.resolve("gradlew.bat")) > 0)
@@ -41,6 +39,23 @@ class KvueProjectTemplateTest {
         }
         assertTrue(properties.getProperty("distributionUrl").endsWith("gradle-9.7.1-bin.zip"))
         assertEquals(64, properties.getProperty("distributionSha256Sum").length)
+    }
+
+    @Test fun releasesResolveFromCentralAndSnapshotsFromGitHub() {
+        val release = temporary.newFolder("release").toPath()
+        KvueProjectTemplate.generate(release, KvueProjectOptions("release", version = "1.2.3-RC1"))
+        val settings = Files.readString(release.resolve("settings.gradle.kts"))
+        assertEquals(2, settings.lines().count { "mavenCentral()" in it })
+        assertFalse(settings.contains("github", ignoreCase = true))
+        assertFalse(settings.contains("credentials"))
+        assertTrue(Files.readString(release.resolve("README.md")).contains("Maven Central"))
+
+        val snapshot = temporary.newFolder("snapshot").toPath()
+        KvueProjectTemplate.generate(snapshot, KvueProjectOptions("snapshot", version = "1.2.3-SNAPSHOT"))
+        val development = Files.readString(snapshot.resolve("settings.gradle.kts"))
+        assertEquals(2, Regex("https://maven.pkg.github.com/icecream-qaq/kvue").findAll(development).count())
+        assertTrue(development.contains("kvue.github.token"))
+        assertEquals(2, development.lines().count { "includeGroup(\"com.IceCreamQAQ.KVUE\")" in it })
     }
 
     @Test fun elementPlusStarterKeepsVersionsImportsAndSelectedExportsInSync() {
@@ -55,8 +70,10 @@ class KvueProjectTemplateTest {
         assertTrue(build.contains("com.IceCreamQAQ.KVUE:kvui:0.2.0-SNAPSHOT"))
         assertFalse(build.contains("version.set("))
         assertTrue(build.contains("npm(\"element-plus\", \"2.14.7\")"))
+        assertFalse(build.contains("implementation(npm("))
         val settings = Files.readString(root.resolve("settings.gradle.kts"))
         assertTrue(settings.contains(repository.toUri().toASCIIString()))
+        assertEquals(2, settings.lines().count { "includeGroup(\"com.IceCreamQAQ.KVUE\")" in it })
         assertFalse(settings.contains("credentials"))
         val config = JsonParser.parseString(Files.readString(root.resolve("kvue.components.json"))).asJsonObject
             .getAsJsonArray("libraries").single().asJsonObject

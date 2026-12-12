@@ -1,0 +1,10 @@
+{
+  "libraries": [
+    {
+      "module": "./controls.cjs",
+      "declarations": "controls.d.ts",
+      "package": "sample.controls",
+      "exports": ["Picker", "ScalarEditor"]
+    }
+  ]
+}
