@@ -68,10 +68,24 @@ a:focus-visible, button:focus-visible, input:focus-visible, .kv-flow:focus-visib
   font-variant-numeric: tabular-nums;
 }
 .VPNavBar .divider-line { background: var(--kv-line); }
+.kv-language { padding: 10px 8px; font-size: .875rem; font-weight: 550; color: var(--vp-c-brand-1); }
+.kv-language:hover { text-decoration: underline; }
+@media (max-width: 374px) {
+  .VPNavBar:has(.kv-language) .kv-version { display: none; }
+}
 .VPNavBar:not(.has-sidebar) .container { max-width: 1220px; }
 .VPNavBar .menu .VPNavBarMenuLink { font-weight: 550; color: var(--vp-c-text-2); font-size: .9375rem; padding: 0 16px; }
 .VPNavBar .menu .VPNavBarMenuLink:is(.active, :hover) { color: var(--vp-c-brand-1); }
 .VPNavBar .menu .VPNavBarMenuLink.active { box-shadow: inset 0 -2px var(--vp-c-brand-2); }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .VPNavBar:has(.kv-language) .menu .VPNavBarMenuLink { padding: 0 8px; font-size: .875rem; }
+}
+@media (min-width: 768px) and (max-width: 899px) {
+  .VPNavBar:has(.kv-language) .VPNavBarSearch { padding-left: 12px; }
+  .VPNavBar:has(.kv-language) .DocSearch-Button { padding: 0; width: 36px; justify-content: center; }
+  .VPNavBar:has(.kv-language) .DocSearch-Search-Icon { margin-right: 0; }
+  .VPNavBar:has(.kv-language) :is(.DocSearch-Button-Placeholder, .DocSearch-Button-Keys) { display: none; }
+}
 .VPSidebar .VPSidebarItem.level-1.is-active > .item {
   background: var(--vp-c-brand-soft);
   margin-inline: -10px;
@@ -136,6 +150,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, .kv-flow:focus-visib
   font-weight: 800;
 }
 .kv-intro h1 span { font-size: 1.07em; font-weight: 800; letter-spacing: -.065em; }
+.kv-landing:lang(en) h1 { font-size: clamp(2.1rem, 4.15vw, 3.65rem); }
+.kv-landing:lang(en) .kv-intro p { max-width: 44ch; }
+@media (max-width: 930px) {
+  .kv-landing:lang(en) h1 { font-size: clamp(1.8rem, 8.1vw, 3.6rem); }
+  .kv-landing:lang(en) .kv-intro p { margin-inline: auto; }
+}
 .kv-kotlin {
   color: #7952df;
   background: linear-gradient(115deg, #6359e5 5%, #9752e2 68%, #c65bd6);

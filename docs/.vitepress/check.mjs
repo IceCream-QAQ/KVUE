@@ -16,6 +16,18 @@ for (const [file, html] of pages) {
   const here = new URL(base + name, origin)
   assert(!html.includes('<!--@include:'), 'Unresolved include in ' + name)
   assert(html.includes('<h1'), 'Empty page: ' + name)
+  const english = name.startsWith('en/')
+  assert(html.includes(`<html lang="${english ? 'en' : 'zh-CN'}"`), 'Wrong language in ' + name)
+  if (name !== 'playground.html') {
+    const path = name.replace(/^en\//, '').replace(/(^|\/)index\.html$/, '$1')
+    const alternate = base + (english ? '' : 'en/') + path
+    const languageLink = html.match(/<a\b[^>]*\bhreflang="[^"]+"[^>]*>/)?.[0]
+    assert(languageLink?.includes(`href="${alternate}"`), name + ' should switch to ' + alternate)
+  }
+  if (english) {
+    assert(html.includes(`href="${base}playground.html"`), 'Missing Chinese Playground link in ' + name)
+  }
+  assert(!html.includes('KVUE/blob/master/guide/'), 'Guide links must stay within the site: ' + name)
   for (const [, value] of html.matchAll(/<(?:a|link|img|script)\b[^>]*?\b(?:href|src)="([^"]+)"/g)) {
     const url = new URL(value, here)
     if (url.origin !== origin) continue
@@ -74,8 +86,11 @@ for (const name of ['Counter', 'Greeting', 'Cart', 'FilterList']) {
   const html = pages.get(resolve(root, 'examples.html'))
   assert(html.includes('sample-' + name), 'Missing interactive example ' + name)
 }
-for (const name of ['ide-and-build', 'vue-js-components']) {
-  assert(pages.get(resolve(root, name + '.html')).includes('class="kv-flow"'), 'Missing diagram for ' + name)
+for (const lang of ['', 'en/']) {
+  for (const name of ['ide-and-build', 'vue-js-components']) {
+    const page = lang + name + '.html'
+    assert(pages.get(resolve(root, page)).includes('class="kv-flow"'), 'Missing diagram for ' + page)
+  }
 }
 for (const name of ['kvui', 'kvue-runtime']) {
   assert(existsSync(resolve(root, 'dokka', name, 'index.html')), 'Missing generated API for ' + name)

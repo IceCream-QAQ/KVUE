@@ -4,6 +4,8 @@
 
 <h1 align="center">KVUE</h1>
 
+<p align="center">简体中文 · <a href="README.en.md" lang="en">English</a></p>
+
 <p align="center"><strong>用 Kotlin/JS 编写类型安全的 Vue 3 组件</strong></p>
 
 <p align="center">

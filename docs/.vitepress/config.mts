@@ -21,53 +21,103 @@ export default defineConfig({
     'ci-and-publishing.md', 'cnb-ci.md', 'jetbrains-marketplace.md'
   ],
   lastUpdated: false,
+  // The theme links matching pages directly. The Playground has no English route.
+  locales: {
+    root: {
+      label: '',
+      lang: 'zh-CN',
+      themeConfig: {
+        nav: [
+          { text: '指南', link: '/guide/start', activeMatch: '^/(guide/|slots|directives|vue-js-components)' },
+          { text: 'API 参考', link: '/api/', activeMatch: '^/api/' },
+          { text: '示例', link: '/examples' },
+          { text: 'Playground', link: '/playground' },
+          { text: 'IDE 集成', link: '/new-project', activeMatch: '^/(new-project|ide-and-build)' }
+        ],
+        sidebar: [
+          { text: '开始使用', items: [
+            { text: '快速开始', link: '/guide/start' },
+            { text: '在 IDEA 中创建项目', link: '/new-project' },
+            { text: 'IDE 与 Gradle 集成', link: '/ide-and-build' },
+            { text: '交互示例', link: '/examples' },
+            { text: 'Playground', link: '/playground' }
+          ] },
+          { text: '组件开发', items: [
+            { text: '编写组件', link: '/guide/components' },
+            { text: '属性与事件', link: '/guide/props' },
+            { text: '状态与双向绑定', link: '/guide/binding' },
+            { text: '插槽', link: '/slots' },
+            { text: '指令与内置组件', link: '/directives-and-builtins' },
+            { text: '接入第三方组件', link: '/vue-js-components' }
+          ] },
+          { text: 'API 参考', items: [
+            { text: 'API 索引', link: '/api/' },
+            { text: '运行时与 Vue API', link: '/api/runtime' },
+            { text: 'KVUI 标准元素', link: '/api/kvui' }
+          ] }
+        ],
+        outline: { level: [2, 3], label: '本页目录' },
+        docFooter: { prev: '上一篇', next: '下一篇' },
+        sidebarMenuLabel: '文档目录', returnToTopLabel: '返回顶部', skipToContentLabel: '跳到正文',
+        darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换浅色模式', darkModeSwitchTitle: '切换深色模式',
+        notFound: { title: '页面不存在', quote: '这个地址可能已经变更。可以搜索文档，或从快速开始重新出发。', linkLabel: '返回首页', linkText: '返回首页' }
+      }
+    },
+    en: {
+      label: '',
+      lang: 'en',
+      description: 'Build Vue 3 components with Kotlin/JS, from your first component to typed bindings for Vue libraries.',
+      themeConfig: {
+        outline: { level: [2, 3], label: 'On this page' },
+        nav: [
+          { text: 'Guide', link: '/en/guide/start', activeMatch: '^/en/(guide/|slots|directives|vue-js-components)' },
+          { text: 'API', link: '/en/api/', activeMatch: '^/en/api/' },
+          { text: 'Examples', link: '/en/examples' },
+          { text: 'Playground (中文)', link: '/playground' },
+          { text: 'IDE & Gradle', link: '/en/new-project', activeMatch: '^/en/(new-project|ide-and-build)' }
+        ],
+        sidebar: [
+          { text: 'Getting started', items: [
+            { text: 'Quick start', link: '/en/guide/start' },
+            { text: 'Create an IDEA project', link: '/en/new-project' },
+            { text: 'IDE and Gradle integration', link: '/en/ide-and-build' },
+            { text: 'Interactive examples', link: '/en/examples' },
+            { text: 'Playground (中文)', link: '/playground' }
+          ] },
+          { text: 'Components', items: [
+            { text: 'Write a component', link: '/en/guide/components' },
+            { text: 'Props and events', link: '/en/guide/props' },
+            { text: 'State and two-way binding', link: '/en/guide/binding' },
+            { text: 'Slots', link: '/en/slots' },
+            { text: 'Directives and built-ins', link: '/en/directives-and-builtins' },
+            { text: 'Import Vue components', link: '/en/vue-js-components' }
+          ] },
+          { text: 'API reference', items: [
+            { text: 'API index', link: '/en/api/' },
+            { text: 'Runtime and Vue APIs', link: '/en/api/runtime' },
+            { text: 'KVUI HTML elements', link: '/en/api/kvui' }
+          ] }
+        ]
+      }
+    }
+  },
   themeConfig: {
     logo: '/kvue.svg',
     version,
-    nav: [
-      { text: '指南', link: '/guide/start', activeMatch: '^/(guide/|slots|directives|vue-js-components)' },
-      { text: 'API 参考', link: '/api/', activeMatch: '^/api/' },
-      { text: '示例', link: '/examples' },
-      { text: 'Playground', link: '/playground' },
-      { text: 'IDE 集成', link: '/new-project', activeMatch: '^/(new-project|ide-and-build)' }
-    ],
-    socialLinks: [{ icon: 'github', link: repo, ariaLabel: '在 GitHub 查看 KVUE 源码' }],
-    sidebar: [
-      { text: '开始使用', items: [
-        { text: '快速开始', link: '/guide/start' },
-        { text: '在 IDEA 中创建项目', link: '/new-project' },
-        { text: 'IDE 与 Gradle 集成', link: '/ide-and-build' },
-        { text: '交互示例', link: '/examples' },
-        { text: 'Playground', link: '/playground' }
-      ] },
-      { text: '组件开发', items: [
-        { text: '编写组件', link: '/guide/components' },
-        { text: '属性与事件', link: '/guide/props' },
-        { text: '状态与双向绑定', link: '/guide/binding' },
-        { text: '插槽', link: '/slots' },
-        { text: '指令与内置组件', link: '/directives-and-builtins' },
-        { text: '接入第三方组件', link: '/vue-js-components' }
-      ] },
-      { text: 'API 参考', items: [
-        { text: 'API 索引', link: '/api/' },
-        { text: '运行时与 Vue API', link: '/api/runtime' },
-        { text: 'KVUI 标准元素', link: '/api/kvui' }
-      ] }
-    ],
-    outline: { level: [2, 3], label: '本页目录' },
-    docFooter: { prev: '上一篇', next: '下一篇' },
-    sidebarMenuLabel: '文档目录', returnToTopLabel: '返回顶部', skipToContentLabel: '跳到正文',
-    darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换浅色模式', darkModeSwitchTitle: '切换深色模式',
-    notFound: { title: '页面不存在', quote: '这个地址可能已经变更。可以搜索文档，或从快速开始重新出发。', linkLabel: '返回首页', linkText: '返回首页' },
+    socialLinks: [{ icon: 'github', link: repo, ariaLabel: 'GitHub' }],
     search: {
       provider: 'local',
       options: {
-        translations: {
-          button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
-          modal: {
-            displayDetails: '显示详细内容', resetButtonTitle: '清空搜索', backButtonTitle: '返回',
-            noResultsText: '没有找到相关内容',
-            footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
+        locales: {
+          root: {
+            translations: {
+              button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
+              modal: {
+                displayDetails: '显示详细内容', resetButtonTitle: '清空搜索', backButtonTitle: '返回',
+                noResultsText: '没有找到相关内容',
+                footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
+              }
+            }
           }
         },
         miniSearch: {
@@ -99,7 +149,8 @@ export default defineConfig({
               t.attrSet('href', '/guide/start.md#本地运行示例')
             } else if (href.startsWith('../docs/')) {
               t.attrSet('href', '/' + href.slice(8))
-            } else if (href.startsWith('../')) {
+            } else if (href.startsWith('../') && !state.env.relativePath?.includes('/')) {
+              // Only top-level pages leave the docs tree with a single "../".
               t.attrSet('href', repo + '/blob/master/' + href.slice(3))
             } else if (href.startsWith('src/') && state.env.relativePath === 'api/kvui.md') {
               t.attrSet('href', repo + '/blob/master/kvui/' + href)
@@ -114,7 +165,8 @@ export default defineConfig({
         const svg = renderMermaidSVG(block.content, {
           bg: '#ffffff', fg: '#262638', accent: '#7357d5', transparent: true
         }).replace(/@import[^;]+;/g, '')
-        return '<div class="kv-flow" tabindex="0"><img alt="技术流程图" src="data:image/svg+xml;base64,' +
+        const alt = args[1].relativePath?.startsWith('en/') ? 'Build process diagram' : '技术流程图'
+        return '<div class="kv-flow" tabindex="0"><img alt="' + alt + '" src="data:image/svg+xml;base64,' +
           Buffer.from(svg).toString('base64') + '"></div>'
       }
     }
