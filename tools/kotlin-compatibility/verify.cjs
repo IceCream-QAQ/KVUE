@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { setTimeout: delay } = require('node:timers/promises');
 
 const root = path.resolve(__dirname, '../..');
 const kvueVersion = process.env.ORG_GRADLE_PROJECT_kvueVersion || fs.readFileSync(path.join(root, 'gradle/kvue.version'), 'utf8').trim();
@@ -19,7 +20,25 @@ const expected = new Map([
   ['2.5.0', 'kvue-compiler-plugin'],
 ]);
 
-function verify(version) {
+const mavenThrottle = /Could not (?:GET|HEAD) 'https:\/\/repo\.maven\.apache\.org\/maven2\/[^'\r\n]+'\. Received status code 429\b/;
+
+function waitForMaven(seconds) {
+  console.warn('Maven Central returned HTTP 429. Retrying this Gradle invocation in ' + seconds + 's.');
+  return delay(seconds * 1000);
+}
+
+// Negative compilations intentionally fail. Only retry Gradle's explicit
+// Maven Central throttling diagnostic, preserving the last output for assertions.
+async function retryMavenDownload(run, wait = waitForMaven) {
+  for (const seconds of [20, 60]) {
+    const result = run();
+    if (result.status !== 1 || !mavenThrottle.test(result.output)) return result;
+    await wait(seconds);
+  }
+  return run();
+}
+
+async function verify(version) {
   assert.ok(expected.has(version), 'Unknown Kotlin version: ' + version);
   const cwd = path.join(root, 'build/kotlin-compatibility', version);
   const wrapper = path.join(cwd, 'gradle/wrapper');
@@ -34,7 +53,7 @@ function verify(version) {
   fs.copyFileSync(oldGradle ? path.join(__dirname, 'gradle-9.2.1.properties') :
     path.join(root, 'gradle/wrapper/gradle-wrapper.properties'), path.join(wrapper, 'gradle-wrapper.properties'));
 
-  function gradle(...tasks) {
+  function runGradle(...tasks) {
     const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin', 'java') : 'java';
     const result = spawnSync(java, ['-classpath', jar, 'org.gradle.wrapper.GradleWrapperMain',
       '--console=plain', '--no-daemon', '--max-workers=2', '-Dorg.gradle.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=768m',
@@ -46,8 +65,9 @@ function verify(version) {
     return { status: result.status, output };
   }
 
+  const gradle = (...tasks) => retryMavenDownload(() => runGradle(...tasks));
   console.log('Testing Kotlin ' + version);
-  const build = gradle('verifyArtifacts', 'compileProductionExecutableKotlinJs');
+  const build = await gradle('verifyArtifacts', 'compileProductionExecutableKotlinJs');
   assert.equal(build.status, 0, build.output);
   console.log(build.output.split('\n').find(line => line.startsWith('Kotlin ' + version + ' uses ')));
   const dir = path.join(cwd, 'build/js/packages/kvue-compatibility/kotlin');
@@ -58,7 +78,7 @@ function verify(version) {
   assert.match(result.stdout, /KVUE consumer passed/);
 
   // Never accept a compiler crash as a successful negative test.
-  const invalid = gradle('-Pnegative=true', 'compileKotlinJs');
+  const invalid = await gradle('-Pnegative=true', 'compileKotlinJs');
   assert.equal(invalid.status, 1, invalid.output);
   assert.doesNotMatch(invalid.output, /NoSuchMethodError|NoClassDefFoundError|Internal compiler error|IrGenerationExtensionException/i);
   const irMessages = ["Optional prop 'title' has no default value", 'cannot be assigned',
@@ -69,7 +89,7 @@ function verify(version) {
   }
   // Invalid declarations stop KSP before IR runs. Verify them in a separate compilation
   // against the same annotated source that the K2 editor tests load.
-  const ksp = gradle('-PnegativeKsp=true', 'kspKotlinJs');
+  const ksp = await gradle('-PnegativeKsp=true', 'kspKotlinJs');
   assert.equal(ksp.status, 1, ksp.output);
   assert.doesNotMatch(ksp.output, /NoSuchMethodError|NoClassDefFoundError|Internal compiler error|Exception in thread|\[ksp\] [\w.]+Exception:/i);
   const fixture = fs.readFileSync(path.join(cwd, 'negative-ksp', 'InvalidComponents.kt'), 'utf8');
@@ -85,6 +105,15 @@ function verify(version) {
   console.log('Kotlin ' + version + ' passed production execution, ' + irMessages.length + ' IR and ' + expectedErrors.length + ' KSP diagnostics.');
 }
 
-assert.ok(fs.existsSync(repository), 'Publish KVUE to the local demo repository first.');
-const versions = process.argv.slice(2);
-for (const version of versions.length ? versions : expected.keys()) verify(version);
+async function main() {
+  assert.ok(fs.existsSync(repository), 'Publish KVUE to the local demo repository first.');
+  const versions = process.argv.slice(2);
+  for (const version of versions.length ? versions : expected.keys()) await verify(version);
+}
+
+if (require.main === module) main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+
+module.exports = { retryMavenDownload };

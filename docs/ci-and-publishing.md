@@ -12,6 +12,8 @@
 | 发布 GitHub Packages | `master` 推送或手动运行 `master`，所有检查成功后发布仓库默认版本 |
 | 发布 Maven Central | 原仓库推送版本标签，所有检查成功后签名、上传并等待自动发布完成 |
 
+Kotlin 兼容性矩阵最多同时运行两个版本。Gradle 从 Maven Central 下载依赖或查询元数据时若收到 HTTP 429，脚本会等待 20 秒后重试当前 Gradle 命令，再次限流时等待 60 秒后做最后一次尝试。编译错误和负例诊断仍按原有条件检查。
+
 拉取请求只检查和生成构建产物。手动运行标签会检查正式版产物，但不会发布到 Central。CNB 发布流程保持独立。
 
 检查阶段显式使用 `kvue.exposeGeneratedSources=false`，覆盖 IDEA 插件使用的构建模式；生成 Maven 源码包时显式设为 `true`。

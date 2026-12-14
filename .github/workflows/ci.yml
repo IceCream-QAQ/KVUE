@@ -33,6 +33,8 @@ jobs:
           persist-credentials: false
       - name: 测试标签解析和发布状态处理
         run: python3 -B tools/test_central.py
+      - name: 测试 Kotlin 兼容性检查的限流重试
+        run: node --test tools/kotlin-compatibility/verify.test.cjs
       - id: version
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
@@ -108,6 +110,8 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      # Cold runners otherwise request all six Kotlin toolchains at once.
+      max-parallel: 2
       matrix:
         kotlin: ['2.3.21', '2.4.0', '2.4.10', '2.4.20', '2.4.21', '2.5.0']
     steps:
