@@ -1,0 +1,26 @@
+// GitHub Actions only. The Plugin Portal redirects Central dependencies,
+// so consult the mirror before Gradle resolves the plugins of included builds.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+beforeSettings { settings ->
+    settings.pluginManagement.repositories.maven {
+        name = 'CentralMirror'
+        url = mirror
+        content { excludeGroup('com.icecreamqaq.kvue') }
+    }
+}
+settingsEvaluated { settings ->
+    def plugins = settings.pluginManagement.repositories
+    // Adding a repository suppresses Gradle's implicit plugin portal.
+    if (plugins.size() == 1 && plugins.findByName('CentralMirror')) plugins.gradlePluginPortal()
+}
+beforeProject { project ->
+    project.repositories.withType(MavenArtifactRepository).configureEach { repo ->
+        if (repo.url?.host == 'repo.maven.apache.org') repo.url = mirror
+    }
+    // TestKit starts separate builds with a dedicated Gradle user home.
+    if (project.name == 'kvue-gradle-plugin') {
+        project.tasks.withType(Test).configureEach {
+            systemProperty 'org.gradle.testkit.dir', new File(gradle.gradleUserHomeDir, 'kvue-test-kit').absolutePath
+        }
+    }
+}

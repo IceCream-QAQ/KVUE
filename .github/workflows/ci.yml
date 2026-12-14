@@ -60,6 +60,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+      - name: 配置 Gradle 依赖镜像
+        run: bash .github/gradle/setup.sh
       - name: 配置浏览器
         run: |
           chrome_path="$(command -v google-chrome)"
@@ -123,14 +125,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+      - name: 配置 Gradle 依赖镜像
+        run: bash .github/gradle/setup.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: kvue-maven
           path: .gradle/kvue-demo-repository/com/icecreamqaq/kvue/
       - name: 验证依赖解析、生产运行与错误诊断
-        env:
-          # Plugin Portal also redirects Maven Central dependencies to the throttled host.
-          ORG_GRADLE_PROJECT_kvueCompatibilityMirror: https://maven-central.storage-download.googleapis.com/maven2/
         run: node tools/kotlin-compatibility/verify.cjs "${{ matrix.kotlin }}"
 
   idea:
@@ -151,6 +152,8 @@ jobs:
             21
             25
           cache: gradle
+      - name: 配置 Gradle 依赖镜像
+        run: bash .github/gradle/setup.sh
       - name: 配置两套 JDK 工具链
         run: |
           mkdir -p "$HOME/.gradle"
@@ -205,6 +208,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+      - name: 配置 Gradle 依赖镜像
+        run: bash .github/gradle/setup.sh
       - name: 发布全部 Maven 包及 Gradle 插件标记
         env:
           GITHUB_ACTOR: ${{ github.actor }}

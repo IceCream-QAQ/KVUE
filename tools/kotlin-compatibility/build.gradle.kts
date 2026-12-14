@@ -9,7 +9,6 @@ repositories {
         forRepository { maven { url = uri(providers.gradleProperty("kvueRepo").get()) } }
         filter { includeGroup("com.icecreamqaq.kvue") }
     }
-    providers.gradleProperty("kvueCompatibilityMirror").orNull?.let { maven(it) }
     mavenCentral()
 }
 

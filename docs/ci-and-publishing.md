@@ -12,9 +12,9 @@
 | 发布 GitHub Packages | `master` 推送或手动运行 `master`，所有检查成功后发布仓库默认版本 |
 | 发布 Maven Central | 原仓库推送版本标签，所有检查成功后签名、上传并等待自动发布完成 |
 
-Kotlin 兼容性矩阵最多同时运行两个版本。仅在该矩阵中，测试工程优先从 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java) 解析插件及普通依赖。KVUE 组件仍只从本次构建的临时仓库读取，本地默认仓库和发布地址保持不变。
+GitHub Actions 在运行 Gradle 前为当前运行器和 TestKit 的独立环境安装[初始化脚本](../.github/gradle/central-mirror.init.gradle)，通过 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java) 解析 Central 上的插件和普通依赖。兼容性测试只从本次构建的临时仓库读取 KVUE 组件。本地默认仓库和发布地址保持不变。
 
-Gradle 从 Maven Central 或上述镜像下载依赖或查询元数据时若收到 HTTP 429，脚本会等待 20 秒后重试当前 Gradle 命令，再次限流时等待 60 秒后做最后一次尝试。编译错误和负例诊断仍按原有条件检查。
+Kotlin 兼容性矩阵最多同时运行两个版本。Gradle 从 Maven Central 或上述镜像下载依赖或查询元数据时若收到 HTTP 429，兼容性脚本会等待 20 秒后重试当前 Gradle 命令，再次限流时等待 60 秒后做最后一次尝试。编译错误和负例诊断仍按原有条件检查。
 
 拉取请求只检查和生成构建产物。手动运行标签会检查正式版产物，但不会发布到 Central。CNB 发布流程保持独立。
 
