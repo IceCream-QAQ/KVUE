@@ -75,7 +75,7 @@ private fun <S : ComponentContentScope> bindDefaultContent(
     node.slot("default", RenderFun {
         val scope = factory()
         with(content) { scope.invoke() }
-        scope.result().forEach(::addElement)
+        scope.appendTo(this)
     })
 }
 

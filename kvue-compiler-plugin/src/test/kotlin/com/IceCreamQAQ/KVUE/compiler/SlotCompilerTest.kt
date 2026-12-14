@@ -129,6 +129,7 @@ class SlotCompilerTest {
                 private val values = mutableListOf<String>()
                 fun text(value: String) { values += value }
                 fun addElement(value: String) { values += value }
+                internal fun appendTo(target: RenderGroup) { values.forEach(target::addElement) }
                 internal fun result(): List<String> = values
             }
             open class SlotScope(val slotProps: Any?) : RenderGroup()

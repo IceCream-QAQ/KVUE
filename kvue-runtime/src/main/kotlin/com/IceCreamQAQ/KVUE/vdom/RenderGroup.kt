@@ -8,10 +8,22 @@ annotation class KVueDsl
 
 @KVueDsl
 open class RenderGroup {
-    private val elements = mutableListOf<KNode>()
+    // A group holds either a single node or a list, never both. Most text blocks stop at one.
+    internal var singleChild: KNode? = null
+        private set
+    private var children: MutableList<KNode>? = null
 
     fun addElement(element: KNode) {
-        elements.add(element)
+        val nodes = children
+        val first = singleChild
+        when {
+            nodes != null -> nodes.add(element)
+            first == null -> singleChild = element
+            else -> {
+                children = mutableListOf(first, element)
+                singleChild = null
+            }
+        }
     }
 
     fun addVNode(vnode: VNode) {
@@ -20,5 +32,13 @@ open class RenderGroup {
         })
     }
 
-    internal fun result(): List<KNode> = elements
+    internal fun appendTo(target: RenderGroup) {
+        singleChild?.let(target::addElement)
+        children?.forEach(target::addElement)
+    }
+
+    internal fun buildChildren(): Array<VNode> {
+        val nodes = children ?: return singleChild?.let { arrayOf(it.buildVNode()) } ?: emptyArray()
+        return Array(nodes.size) { nodes[it].buildVNode() }
+    }
 }

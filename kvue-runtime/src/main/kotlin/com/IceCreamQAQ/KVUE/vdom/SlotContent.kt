@@ -23,5 +23,5 @@ open class SlotScope(props: Any?) : RenderGroup() {
 internal fun <S : SlotScope> SlotContent<S>.buildSlotVNodes(props: Any?, factory: (Any?) -> S): Array<VNode> {
     val scope = factory(props)
     with(this) { scope.invoke() }
-    return scope.result().map { it.buildVNode() }.toTypedArray()
+    return scope.buildChildren()
 }

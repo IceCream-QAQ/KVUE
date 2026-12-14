@@ -13,5 +13,6 @@ class KvueCompilerPluginRegistrar : CompilerPluginRegistrar() {
         IrGenerationExtension.registerExtension(PropIrExtension())
         IrGenerationExtension.registerExtension(SlotIrExtension())
         IrGenerationExtension.registerExtension(BindingIrExtension())
+        IrGenerationExtension.registerExtension(TextIrExtension())
     }
 }

@@ -13,7 +13,36 @@ import org.w3c.dom.events.FocusEvent
 import org.w3c.dom.events.KeyboardEvent
 import org.w3c.dom.events.MouseEvent
 
+private fun ElementNode.commonProperties(
+    id: String?,
+    className: String?,
+    style: String?,
+    title: String?,
+    hidden: Boolean?,
+    role: String?,
+    tabIndex: Int?,
+    onClick: ((MouseEvent) -> Unit)?,
+    onKeyDown: ((KeyboardEvent) -> Unit)?,
+    onKeyUp: ((KeyboardEvent) -> Unit)?,
+    onFocus: ((FocusEvent) -> Unit)?,
+    onBlur: ((FocusEvent) -> Unit)?,
+) {
+    if (id != null) property("id", id)
+    if (className != null) property("class", className)
+    if (style != null) property("style", style)
+    if (title != null) property("title", title)
+    if (hidden != null) property("hidden", hidden)
+    if (role != null) property("role", role)
+    if (tabIndex != null) property("tabindex", tabIndex)
+    if (onClick != null) property("onClick", onClick)
+    if (onKeyDown != null) property("onKeyDown", onKeyDown)
+    if (onKeyUp != null) property("onKeyUp", onKeyUp)
+    if (onFocus != null) property("onFocus", onFocus)
+    if (onBlur != null) property("onBlur", onBlur)
+}
+
 /** Renders a native `<a>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "href", "target", "rel", "download", "hreflang", "type", "", "key")
 fun RenderGroup.a(
     id: String? = null,
     className: String? = null,
@@ -37,30 +66,19 @@ fun RenderGroup.a(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("a", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "href" to href,
-        "target" to target,
-        "rel" to rel,
-        "download" to download,
-        "hreflang" to hrefLang,
-        "type" to type,
-        "key" to key,
-    ), content)
+    val node = htmlElement("a", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (href != null) node.property("href", href)
+    if (target != null) node.property("target", target)
+    if (rel != null) node.property("rel", rel)
+    if (download != null) node.property("download", download)
+    if (hrefLang != null) node.property("hreflang", hrefLang)
+    if (type != null) node.property("type", type)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<abbr>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.abbr(
     id: String? = null,
     className: String? = null,
@@ -78,24 +96,13 @@ fun RenderGroup.abbr(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("abbr", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("abbr", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<address>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.address(
     id: String? = null,
     className: String? = null,
@@ -113,21 +120,9 @@ fun RenderGroup.address(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("address", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("address", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<area>` element without child content. */
@@ -154,31 +149,20 @@ fun RenderGroup.area(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("area", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "alt" to alt,
-        "coords" to coords,
-        "shape" to shape,
-        "href" to href,
-        "target" to target,
-        "rel" to rel,
-        "download" to download,
-        "key" to key,
-    ), null)
+    val node = htmlElement("area", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (alt != null) node.property("alt", alt)
+    if (coords != null) node.property("coords", coords)
+    if (shape != null) node.property("shape", shape)
+    if (href != null) node.property("href", href)
+    if (target != null) node.property("target", target)
+    if (rel != null) node.property("rel", rel)
+    if (download != null) node.property("download", download)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<article>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.article(
     id: String? = null,
     className: String? = null,
@@ -196,24 +180,13 @@ fun RenderGroup.article(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("article", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("article", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<aside>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.aside(
     id: String? = null,
     className: String? = null,
@@ -231,24 +204,13 @@ fun RenderGroup.aside(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("aside", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("aside", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<audio>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "src", "preload", "crossorigin", "controls", "autoplay", "loop", "muted", "onPlay", "onPause", "onEnded", "", "key")
 fun RenderGroup.audio(
     id: String? = null,
     className: String? = null,
@@ -276,34 +238,23 @@ fun RenderGroup.audio(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("audio", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "preload" to preload,
-        "crossorigin" to crossOrigin,
-        "controls" to controls,
-        "autoplay" to autoPlay,
-        "loop" to loop,
-        "muted" to muted,
-        "onPlay" to onPlay,
-        "onPause" to onPause,
-        "onEnded" to onEnded,
-        "key" to key,
-    ), content)
+    val node = htmlElement("audio", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (preload != null) node.property("preload", preload)
+    if (crossOrigin != null) node.property("crossorigin", crossOrigin)
+    if (controls != null) node.property("controls", controls)
+    if (autoPlay != null) node.property("autoplay", autoPlay)
+    if (loop != null) node.property("loop", loop)
+    if (muted != null) node.property("muted", muted)
+    if (onPlay != null) node.property("onPlay", onPlay)
+    if (onPause != null) node.property("onPause", onPause)
+    if (onEnded != null) node.property("onEnded", onEnded)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<b>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.b(
     id: String? = null,
     className: String? = null,
@@ -321,21 +272,9 @@ fun RenderGroup.b(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("b", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("b", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<base>` element without child content. */
@@ -357,26 +296,15 @@ fun RenderGroup.base(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("base", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "href" to href,
-        "target" to target,
-        "key" to key,
-    ), null)
+    val node = htmlElement("base", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (href != null) node.property("href", href)
+    if (target != null) node.property("target", target)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<bdi>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.bdi(
     id: String? = null,
     className: String? = null,
@@ -394,24 +322,13 @@ fun RenderGroup.bdi(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("bdi", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("bdi", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<bdo>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.bdo(
     id: String? = null,
     className: String? = null,
@@ -429,24 +346,13 @@ fun RenderGroup.bdo(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("bdo", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("bdo", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<blockquote>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "", "key")
 fun RenderGroup.blockquote(
     id: String? = null,
     className: String? = null,
@@ -465,25 +371,14 @@ fun RenderGroup.blockquote(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("blockquote", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "cite" to cite,
-        "key" to key,
-    ), content)
+    val node = htmlElement("blockquote", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<body>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.body(
     id: String? = null,
     className: String? = null,
@@ -501,21 +396,9 @@ fun RenderGroup.body(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("body", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("body", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<br>` element without child content. */
@@ -535,24 +418,13 @@ fun RenderGroup.br(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("br", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), null)
+    val node = htmlElement("br", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<button>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "type", "name", "value", "form", "disabled", "autofocus", "", "key")
 fun RenderGroup.button(
     id: String? = null,
     className: String? = null,
@@ -576,30 +448,19 @@ fun RenderGroup.button(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("button", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "type" to type,
-        "name" to name,
-        "value" to value,
-        "form" to form,
-        "disabled" to disabled,
-        "autofocus" to autoFocus,
-        "key" to key,
-    ), content)
+    val node = htmlElement("button", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (type != null) node.property("type", type)
+    if (name != null) node.property("name", name)
+    if (value != null) node.property("value", value)
+    if (form != null) node.property("form", form)
+    if (disabled != null) node.property("disabled", disabled)
+    if (autoFocus != null) node.property("autofocus", autoFocus)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<canvas>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "width", "height", "", "key")
 fun RenderGroup.canvas(
     id: String? = null,
     className: String? = null,
@@ -619,26 +480,15 @@ fun RenderGroup.canvas(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("canvas", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "width" to width,
-        "height" to height,
-        "key" to key,
-    ), content)
+    val node = htmlElement("canvas", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (width != null) node.property("width", width)
+    if (height != null) node.property("height", height)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<caption>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.caption(
     id: String? = null,
     className: String? = null,
@@ -656,24 +506,13 @@ fun RenderGroup.caption(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("caption", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("caption", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<cite>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.cite(
     id: String? = null,
     className: String? = null,
@@ -691,24 +530,13 @@ fun RenderGroup.cite(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("cite", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("cite", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<code>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.code(
     id: String? = null,
     className: String? = null,
@@ -726,21 +554,9 @@ fun RenderGroup.code(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("code", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("code", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<col>` element without child content. */
@@ -761,25 +577,14 @@ fun RenderGroup.col(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("col", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "span" to span,
-        "key" to key,
-    ), null)
+    val node = htmlElement("col", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (span != null) node.property("span", span)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<colgroup>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "span", "", "key")
 fun RenderGroup.colgroup(
     id: String? = null,
     className: String? = null,
@@ -798,25 +603,14 @@ fun RenderGroup.colgroup(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("colgroup", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "span" to span,
-        "key" to key,
-    ), content)
+    val node = htmlElement("colgroup", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (span != null) node.property("span", span)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<data>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "", "key")
 fun RenderGroup.data(
     id: String? = null,
     className: String? = null,
@@ -835,25 +629,14 @@ fun RenderGroup.data(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("data", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "value" to value,
-        "key" to key,
-    ), content)
+    val node = htmlElement("data", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<datalist>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.datalist(
     id: String? = null,
     className: String? = null,
@@ -871,24 +654,13 @@ fun RenderGroup.datalist(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("datalist", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("datalist", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<dd>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.dd(
     id: String? = null,
     className: String? = null,
@@ -906,24 +678,13 @@ fun RenderGroup.dd(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("dd", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("dd", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<del>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "datetime", "", "key")
 fun RenderGroup.del(
     id: String? = null,
     className: String? = null,
@@ -943,26 +704,15 @@ fun RenderGroup.del(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("del", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "cite" to cite,
-        "datetime" to dateTime,
-        "key" to key,
-    ), content)
+    val node = htmlElement("del", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    if (dateTime != null) node.property("datetime", dateTime)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<details>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "open", "name", "onToggle", "", "key")
 fun RenderGroup.details(
     id: String? = null,
     className: String? = null,
@@ -983,27 +733,16 @@ fun RenderGroup.details(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("details", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "open" to open,
-        "name" to name,
-        "onToggle" to onToggle,
-        "key" to key,
-    ), content)
+    val node = htmlElement("details", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (open != null) node.property("open", open)
+    if (name != null) node.property("name", name)
+    if (onToggle != null) node.property("onToggle", onToggle)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<dfn>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.dfn(
     id: String? = null,
     className: String? = null,
@@ -1021,24 +760,13 @@ fun RenderGroup.dfn(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("dfn", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("dfn", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<dialog>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "open", "onClose", "onCancel", "", "key")
 fun RenderGroup.dialog(
     id: String? = null,
     className: String? = null,
@@ -1059,27 +787,16 @@ fun RenderGroup.dialog(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("dialog", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "open" to open,
-        "onClose" to onClose,
-        "onCancel" to onCancel,
-        "key" to key,
-    ), content)
+    val node = htmlElement("dialog", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (open != null) node.property("open", open)
+    if (onClose != null) node.property("onClose", onClose)
+    if (onCancel != null) node.property("onCancel", onCancel)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<div>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.div(
     id: String? = null,
     className: String? = null,
@@ -1097,24 +814,13 @@ fun RenderGroup.div(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("div", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("div", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<dl>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.dl(
     id: String? = null,
     className: String? = null,
@@ -1132,24 +838,13 @@ fun RenderGroup.dl(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("dl", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("dl", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<dt>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.dt(
     id: String? = null,
     className: String? = null,
@@ -1167,24 +862,13 @@ fun RenderGroup.dt(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("dt", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("dt", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<em>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.em(
     id: String? = null,
     className: String? = null,
@@ -1202,21 +886,9 @@ fun RenderGroup.em(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("em", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("em", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<embed>` element without child content. */
@@ -1240,28 +912,17 @@ fun RenderGroup.embed(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("embed", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "type" to type,
-        "width" to width,
-        "height" to height,
-        "key" to key,
-    ), null)
+    val node = htmlElement("embed", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (type != null) node.property("type", type)
+    if (width != null) node.property("width", width)
+    if (height != null) node.property("height", height)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<fieldset>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "disabled", "name", "form", "", "key")
 fun RenderGroup.fieldset(
     id: String? = null,
     className: String? = null,
@@ -1282,27 +943,16 @@ fun RenderGroup.fieldset(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("fieldset", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "disabled" to disabled,
-        "name" to name,
-        "form" to form,
-        "key" to key,
-    ), content)
+    val node = htmlElement("fieldset", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (disabled != null) node.property("disabled", disabled)
+    if (name != null) node.property("name", name)
+    if (form != null) node.property("form", form)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<figcaption>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.figcaption(
     id: String? = null,
     className: String? = null,
@@ -1320,24 +970,13 @@ fun RenderGroup.figcaption(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("figcaption", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("figcaption", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<figure>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.figure(
     id: String? = null,
     className: String? = null,
@@ -1355,24 +994,13 @@ fun RenderGroup.figure(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("figure", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("figure", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<footer>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.footer(
     id: String? = null,
     className: String? = null,
@@ -1390,24 +1018,13 @@ fun RenderGroup.footer(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("footer", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("footer", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<form>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "action", "method", "enctype", "target", "autocomplete", "name", "novalidate", "onSubmit", "onReset", "", "key")
 fun RenderGroup.form(
     id: String? = null,
     className: String? = null,
@@ -1434,33 +1051,22 @@ fun RenderGroup.form(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("form", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "action" to action,
-        "method" to method,
-        "enctype" to encType,
-        "target" to target,
-        "autocomplete" to autoComplete,
-        "name" to name,
-        "novalidate" to noValidate,
-        "onSubmit" to onSubmit,
-        "onReset" to onReset,
-        "key" to key,
-    ), content)
+    val node = htmlElement("form", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (action != null) node.property("action", action)
+    if (method != null) node.property("method", method)
+    if (encType != null) node.property("enctype", encType)
+    if (target != null) node.property("target", target)
+    if (autoComplete != null) node.property("autocomplete", autoComplete)
+    if (name != null) node.property("name", name)
+    if (noValidate != null) node.property("novalidate", noValidate)
+    if (onSubmit != null) node.property("onSubmit", onSubmit)
+    if (onReset != null) node.property("onReset", onReset)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<h1>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.h1(
     id: String? = null,
     className: String? = null,
@@ -1478,24 +1084,13 @@ fun RenderGroup.h1(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("h1", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("h1", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<h2>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.h2(
     id: String? = null,
     className: String? = null,
@@ -1513,24 +1108,13 @@ fun RenderGroup.h2(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("h2", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("h2", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<h3>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.h3(
     id: String? = null,
     className: String? = null,
@@ -1548,24 +1132,13 @@ fun RenderGroup.h3(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("h3", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("h3", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<h4>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.h4(
     id: String? = null,
     className: String? = null,
@@ -1583,24 +1156,13 @@ fun RenderGroup.h4(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("h4", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("h4", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<h5>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.h5(
     id: String? = null,
     className: String? = null,
@@ -1618,24 +1180,13 @@ fun RenderGroup.h5(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("h5", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("h5", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<h6>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.h6(
     id: String? = null,
     className: String? = null,
@@ -1653,24 +1204,13 @@ fun RenderGroup.h6(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("h6", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("h6", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<head>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.head(
     id: String? = null,
     className: String? = null,
@@ -1688,24 +1228,13 @@ fun RenderGroup.head(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("head", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("head", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<header>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.header(
     id: String? = null,
     className: String? = null,
@@ -1723,24 +1252,13 @@ fun RenderGroup.header(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("header", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("header", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<hgroup>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.hgroup(
     id: String? = null,
     className: String? = null,
@@ -1758,21 +1276,9 @@ fun RenderGroup.hgroup(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("hgroup", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("hgroup", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<hr>` element without child content. */
@@ -1792,24 +1298,13 @@ fun RenderGroup.hr(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("hr", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), null)
+    val node = htmlElement("hr", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<html>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "lang", "dir", "", "key")
 fun RenderGroup.html(
     id: String? = null,
     className: String? = null,
@@ -1829,26 +1324,15 @@ fun RenderGroup.html(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("html", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "lang" to lang,
-        "dir" to dir,
-        "key" to key,
-    ), content)
+    val node = htmlElement("html", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (lang != null) node.property("lang", lang)
+    if (dir != null) node.property("dir", dir)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<i>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.i(
     id: String? = null,
     className: String? = null,
@@ -1866,24 +1350,13 @@ fun RenderGroup.i(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("i", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("i", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<iframe>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "src", "srcdoc", "name", "sandbox", "allow", "loading", "referrerpolicy", "allowfullscreen", "width", "height", "onLoad", "", "key")
 fun RenderGroup.iframe(
     id: String? = null,
     className: String? = null,
@@ -1912,32 +1385,20 @@ fun RenderGroup.iframe(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("iframe", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "srcdoc" to srcDoc,
-        "name" to name,
-        "sandbox" to sandbox,
-        "allow" to allow,
-        "loading" to loading,
-        "referrerpolicy" to referrerPolicy,
-        "allowfullscreen" to allowFullscreen,
-        "width" to width,
-        "height" to height,
-        "onLoad" to onLoad,
-        "key" to key,
-    ), content)
+    val node = htmlElement("iframe", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (srcDoc != null) node.property("srcdoc", srcDoc)
+    if (name != null) node.property("name", name)
+    if (sandbox != null) node.property("sandbox", sandbox)
+    if (allow != null) node.property("allow", allow)
+    if (loading != null) node.property("loading", loading)
+    if (referrerPolicy != null) node.property("referrerpolicy", referrerPolicy)
+    if (allowFullscreen != null) node.property("allowfullscreen", allowFullscreen)
+    if (width != null) node.property("width", width)
+    if (height != null) node.property("height", height)
+    if (onLoad != null) node.property("onLoad", onLoad)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<img>` element without child content. */
@@ -1969,33 +1430,21 @@ fun RenderGroup.img(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("img", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "alt" to alt,
-        "srcset" to srcSet,
-        "sizes" to sizes,
-        "loading" to loading,
-        "decoding" to decoding,
-        "crossorigin" to crossOrigin,
-        "referrerpolicy" to referrerPolicy,
-        "width" to width,
-        "height" to height,
-        "onLoad" to onLoad,
-        "onError" to onError,
-        "key" to key,
-    ), null)
+    val node = htmlElement("img", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (alt != null) node.property("alt", alt)
+    if (srcSet != null) node.property("srcset", srcSet)
+    if (sizes != null) node.property("sizes", sizes)
+    if (loading != null) node.property("loading", loading)
+    if (decoding != null) node.property("decoding", decoding)
+    if (crossOrigin != null) node.property("crossorigin", crossOrigin)
+    if (referrerPolicy != null) node.property("referrerpolicy", referrerPolicy)
+    if (width != null) node.property("width", width)
+    if (height != null) node.property("height", height)
+    if (onLoad != null) node.property("onLoad", onLoad)
+    if (onError != null) node.property("onError", onError)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<input>` element without child content. */
@@ -2047,48 +1496,38 @@ fun RenderGroup.input(
     key: Any? = null,
 ): ElementNode {
     checkBindingArguments(bindModelValue, vModel)
-    return htmlElement("input", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "type" to type,
-        "name" to name,
-        "value" to value,
-        "checked" to checked,
-        "disabled" to disabled,
-        "readonly" to readOnly,
-        "required" to required,
-        "multiple" to multiple,
-        "autofocus" to autoFocus,
-        "placeholder" to placeholder,
-        "autocomplete" to autoComplete,
-        "accept" to accept,
-        "min" to min,
-        "max" to max,
-        "step" to step,
-        "pattern" to pattern,
-        "inputmode" to inputMode,
-        "list" to list,
-        "form" to form,
-        "minlength" to minLength,
-        "maxlength" to maxLength,
-        "size" to size,
-        "onInput" to onInput,
-        "onChange" to onChange,
-        "key" to key,
-    ), null, modelValue, onUpdateModelValue, modelModifiers)
+    val node = htmlElement("input", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (type != null) node.property("type", type)
+    if (name != null) node.property("name", name)
+    if (value != null) node.property("value", value)
+    if (checked != null) node.property("checked", checked)
+    if (disabled != null) node.property("disabled", disabled)
+    if (readOnly != null) node.property("readonly", readOnly)
+    if (required != null) node.property("required", required)
+    if (multiple != null) node.property("multiple", multiple)
+    if (autoFocus != null) node.property("autofocus", autoFocus)
+    if (placeholder != null) node.property("placeholder", placeholder)
+    if (autoComplete != null) node.property("autocomplete", autoComplete)
+    if (accept != null) node.property("accept", accept)
+    if (min != null) node.property("min", min)
+    if (max != null) node.property("max", max)
+    if (step != null) node.property("step", step)
+    if (pattern != null) node.property("pattern", pattern)
+    if (inputMode != null) node.property("inputmode", inputMode)
+    if (list != null) node.property("list", list)
+    if (form != null) node.property("form", form)
+    if (minLength != null) node.property("minlength", minLength)
+    if (maxLength != null) node.property("maxlength", maxLength)
+    if (size != null) node.property("size", size)
+    if (onInput != null) node.property("onInput", onInput)
+    if (onChange != null) node.property("onChange", onChange)
+    node.bindDomModel(modelValue, onUpdateModelValue, modelModifiers, inputType = type ?: attributes["type"])
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<ins>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "datetime", "", "key")
 fun RenderGroup.ins(
     id: String? = null,
     className: String? = null,
@@ -2108,26 +1547,15 @@ fun RenderGroup.ins(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("ins", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "cite" to cite,
-        "datetime" to dateTime,
-        "key" to key,
-    ), content)
+    val node = htmlElement("ins", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    if (dateTime != null) node.property("datetime", dateTime)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<kbd>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.kbd(
     id: String? = null,
     className: String? = null,
@@ -2145,24 +1573,13 @@ fun RenderGroup.kbd(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("kbd", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("kbd", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<label>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "for", "", "key")
 fun RenderGroup.label(
     id: String? = null,
     className: String? = null,
@@ -2181,25 +1598,14 @@ fun RenderGroup.label(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("label", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "for" to htmlFor,
-        "key" to key,
-    ), content)
+    val node = htmlElement("label", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (htmlFor != null) node.property("for", htmlFor)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<legend>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.legend(
     id: String? = null,
     className: String? = null,
@@ -2217,24 +1623,13 @@ fun RenderGroup.legend(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("legend", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("legend", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<li>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "", "key")
 fun RenderGroup.li(
     id: String? = null,
     className: String? = null,
@@ -2253,22 +1648,10 @@ fun RenderGroup.li(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("li", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "value" to value,
-        "key" to key,
-    ), content)
+    val node = htmlElement("li", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<link>` element without child content. */
@@ -2295,31 +1678,20 @@ fun RenderGroup.link(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("link", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "href" to href,
-        "rel" to rel,
-        "type" to type,
-        "media" to media,
-        "sizes" to sizes,
-        "crossorigin" to crossOrigin,
-        "integrity" to integrity,
-        "key" to key,
-    ), null)
+    val node = htmlElement("link", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (href != null) node.property("href", href)
+    if (rel != null) node.property("rel", rel)
+    if (type != null) node.property("type", type)
+    if (media != null) node.property("media", media)
+    if (sizes != null) node.property("sizes", sizes)
+    if (crossOrigin != null) node.property("crossorigin", crossOrigin)
+    if (integrity != null) node.property("integrity", integrity)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<main>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.main(
     id: String? = null,
     className: String? = null,
@@ -2337,24 +1709,13 @@ fun RenderGroup.main(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("main", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("main", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<map>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "name", "", "key")
 fun RenderGroup.map(
     id: String? = null,
     className: String? = null,
@@ -2373,25 +1734,14 @@ fun RenderGroup.map(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("map", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "name" to name,
-        "key" to key,
-    ), content)
+    val node = htmlElement("map", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (name != null) node.property("name", name)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<mark>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.mark(
     id: String? = null,
     className: String? = null,
@@ -2409,24 +1759,13 @@ fun RenderGroup.mark(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("mark", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("mark", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<menu>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.menu(
     id: String? = null,
     className: String? = null,
@@ -2444,21 +1783,9 @@ fun RenderGroup.menu(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("menu", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("menu", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<meta>` element without child content. */
@@ -2482,28 +1809,17 @@ fun RenderGroup.meta(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("meta", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "name" to name,
-        "content" to content,
-        "charset" to charset,
-        "http-equiv" to httpEquiv,
-        "key" to key,
-    ), null)
+    val node = htmlElement("meta", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (name != null) node.property("name", name)
+    if (content != null) node.property("content", content)
+    if (charset != null) node.property("charset", charset)
+    if (httpEquiv != null) node.property("http-equiv", httpEquiv)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<meter>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "min", "max", "low", "high", "optimum", "", "key")
 fun RenderGroup.meter(
     id: String? = null,
     className: String? = null,
@@ -2527,30 +1843,19 @@ fun RenderGroup.meter(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("meter", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "value" to value,
-        "min" to min,
-        "max" to max,
-        "low" to low,
-        "high" to high,
-        "optimum" to optimum,
-        "key" to key,
-    ), content)
+    val node = htmlElement("meter", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    if (min != null) node.property("min", min)
+    if (max != null) node.property("max", max)
+    if (low != null) node.property("low", low)
+    if (high != null) node.property("high", high)
+    if (optimum != null) node.property("optimum", optimum)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<nav>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.nav(
     id: String? = null,
     className: String? = null,
@@ -2568,24 +1873,13 @@ fun RenderGroup.nav(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("nav", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("nav", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<noscript>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.noscript(
     id: String? = null,
     className: String? = null,
@@ -2603,24 +1897,13 @@ fun RenderGroup.noscript(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("noscript", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("noscript", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<object>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "data", "type", "name", "form", "width", "height", "", "key")
 fun RenderGroup.`object`(
     id: String? = null,
     className: String? = null,
@@ -2644,30 +1927,19 @@ fun RenderGroup.`object`(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("object", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "data" to data,
-        "type" to type,
-        "name" to name,
-        "form" to form,
-        "width" to width,
-        "height" to height,
-        "key" to key,
-    ), content)
+    val node = htmlElement("object", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (data != null) node.property("data", data)
+    if (type != null) node.property("type", type)
+    if (name != null) node.property("name", name)
+    if (form != null) node.property("form", form)
+    if (width != null) node.property("width", width)
+    if (height != null) node.property("height", height)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<ol>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "start", "reversed", "type", "", "key")
 fun RenderGroup.ol(
     id: String? = null,
     className: String? = null,
@@ -2688,27 +1960,16 @@ fun RenderGroup.ol(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("ol", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "start" to start,
-        "reversed" to reversed,
-        "type" to type,
-        "key" to key,
-    ), content)
+    val node = htmlElement("ol", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (start != null) node.property("start", start)
+    if (reversed != null) node.property("reversed", reversed)
+    if (type != null) node.property("type", type)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<optgroup>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "label", "disabled", "", "key")
 fun RenderGroup.optgroup(
     id: String? = null,
     className: String? = null,
@@ -2728,26 +1989,15 @@ fun RenderGroup.optgroup(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("optgroup", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "label" to label,
-        "disabled" to disabled,
-        "key" to key,
-    ), content)
+    val node = htmlElement("optgroup", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (label != null) node.property("label", label)
+    if (disabled != null) node.property("disabled", disabled)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<option>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "label", "disabled", "selected", "", "key")
 fun RenderGroup.option(
     id: String? = null,
     className: String? = null,
@@ -2769,28 +2019,17 @@ fun RenderGroup.option(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("option", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "value" to value,
-        "label" to label,
-        "disabled" to disabled,
-        "selected" to selected,
-        "key" to key,
-    ), content)
+    val node = htmlElement("option", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    if (label != null) node.property("label", label)
+    if (disabled != null) node.property("disabled", disabled)
+    if (selected != null) node.property("selected", selected)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<output>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "for", "name", "form", "", "key")
 fun RenderGroup.output(
     id: String? = null,
     className: String? = null,
@@ -2811,27 +2050,16 @@ fun RenderGroup.output(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("output", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "for" to htmlFor,
-        "name" to name,
-        "form" to form,
-        "key" to key,
-    ), content)
+    val node = htmlElement("output", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (htmlFor != null) node.property("for", htmlFor)
+    if (name != null) node.property("name", name)
+    if (form != null) node.property("form", form)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<p>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.p(
     id: String? = null,
     className: String? = null,
@@ -2849,24 +2077,13 @@ fun RenderGroup.p(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("p", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("p", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<picture>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.picture(
     id: String? = null,
     className: String? = null,
@@ -2884,24 +2101,13 @@ fun RenderGroup.picture(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("picture", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("picture", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<pre>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.pre(
     id: String? = null,
     className: String? = null,
@@ -2919,24 +2125,13 @@ fun RenderGroup.pre(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("pre", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("pre", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<progress>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "max", "", "key")
 fun RenderGroup.progress(
     id: String? = null,
     className: String? = null,
@@ -2956,26 +2151,15 @@ fun RenderGroup.progress(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("progress", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "value" to value,
-        "max" to max,
-        "key" to key,
-    ), content)
+    val node = htmlElement("progress", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    if (max != null) node.property("max", max)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<q>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "", "key")
 fun RenderGroup.q(
     id: String? = null,
     className: String? = null,
@@ -2994,25 +2178,14 @@ fun RenderGroup.q(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("q", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "cite" to cite,
-        "key" to key,
-    ), content)
+    val node = htmlElement("q", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<rp>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.rp(
     id: String? = null,
     className: String? = null,
@@ -3030,24 +2203,13 @@ fun RenderGroup.rp(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("rp", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("rp", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<rt>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.rt(
     id: String? = null,
     className: String? = null,
@@ -3065,24 +2227,13 @@ fun RenderGroup.rt(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("rt", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("rt", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<ruby>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.ruby(
     id: String? = null,
     className: String? = null,
@@ -3100,24 +2251,13 @@ fun RenderGroup.ruby(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("ruby", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("ruby", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<s>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.s(
     id: String? = null,
     className: String? = null,
@@ -3135,24 +2275,13 @@ fun RenderGroup.s(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("s", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("s", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<samp>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.samp(
     id: String? = null,
     className: String? = null,
@@ -3170,24 +2299,13 @@ fun RenderGroup.samp(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("samp", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("samp", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<script>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "src", "type", "crossorigin", "integrity", "nonce", "async", "defer", "nomodule", "", "key")
 fun RenderGroup.script(
     id: String? = null,
     className: String? = null,
@@ -3213,32 +2331,21 @@ fun RenderGroup.script(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("script", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "type" to type,
-        "crossorigin" to crossOrigin,
-        "integrity" to integrity,
-        "nonce" to nonce,
-        "async" to async,
-        "defer" to defer,
-        "nomodule" to noModule,
-        "key" to key,
-    ), content)
+    val node = htmlElement("script", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (type != null) node.property("type", type)
+    if (crossOrigin != null) node.property("crossorigin", crossOrigin)
+    if (integrity != null) node.property("integrity", integrity)
+    if (nonce != null) node.property("nonce", nonce)
+    if (async != null) node.property("async", async)
+    if (defer != null) node.property("defer", defer)
+    if (noModule != null) node.property("nomodule", noModule)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<search>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.search(
     id: String? = null,
     className: String? = null,
@@ -3256,24 +2363,13 @@ fun RenderGroup.search(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("search", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("search", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<section>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.section(
     id: String? = null,
     className: String? = null,
@@ -3291,21 +2387,9 @@ fun RenderGroup.section(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("section", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("section", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<select>` element. */
@@ -3343,33 +2427,23 @@ fun RenderGroup.select(
     content: RenderFun? = null,
 ): ElementNode {
     checkBindingArguments(bindModelValue, vModel)
-    return htmlElement("select", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "name" to name,
-        "form" to form,
-        "disabled" to disabled,
-        "required" to required,
-        "multiple" to multiple,
-        "autofocus" to autoFocus,
-        "size" to size,
-        "onInput" to onInput,
-        "onChange" to onChange,
-        "key" to key,
-    ), content, modelValue, onUpdateModelValue, modelModifiers)
+    val node = htmlElement("select", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (name != null) node.property("name", name)
+    if (form != null) node.property("form", form)
+    if (disabled != null) node.property("disabled", disabled)
+    if (required != null) node.property("required", required)
+    if (multiple != null) node.property("multiple", multiple)
+    if (autoFocus != null) node.property("autofocus", autoFocus)
+    if (size != null) node.property("size", size)
+    if (onInput != null) node.property("onInput", onInput)
+    if (onChange != null) node.property("onChange", onChange)
+    node.bindDomModel(modelValue, onUpdateModelValue, modelModifiers)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<small>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.small(
     id: String? = null,
     className: String? = null,
@@ -3387,21 +2461,9 @@ fun RenderGroup.small(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("small", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("small", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<source>` element without child content. */
@@ -3428,31 +2490,20 @@ fun RenderGroup.source(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("source", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "type" to type,
-        "srcset" to srcSet,
-        "sizes" to sizes,
-        "media" to media,
-        "width" to width,
-        "height" to height,
-        "key" to key,
-    ), null)
+    val node = htmlElement("source", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (type != null) node.property("type", type)
+    if (srcSet != null) node.property("srcset", srcSet)
+    if (sizes != null) node.property("sizes", sizes)
+    if (media != null) node.property("media", media)
+    if (width != null) node.property("width", width)
+    if (height != null) node.property("height", height)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<span>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.span(
     id: String? = null,
     className: String? = null,
@@ -3470,24 +2521,13 @@ fun RenderGroup.span(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("span", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("span", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<strong>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.strong(
     id: String? = null,
     className: String? = null,
@@ -3505,24 +2545,13 @@ fun RenderGroup.strong(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("strong", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("strong", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<style>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "media", "nonce", "", "key")
 fun RenderGroup.style(
     id: String? = null,
     className: String? = null,
@@ -3542,26 +2571,15 @@ fun RenderGroup.style(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("style", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "media" to media,
-        "nonce" to nonce,
-        "key" to key,
-    ), content)
+    val node = htmlElement("style", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (media != null) node.property("media", media)
+    if (nonce != null) node.property("nonce", nonce)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<sub>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.sub(
     id: String? = null,
     className: String? = null,
@@ -3579,24 +2597,13 @@ fun RenderGroup.sub(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("sub", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("sub", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<summary>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.summary(
     id: String? = null,
     className: String? = null,
@@ -3614,24 +2621,13 @@ fun RenderGroup.summary(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("summary", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("summary", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<sup>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.sup(
     id: String? = null,
     className: String? = null,
@@ -3649,24 +2645,13 @@ fun RenderGroup.sup(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("sup", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("sup", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<table>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.table(
     id: String? = null,
     className: String? = null,
@@ -3684,24 +2669,13 @@ fun RenderGroup.table(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("table", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("table", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<tbody>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.tbody(
     id: String? = null,
     className: String? = null,
@@ -3719,24 +2693,13 @@ fun RenderGroup.tbody(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("tbody", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("tbody", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<td>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "colspan", "rowspan", "headers", "", "key")
 fun RenderGroup.td(
     id: String? = null,
     className: String? = null,
@@ -3757,27 +2720,16 @@ fun RenderGroup.td(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("td", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "colspan" to colSpan,
-        "rowspan" to rowSpan,
-        "headers" to headers,
-        "key" to key,
-    ), content)
+    val node = htmlElement("td", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (colSpan != null) node.property("colspan", colSpan)
+    if (rowSpan != null) node.property("rowspan", rowSpan)
+    if (headers != null) node.property("headers", headers)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<template>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.template(
     id: String? = null,
     className: String? = null,
@@ -3795,21 +2747,9 @@ fun RenderGroup.template(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("template", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("template", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<textarea>` element without child content. */
@@ -3853,40 +2793,30 @@ fun RenderGroup.textarea(
     key: Any? = null,
 ): ElementNode {
     checkBindingArguments(bindModelValue, vModel)
-    return htmlElement("textarea", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "name" to name,
-        "value" to value,
-        "placeholder" to placeholder,
-        "autocomplete" to autoComplete,
-        "wrap" to wrap,
-        "form" to form,
-        "disabled" to disabled,
-        "readonly" to readOnly,
-        "required" to required,
-        "autofocus" to autoFocus,
-        "rows" to rows,
-        "cols" to cols,
-        "minlength" to minLength,
-        "maxlength" to maxLength,
-        "onInput" to onInput,
-        "onChange" to onChange,
-        "key" to key,
-    ), null, modelValue, onUpdateModelValue, modelModifiers)
+    val node = htmlElement("textarea", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (name != null) node.property("name", name)
+    if (value != null) node.property("value", value)
+    if (placeholder != null) node.property("placeholder", placeholder)
+    if (autoComplete != null) node.property("autocomplete", autoComplete)
+    if (wrap != null) node.property("wrap", wrap)
+    if (form != null) node.property("form", form)
+    if (disabled != null) node.property("disabled", disabled)
+    if (readOnly != null) node.property("readonly", readOnly)
+    if (required != null) node.property("required", required)
+    if (autoFocus != null) node.property("autofocus", autoFocus)
+    if (rows != null) node.property("rows", rows)
+    if (cols != null) node.property("cols", cols)
+    if (minLength != null) node.property("minlength", minLength)
+    if (maxLength != null) node.property("maxlength", maxLength)
+    if (onInput != null) node.property("onInput", onInput)
+    if (onChange != null) node.property("onChange", onChange)
+    node.bindDomModel(modelValue, onUpdateModelValue, modelModifiers)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<tfoot>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.tfoot(
     id: String? = null,
     className: String? = null,
@@ -3904,24 +2834,13 @@ fun RenderGroup.tfoot(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("tfoot", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("tfoot", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<th>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "colspan", "rowspan", "headers", "scope", "abbr", "", "key")
 fun RenderGroup.th(
     id: String? = null,
     className: String? = null,
@@ -3944,29 +2863,18 @@ fun RenderGroup.th(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("th", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "colspan" to colSpan,
-        "rowspan" to rowSpan,
-        "headers" to headers,
-        "scope" to scope,
-        "abbr" to abbr,
-        "key" to key,
-    ), content)
+    val node = htmlElement("th", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (colSpan != null) node.property("colspan", colSpan)
+    if (rowSpan != null) node.property("rowspan", rowSpan)
+    if (headers != null) node.property("headers", headers)
+    if (scope != null) node.property("scope", scope)
+    if (abbr != null) node.property("abbr", abbr)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<thead>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.thead(
     id: String? = null,
     className: String? = null,
@@ -3984,24 +2892,13 @@ fun RenderGroup.thead(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("thead", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("thead", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<time>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "datetime", "", "key")
 fun RenderGroup.time(
     id: String? = null,
     className: String? = null,
@@ -4020,25 +2917,14 @@ fun RenderGroup.time(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("time", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "datetime" to dateTime,
-        "key" to key,
-    ), content)
+    val node = htmlElement("time", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (dateTime != null) node.property("datetime", dateTime)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<title>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.title(
     id: String? = null,
     className: String? = null,
@@ -4056,24 +2942,13 @@ fun RenderGroup.title(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("title", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("title", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<tr>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.tr(
     id: String? = null,
     className: String? = null,
@@ -4091,21 +2966,9 @@ fun RenderGroup.tr(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("tr", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("tr", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<track>` element without child content. */
@@ -4130,29 +2993,18 @@ fun RenderGroup.track(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("track", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "kind" to kind,
-        "srclang" to srcLang,
-        "label" to label,
-        "default" to defaultTrack,
-        "key" to key,
-    ), null)
+    val node = htmlElement("track", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (kind != null) node.property("kind", kind)
+    if (srcLang != null) node.property("srclang", srcLang)
+    if (label != null) node.property("label", label)
+    if (defaultTrack != null) node.property("default", defaultTrack)
+    return addHtmlElement(node, key, null)
 }
 
 /** Renders a native `<u>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.u(
     id: String? = null,
     className: String? = null,
@@ -4170,24 +3022,13 @@ fun RenderGroup.u(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("u", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("u", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<ul>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.ul(
     id: String? = null,
     className: String? = null,
@@ -4205,24 +3046,13 @@ fun RenderGroup.ul(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("ul", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("ul", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<var>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
 fun RenderGroup.`var`(
     id: String? = null,
     className: String? = null,
@@ -4240,24 +3070,13 @@ fun RenderGroup.`var`(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("var", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), content)
+    val node = htmlElement("var", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<video>` element. */
+@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "src", "poster", "preload", "crossorigin", "controls", "autoplay", "loop", "muted", "playsinline", "width", "height", "onPlay", "onPause", "onEnded", "", "key")
 fun RenderGroup.video(
     id: String? = null,
     className: String? = null,
@@ -4289,35 +3108,23 @@ fun RenderGroup.video(
     key: Any? = null,
     content: RenderFun? = null,
 ): ElementNode {
-    return htmlElement("video", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "src" to src,
-        "poster" to poster,
-        "preload" to preload,
-        "crossorigin" to crossOrigin,
-        "controls" to controls,
-        "autoplay" to autoPlay,
-        "loop" to loop,
-        "muted" to muted,
-        "playsinline" to playsInline,
-        "width" to width,
-        "height" to height,
-        "onPlay" to onPlay,
-        "onPause" to onPause,
-        "onEnded" to onEnded,
-        "key" to key,
-    ), content)
+    val node = htmlElement("video", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (src != null) node.property("src", src)
+    if (poster != null) node.property("poster", poster)
+    if (preload != null) node.property("preload", preload)
+    if (crossOrigin != null) node.property("crossorigin", crossOrigin)
+    if (controls != null) node.property("controls", controls)
+    if (autoPlay != null) node.property("autoplay", autoPlay)
+    if (loop != null) node.property("loop", loop)
+    if (muted != null) node.property("muted", muted)
+    if (playsInline != null) node.property("playsinline", playsInline)
+    if (width != null) node.property("width", width)
+    if (height != null) node.property("height", height)
+    if (onPlay != null) node.property("onPlay", onPlay)
+    if (onPause != null) node.property("onPause", onPause)
+    if (onEnded != null) node.property("onEnded", onEnded)
+    return addHtmlElement(node, key, content)
 }
 
 /** Renders a native `<wbr>` element without child content. */
@@ -4337,19 +3144,7 @@ fun RenderGroup.wbr(
     attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
 ): ElementNode {
-    return htmlElement("wbr", attributes, arrayOf(
-        "id" to id,
-        "class" to className,
-        "style" to style,
-        "title" to title,
-        "hidden" to hidden,
-        "role" to role,
-        "tabindex" to tabIndex,
-        "onClick" to onClick,
-        "onKeyDown" to onKeyDown,
-        "onKeyUp" to onKeyUp,
-        "onFocus" to onFocus,
-        "onBlur" to onBlur,
-        "key" to key,
-    ), null)
+    val node = htmlElement("wbr", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, null)
 }

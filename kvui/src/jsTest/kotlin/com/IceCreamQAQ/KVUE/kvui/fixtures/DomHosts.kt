@@ -41,12 +41,45 @@ class DomStructureHost : Component() {
 }
 
 @VueComponent
+class DomTextLeafHost : Component() {
+    private var label by ref("<plain>")
+
+    override val body = RenderFun {
+        span { text(label) }
+        button(title = "toggle", onClick = { label = if (label.isEmpty()) "<plain>" else "" }) {
+            text(label)
+        }
+    }
+}
+
+@VueComponent
+class DomChildrenHost : Component() {
+    private var phase by ref(0)
+
+    override val body = RenderFun {
+        button(onClick = { phase = (phase + 1) % 4 }) { text("Next") }
+        p {
+            when (phase) {
+                0 -> text("<plain>")
+                1 -> {
+                    text("before")
+                    strong { text("middle") }
+                    text("after")
+                }
+                2 -> text("")
+            }
+        }
+    }
+}
+
+@VueComponent
 class DomTextHost : Component() {
     private var message by ref<String?>(null)
     private var inputEvents by ref(0)
 
     override val body = RenderFun {
-        input(id = "bound-text", vModel = message, placeholder = "Type", onInput = { inputEvents++ })
+        input(id = "bound-text", vModel = message, placeholder = "Type", onInput = { inputEvents++ },
+            type = "text", attributes = mapOf("type" to "file"))
         textarea(id = "bound-textarea", bindModelValue = message, rows = 3)
         p(id = "text-model") { text(message ?: "<null>") }
         p(id = "input-events") { text(inputEvents.toString()) }

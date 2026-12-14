@@ -20,7 +20,7 @@
 | HTML 元素和表单绑定 | [kvui](kvui/) |
 | 组件模型、声明生成、KSP 符号读取 | [kvue-codegen-core](kvue-codegen-core/) · [kvue-ksp](kvue-ksp/) |
 | JVM 与浏览器共用的诊断规则 | [kvue-diagnostics-core](kvue-diagnostics-core/) |
-| 绑定展开和插槽提取 | [kvue-compiler-plugin](kvue-compiler-plugin/) |
+| 绑定展开、插槽提取和纯文本标签优化 | [kvue-compiler-plugin](kvue-compiler-plugin/) |
 | TypeScript 和 JavaScript 组件导入 | [tools/js-components](tools/js-components/) |
 | 构建接入、IDEA 补全与导航 | [kvue-gradle-plugin](kvue-gradle-plugin/) · [kvue-idea](kvue-idea/) |
 | 文档、交互示例和 Playground | [docs](docs/) · [示例源码](docs/examples/src/jsMain/kotlin/) · [编辑器与预览](docs/.vitepress/playground/) |
@@ -41,6 +41,8 @@
 | 诊断规则与声明生成 | `:kvue-diagnostics-core:jvmTest :kvue-diagnostics-core:jsNodeTest :kvue-codegen-core:test` |
 | 三个 Kotlin 编译器变体 | `:kvue-compiler-plugin:test :kvue-compiler-plugin-kotlin-2.3.21:test :kvue-compiler-plugin-kotlin-2.4.0:test` |
 | Gradle 插件 | `:kvue-gradle-plugin:check` |
+
+要对比 KVUE、Vue 模板和 Vue JSX 的渲染耗时，可运行[订单表渲染基准](tools/render-benchmark/README.md)，分别查看渲染函数、DOM 更新和浏览器布局耗时。
 
 要运行与 [GitHub Actions](.github/workflows/ci.yml) 相同的主工程和 Gradle 插件检查，在仓库根目录执行以下命令。
 

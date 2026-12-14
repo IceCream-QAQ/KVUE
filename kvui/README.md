@@ -55,6 +55,19 @@ class Editor : Component() {
 这些函数直接创建字符串类型的 Vue VNode，不额外创建组件实例。尾随 lambda 构建子元素，返回值为 `ElementNode`，可以继续使用 `.property(...)`。
 `text(...)` 创建文本节点，字符串中的 HTML 标记按文本显示。`input`、`img`、`br` 等空元素没有 `content` 参数；`textarea` 通过 `value` 或绑定设置内容。
 
+## 纯文本标签的编译优化
+
+启用 KVUE 编译器插件后，下面两种写法都可以直接生成轻量的文本元素。业务代码不需要额外注解。
+
+```kotlin
+td { text(row.price) }
+td(className = "col-price", title = row.price) { text(row.price) }
+```
+
+编译器只处理返回值未被使用、内容块只有一次 KVUI `text(...)` 调用的原生标签。标签参数按原顺序求值，文本表达式仍在构建 VNode 时读取。因此响应式读取、闭包捕获和兄弟节点间的求值顺序得以保留。空字符串仍会生成显式文本节点。
+
+保存返回的节点、链式调用、传入 `attributes` Map、使用已有的 `RenderFun`、混合子节点或引用内容块自身的接收者时，继续走普通 DSL。动态 `element(...)` 和支持原生 `vModel` 的表单标签也保留原处理路径。编译器无法识别的调用会保留原样。
+
 ## 属性和事件
 
 - 通用参数包括 `id`、`className`、`style`、`title`、`hidden`、`role`、`tabIndex`、`key` 和常用事件；`style` 接受 CSS 字符串。

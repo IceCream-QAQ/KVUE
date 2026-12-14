@@ -1,9 +1,11 @@
 package com.IceCreamQAQ.KVUE.kvui
 
 import com.IceCreamQAQ.KVUE.kvui.fixtures.DomChoiceHostVue
+import com.IceCreamQAQ.KVUE.kvui.fixtures.DomChildrenHostVue
 import com.IceCreamQAQ.KVUE.kvui.fixtures.DomModifiersHostVue
 import com.IceCreamQAQ.KVUE.kvui.fixtures.DomStructureHostVue
 import com.IceCreamQAQ.KVUE.kvui.fixtures.DomTextHostVue
+import com.IceCreamQAQ.KVUE.kvui.fixtures.DomTextLeafHostVue
 import com.IceCreamQAQ.KVUE.VueComponentType
 import com.IceCreamQAQ.KVUE.provided
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
@@ -16,6 +18,119 @@ import com.IceCreamQAQ.KVUE.vue.nextTick
 private external val document: dynamic
 
 class DomTest {
+    @Test
+    fun textLeafPropertiesKeepWireNamesFalsyValuesKeysAndMapPrecedence() {
+        val nodes = RenderFun {
+            label(className = "", hidden = false, tabIndex = 0, htmlFor = "field", key = 0) { text("name") }
+            td(colSpan = 2, rowSpan = 3) { text("data") }
+            span(title = "explicit", attributes = mapOf("title" to "other", "data-id" to "42")) { text("map") }
+        }.buildVNodes()
+        val label = nodes[0].asDynamic()
+        assertEquals("field", label.props["for"] as String)
+        assertEquals("", label.props["class"] as String)
+        assertFalse(label.props.hidden as Boolean)
+        assertEquals(0, label.props.tabindex as Int)
+        assertEquals(0, label.key as Int)
+        assertEquals(2, nodes[1].asDynamic().props.colspan as Int)
+        assertEquals(3, nodes[1].asDynamic().props.rowspan as Int)
+        assertEquals("explicit", nodes[2].asDynamic().props.title as String)
+        assertEquals("42", nodes[2].asDynamic().props["data-id"] as String)
+    }
+
+    @Test
+    fun textLeavesKeepSiblingOrderAndEvaluateAttributesBeforeContent() {
+        val reads = mutableListOf<String>()
+        var value = "before"
+        fun read(label: String): String {
+            reads.add(label)
+            return value
+        }
+        val nodes = RenderFun {
+            span { text(read("bare")) }
+            div(title = read("attribute")) { text(read("with props")) }
+            span { text(read("chained")) }.property("id", "kept")
+            value = "after"
+        }.buildVNodes()
+        assertEquals(listOf("attribute", "bare", "with props", "chained"), reads)
+        assertEquals(listOf("span", "div", "span"), nodes.map { it.asDynamic().type as String })
+        assertEquals("before", nodes[1].asDynamic().props.title as String)
+        assertEquals("kept", nodes[2].asDynamic().props.id as String)
+        for (node in nodes) assertEquals("after", node.asDynamic().children as String)
+    }
+
+    @Test
+    fun bareAndAttributedTextLeavesStayReactiveAndKeepExplicitEmptyNodes(): Promise<Unit> =
+        withDomMounted(DomTextLeafHostVue.definition) { host ->
+            val span = host.querySelector("span")
+            val button = host.querySelector("button")
+            assertEquals("toggle", button.title as String)
+            assertEquals("&lt;plain&gt;", span.innerHTML as String)
+            assertEquals("&lt;plain&gt;", button.innerHTML as String)
+            button.click()
+            nextTick().then {
+                for (node in arrayOf(span, button)) {
+                    assertEquals(1, node.childNodes.length as Int)
+                    assertEquals(3, node.firstChild.nodeType as Int)
+                    assertEquals("", node.textContent as String)
+                }
+                button.click()
+                nextTick()
+            }.then {
+                assertTrue(span === host.querySelector("span"))
+                assertTrue(button === host.querySelector("button"))
+                assertEquals("&lt;plain&gt;", span.innerHTML as String)
+                assertEquals("&lt;plain&gt;", button.innerHTML as String)
+            }
+        }
+
+    @Test
+    fun generatedPropertiesKeepExplicitFalsyValuesAndAttributeFallbacks() {
+        val attributes = mapOf(
+            "class" to "fallback", "disabled" to true, "tabindex" to 4, "key" to "fallback",
+            "title" to "retained", "data-null" to null,
+        )
+        val nodes = RenderFun {
+            button(className = "", disabled = false, tabIndex = 0, key = 0, attributes = attributes)
+            element("custom-button", attributes = attributes)
+        }.buildVNodes()
+        val props = nodes[0].asDynamic().props
+        assertEquals("", props["class"] as String)
+        assertFalse(props.disabled as Boolean)
+        assertEquals(0, props.tabindex as Int)
+        assertEquals(0, nodes[0].asDynamic().key as Int)
+        assertEquals("retained", props.title as String)
+        assertTrue(props.hasOwnProperty("data-null") as Boolean)
+        assertNull(props["data-null"])
+        assertEquals("fallback", nodes[1].asDynamic().key as String)
+        assertEquals("fallback", nodes[1].asDynamic().props["class"] as String)
+    }
+
+    @Test
+    fun textAndMixedChildrenCanReplaceEachOther(): Promise<Unit> =
+        withDomMounted(DomChildrenHostVue.definition) { host ->
+            val paragraph = host.querySelector("p")
+            fun advance(): Promise<Unit> {
+                host.querySelector("button").click()
+                return nextTick()
+            }
+            assertEquals("&lt;plain&gt;", paragraph.innerHTML as String)
+            advance().then {
+                assertEquals("before<strong>middle</strong>after", paragraph.innerHTML as String)
+                advance()
+            }.then {
+                assertEquals(1, paragraph.childNodes.length as Int)
+                assertEquals(3, paragraph.firstChild.nodeType as Int)
+                assertEquals("", paragraph.textContent as String)
+                advance()
+            }.then {
+                assertEquals(0, paragraph.childNodes.length as Int)
+                advance()
+            }.then {
+                assertTrue(paragraph === host.querySelector("p"))
+                assertEquals("&lt;plain&gt;", paragraph.innerHTML as String)
+            }
+        }
+
     @Test
     fun nativeElementsKeepAttributesTextEventsAndKeyedIdentity(): Promise<Unit> =
         withDomMounted(DomStructureHostVue.definition) { host ->
@@ -168,8 +283,12 @@ class DomTest {
 
     @Test
     fun invalidNativeContentAndFileModelsAreRejected() {
+        assertFailsWith<IllegalArgumentException> { RenderFun { element("  ") }.buildVNodes() }
         assertFailsWith<IllegalArgumentException> { RenderFun { element("img") { text("invalid") } }.buildVNodes() }
         assertFailsWith<IllegalArgumentException> { RenderFun { input(type = "file", modelValue = provided("")) }.buildVNodes() }
+        assertFailsWith<IllegalArgumentException> {
+            RenderFun { input(attributes = mapOf("type" to "FILE"), modelValue = provided("")) }.buildVNodes()
+        }
         assertFailsWith<IllegalArgumentException> { RenderFun { input(onUpdateModelValue = {}) }.buildVNodes() }
     }
 }

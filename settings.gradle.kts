@@ -21,3 +21,7 @@ if (providers.gradleProperty("kvue.docs").orNull == "true") {
     project(":docs-examples").projectDir = file("docs/examples")
 }
 
+if (providers.gradleProperty("kvue.benchmark").orNull == "true") {
+    include(":render-benchmark")
+    project(":render-benchmark").projectDir = file("tools/render-benchmark")
+}

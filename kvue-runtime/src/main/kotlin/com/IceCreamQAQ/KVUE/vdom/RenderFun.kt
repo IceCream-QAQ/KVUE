@@ -10,4 +10,4 @@ fun interface RenderFun : SlotContent<SlotScope> {
 }
 
 fun RenderFun.buildVNodes(): Array<VNode> =
-    run { RenderGroup().apply { invoke() } }.result().map { it.buildVNode() }.toTypedArray()
+    RenderGroup().apply { invoke() }.buildChildren()
