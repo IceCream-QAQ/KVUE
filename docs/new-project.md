@@ -21,6 +21,8 @@
 
 ## 选择依赖仓库
 
+KVUE `0.0.1` 已在 GitHub Packages 发布，暂时无法从 Maven Central 获取。请在向导中改选 **GitHub Packages**，或先[打包本地依赖](../README.md#运行交互示例)再选 **本地 Maven 仓库**。
+
 ### Maven Central
 
 使用已发布的正式版或候选版时，选择 Maven Central 即可，无需配置 GitHub 凭据。向导会在插件解析和普通依赖解析中都加入 `mavenCentral()`。如果手动修改了 KVUE 版本，请确认所选仓库中已有该版本。
@@ -36,7 +38,7 @@ kvue.github.token=有read:packages权限的传统类型个人访问令牌
 
 也可以在启动 IDEA 的环境中设置 `GITHUB_ACTOR` 和 `GITHUB_TOKEN`。显式配置的 Gradle 属性优先。
 
-令牌应配置在用户目录或环境变量中，不要写入工程的 `gradle.properties`。向导不会保存或生成令牌。仓库中需要已经存在所选择版本的 KVUE 包，发布与认证说明见 [持续集成与包发布](ci-and-publishing.md)。
+令牌应配置在用户目录或环境变量中，不要写入工程的 `gradle.properties`。向导不会保存或生成令牌。请确认 GitHub Packages 中已有所选版本的 KVUE 包。
 
 ### 本地 Maven 仓库
 
@@ -77,7 +79,7 @@ IDEA 中的 Element Plus 声明分析需要可通过 `node` 命令运行的 Node
 Use IntelliJ IDEA 2026.1–2026.3 with Kotlin K2 and the bundled Gradle plugin enabled.
 
 1. Install the KVUE plugin. Choose **New Project → KVUE** and select a JDK version of 21 or later.
-2. Select **基础界面（KVUI）** for the basic starter or **Element Plus** for imported UI components. Set **依赖仓库** to Maven Central for a published release.
+2. Select **基础界面（KVUI）** for the basic starter or **Element Plus** for imported UI components. For version 0.0.1, change **依赖仓库** to GitHub Packages or a local Maven repository.
 3. Wait for Gradle sync. Open `App.kt` to edit the component and `Main.kt` to see where Vue mounts it.
 4. Run **KVUE 开发服务器** and open [the local development server](http://127.0.0.1:5173). Run **KVUE 生产打包** to build a production bundle.
 

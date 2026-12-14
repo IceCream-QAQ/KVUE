@@ -9,11 +9,21 @@ allprojects { p ->
     p.group = 'com.icecreamqaq.kvue'
     p.version = kvueVersion
     p.pluginManager.withPlugin('maven-publish') {
+        // Only augment JARs. Kotlin/JS KLIBs retain the compiler's archive layout.
+        p.tasks.named { name ->
+            name in ['jar', 'jvmJar', 'allMetadataJar', 'dokkaJavadocJar'] ||
+                name.toLowerCase(Locale.ROOT).endsWith('sourcesjar')
+        }.configureEach { archive ->
+            archive.from(['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md'].collect { new File(configDir.parentFile, it) }) {
+                into 'META-INF'
+            }
+        }
         p.pluginManager.withPlugin('org.jetbrains.kotlin.jvm') {
             p.java.withSourcesJar()
         }
         p.pluginManager.withPlugin('org.jetbrains.kotlin.multiplatform') {
-            // Both libraries are JS-only. Their commonMain-only source archives would be empty.
+            // The JS-only libraries have no sources in commonMain.
+            if (p.name == 'kvue-diagnostics-core') return
             p.tasks.named { it == 'sourcesJar' }.configureEach { jar ->
                 jar.from(p.kotlin.sourceSets.getByName('jsMain').kotlin) { into 'jsMain' }
             }

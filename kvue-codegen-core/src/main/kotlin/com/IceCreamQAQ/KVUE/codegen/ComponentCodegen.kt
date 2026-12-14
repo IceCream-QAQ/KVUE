@@ -20,8 +20,11 @@ import com.squareup.kotlinpoet.UNIT
 
 object ComponentCodegen {
     fun generate(model: ComponentModel, declarationsOnly: Boolean = false): List<FileSpec> {
-        require(model.bindingNameConflicts().isEmpty()) { "Conflicting binding parameter names: ${model.bindingNameConflicts()}" }
-        require(model.exposedNameConflicts().isEmpty()) { "Conflicting exposed member names: ${model.exposedNameConflicts()}" }
+        val signature = model.diagnosticSignature()
+        val bindingConflicts = signature.bindingNameConflicts()
+        require(bindingConflicts.isEmpty()) { "Conflicting binding parameter names: $bindingConflicts" }
+        val exposedConflicts = signature.exposedNameConflicts()
+        require(exposedConflicts.isEmpty()) { "Conflicting exposed member names: $exposedConflicts" }
         val bindings = model.bindings
         val files = mutableListOf<FileSpec>()
         val visibility = model.visibility
@@ -54,6 +57,7 @@ object ComponentCodegen {
             val type = when {
                 prop.required -> prop.type
                 prop.nullable -> OPTIONAL_PROP.parameterizedBy(prop.type)
+                prop.type === Dynamic -> Dynamic // KotlinPoet cannot copy dynamic to a nullable variant.
                 else -> prop.type.copy(nullable = true)
             }
             val parameter = ParameterSpec.builder(prop.name, type)

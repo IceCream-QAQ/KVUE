@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>浏览器编译实验 · KVUE</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#1b2036;font:16px/1.6 system-ui,sans-serif}
+    main{max-width:1220px;margin:0 auto;padding:40px 5%}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.04em;margin:0}
+    h1 span{color:#7054d5}p{margin:6px 0 24px;color:#545973}select,button{font:inherit;font-weight:550;border:1px solid #dbdeed;border-radius:8px;padding:8px 16px;background:white;color:inherit;cursor:pointer}
+    button:disabled{cursor:wait;opacity:.6}#run{background:#6549d3;color:white;border-color:#6549d3}
+    header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}select{margin-right:auto}
+    .layout{display:grid;grid-template-columns:1.45fr 1fr;min-height:500px;border:1px solid #d8dbea;overflow:hidden;border-radius:16px;background:white}
+    textarea{font:14px/1.75 ui-monospace,Menlo,monospace;padding:24px;white-space:pre;width:100%;height:100%;min-height:530px;border:0;resize:vertical;background:#1b1e30;color:#edeafc;tab-size:4}
+    output{display:block;white-space:pre-wrap;padding:12px 18px;color:#535868;border-bottom:1px solid #e9e9f3;font-size:14px;overflow-wrap:anywhere}
+    output.error{color:#a31739;background:#fff1f5}iframe{border:0;width:100%;flex:1;min-height:180px}section{display:flex;flex-direction:column;min-width:0}
+    small{display:block;margin-top:15px;color:#555970}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #a69cf9;outline-offset:-2px}
+    @media(max-width:760px){.layout{grid-template-columns:100%}textarea{min-height:370px;height:45vh}main{padding:22px 4%}select,button{padding:7px 11px}}
+  </style>
+</head>
+<body>
+<main>
+  <h1><span>KVUE</span> 浏览器编译实验</h1>
+  <p>修改 Kotlin 源码，使用 K2/Wasm 在本机浏览器中编译并运行。仅限你信任的单文件示例。</p>
+  <header>
+    <select id="sample" aria-label="选择示例"></select>
+    <button id="reset">还原源码</button>
+    <button id="run" disabled>编译运行</button>
+  </header>
+  <div class="layout">
+    <textarea id="source" aria-label="Kotlin 源码" spellcheck="false" autocapitalize="off"></textarea>
+    <section><output aria-live="polite" id="status">首次编译时加载约 32 MB 的编译器和标准库。</output><div id="target" style="display:contents"></div></section>
+  </div>
+  <small>Ctrl / ⌘ + Enter 编译。此实验没有 KSP 或 KVUE 编译器插件，请使用 ComponentDefinition 和显式的属性更新回调。</small>
+</main>
+<script type="module" src="/editor.js"></script>
+</body></html>

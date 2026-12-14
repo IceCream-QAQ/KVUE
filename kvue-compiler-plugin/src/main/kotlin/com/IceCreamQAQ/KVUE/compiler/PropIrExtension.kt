@@ -3,12 +3,9 @@
 
 package com.IceCreamQAQ.KVUE.compiler
 
+import com.IceCreamQAQ.KVUE.diagnostics.CallDiagnostics
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
-import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactoryToRendererMap
-import org.jetbrains.kotlin.diagnostics.KtSourcelessDiagnosticFactory
-import org.jetbrains.kotlin.diagnostics.Severity
-import org.jetbrains.kotlin.diagnostics.rendering.BaseSourcelessDiagnosticRendererFactory
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.*
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -18,40 +15,27 @@ import org.jetbrains.kotlin.ir.visitors.IrElementVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.name.FqName
 
-/** An omitted optional prop reads the default given to property(default); without one it would only fail during render. */
 internal class PropIrExtension : IrGenerationExtension {
     override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
         for (file in moduleFragment.files) file.acceptChildrenVoid(object : IrElementVisitorVoid() {
             override fun visitElement(element: IrElement) { element.acceptChildrenVoid(this) }
             override fun visitProperty(declaration: IrProperty) {
-                val delegate = missingDefault(declaration)
-                if (delegate != null) {
-                    pluginContext.reportKvueError(PropErrors.ERROR, file, delegate,
-                        "Optional prop '${declaration.name}' has no default value. Use property(default), or mark it @Prop(required = true).")
-                }
                 super.visitProperty(declaration)
+                if (!declaration.isDelegated) return
+                val prop = declaration.getAnnotation(PROP) ?: return
+                val delegate = declaration.backingField?.initializer?.expression as? IrCall ?: return
+                val function = delegate.symbol.owner.let { it.resolveFakeOverride() ?: it }
+                val regular = delegate.symbol.owner.parameters.filter { it.kind == IrParameterKind.Regular }
+                val issue = CallDiagnostics.prop(declaration.name.asString(),
+                    required = (prop.arguments.getOrNull(0) as? IrConst)?.value == true,
+                    delegate = function.fqNameWhenAvailable?.asString(),
+                    arguments = regular.count { delegate.arguments[it.indexInParameters] != null },
+                    parameters = regular.size) ?: return
+                reporter.report(pluginContext, file, delegate, issue)
             }
         })
     }
-
-    /** Returns the property() call of an optional prop. Other delegates are left to the runtime check. */
-    private fun missingDefault(property: IrProperty): IrCall? {
-        if (!property.isDelegated) return null
-        val prop = property.getAnnotation(PROP) ?: return null
-        // `required` is Prop's first parameter; an omitted argument keeps its false default.
-        if ((prop.arguments.getOrNull(0) as? IrConst)?.value == true) return null
-        val delegate = property.backingField?.initializer?.expression as? IrCall ?: return null
-        val function = delegate.symbol.owner.let { it.resolveFakeOverride() ?: it }
-        val isPropertyWithoutDefault = function.name.asString() == "property" &&
-            function.parentClassOrNull?.fqNameWhenAvailable == COMPONENT &&
-            function.parameters.none { it.kind == IrParameterKind.Regular }
-        return delegate.takeIf { isPropertyWithoutDefault }
-    }
 }
 
-private val PROP = FqName("com.IceCreamQAQ.KVUE.annotation.Prop")
-private val COMPONENT = FqName("com.IceCreamQAQ.KVUE.Component")
-private object PropErrors : BaseSourcelessDiagnosticRendererFactory() {
-    val ERROR = KtSourcelessDiagnosticFactory("KVUE_PROP_ERROR", Severity.ERROR, this)
-    override val MAP by KtDiagnosticFactoryToRendererMap("KVUE") { it.put(ERROR, MESSAGE_PLACEHOLDER) }
-}
+private val PROP = FqName(CallDiagnostics.PROP)
+private val reporter = KvueReporter("PROP")

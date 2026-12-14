@@ -16,6 +16,8 @@ import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.WildcardTypeName
 import com.IceCreamQAQ.KVUE.codegen.*
+import com.IceCreamQAQ.KVUE.codegen.ide.ComponentFacts
+import com.IceCreamQAQ.KVUE.diagnostics.ComponentDiagnostics
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotation
@@ -26,40 +28,39 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.types.Variance
 
 internal data class EditorComponent(
     val model: ComponentModel,
+    val facts: ComponentFacts,
+    val sourceName: String,
     val origin: SmartPsiElementPointer<out PsiElement>,
     val members: Map<String, SmartPsiElementPointer<out PsiElement>>,
 )
 
 /** Called only from a background smart read action, never from a resolve extension callback. */
 internal object KotlinComponentReader {
+    fun renderGroupExtension(function: KtNamedFunction): Boolean = analyze(function) {
+        val receiver = function.symbol.receiverParameter?.returnType as? KaClassType
+        receiver?.classId?.asFqNameString() == ComponentDiagnostics.RENDER_GROUP
+    }
+
     fun read(declaration: KtClass): EditorComponent? = analyze(declaration) {
         val symbol = declaration.symbol as? KaNamedClassSymbol ?: return@analyze null
         val vue = symbol.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.VueComponent" }
         val js = symbol.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.JsComponent" }
         if (vue == null && js == null) return@analyze null
-        require(vue == null || js == null) { "Use either @VueComponent or @JsComponent." }
-        require(declaration.parent is KtFile) { "Components must be top-level." }
         val parameters = symbol.typeParameters.map { TypeVariableName(it.name.asString()) }
-        require(symbol.visibility in setOf(KaSymbolVisibility.PUBLIC, KaSymbolVisibility.INTERNAL)) { "Components must be public or internal." }
         val jsImport = js?.let { JsImportModel(it.string("module"), it.string("exportName", "default")) }
-        if (jsImport != null) {
-            require(declaration.isInterface() && jsImport.module.isNotBlank() && jsImport.exportName.isNotBlank()) { "@JsComponent requires an interface and a non-empty import." }
-            require(symbol.typeParameters.all { parameter -> parameter.upperBounds.all { it == builtinTypes.nullableAny } }) {
-                "@JsComponent only supports unconstrained type parameters."
-            }
-        } else {
-            require(parameters.isEmpty()) { "@VueComponent requires a non-generic class." }
-            require(!declaration.isInterface() && !declaration.hasModifier(KtTokens.ABSTRACT_KEYWORD) && !declaration.hasModifier(KtTokens.SEALED_KEYWORD)) { "@VueComponent requires a concrete class." }
-            require(symbol.defaultType.allSupertypes.any { (it as? KaClassType)?.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.Component" }) { "@VueComponent must extend com.IceCreamQAQ.KVUE.Component." }
-            require(symbol.declaredMemberScope.constructors.any { constructor ->
-                constructor.visibility in setOf(KaSymbolVisibility.PUBLIC, KaSymbolVisibility.INTERNAL) &&
-                    constructor.valueParameters.all { it.hasDefaultValue || it.isVararg }
-            }) { "Component constructor must be callable without arguments." }
-        }
+        val facts = ComponentFacts(vue = vue != null, topLevel = declaration.parent is KtFile,
+            visibility = symbol.visibility.name, isInterface = declaration.isInterface(), isClass = symbol.classKind == KaClassKind.CLASS,
+            isAbstract = declaration.hasModifier(KtTokens.ABSTRACT_KEYWORD), sealed = declaration.hasModifier(KtTokens.SEALED_KEYWORD),
+            bounded = symbol.typeParameters.any { parameter -> parameter.upperBounds.any { it != builtinTypes.nullableAny } },
+            supertypes = symbol.defaultType.allSupertypes.mapNotNull { (it as? KaClassType)?.classId?.asFqNameString() }.toList(),
+            noArgConstructors = symbol.declaredMemberScope.constructors.filter { constructor ->
+                constructor.valueParameters.all { it.hasDefaultValue || it.isVararg }
+            }.map { it.visibility.name }.toList())
         val props = mutableListOf<PropModel>()
         val events = mutableListOf<EventModel>()
         val methods = mutableListOf<ExposedMethodModel>()
@@ -83,45 +84,31 @@ internal object KotlinComponentReader {
             val prop = property.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.Prop" }
             val emit = property.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.Emit" }
             val expose = property.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.Expose" }
-            if (expose != null) {
-                require(prop == null && emit == null) { "@Expose cannot be combined with @Prop or @Emit." }
-                require(property.receiverParameter == null && property.visibility in setOf(KaSymbolVisibility.PUBLIC, KaSymbolVisibility.INTERNAL) &&
-                    (property.isVal || property.setter?.visibility in setOf(KaSymbolVisibility.PUBLIC, KaSymbolVisibility.INTERNAL))) {
-                    "@Expose requires an accessible property and setter."
-                }
-                val name = signature.name.asString()
-                exposedProperties += ExposedPropertyModel(name, expose.string("name").ifEmpty { name },
-                    toPoet(signature.returnType), !property.isVal)
-                property.psi?.let { navigation[name] = pointerManager.createSmartPsiElementPointer(it) }
-                continue
-            }
-            if (prop == null && emit == null) continue
-            require(prop == null || emit == null) { "A property cannot be both @Prop and @Emit." }
+            if (prop == null && emit == null && expose == null) continue
             val source = property.psi as? KtProperty
-            require(property.isVal && (jsImport != null || source?.hasDelegate() == true)) { "Props and emits require delegated vals." }
             val name = signature.name.asString()
             val type = signature.returnType
-            val variadic = (prop ?: emit)!!.boolean("variadic")
             val function = type as? KaFunctionType
-            require(!variadic || (jsImport != null && function?.parameterTypes?.size == 1 &&
-                (function.parameterTypes.single() as? KaClassType)?.classId?.asFqNameString() == "kotlin.Array")) { "Variadic callbacks require a single array argument on @JsComponent." }
+            val variadic = (prop ?: emit)?.boolean("variadic") == true
+            val listener = prop?.boolean("listener") == true
             val nullable = type.isNullable
-            if (prop != null) {
-                val listener = prop.boolean("listener")
-                require(!listener || (jsImport != null && !variadic && !nullable && function != null &&
-                    !function.isSuspend && !function.hasReceiver && function.returnType == builtinTypes.unit)) {
-                    "A JS listener prop must be a non-null function returning Unit."
-                }
+            facts.property(name, prop = prop != null, emit = emit != null, expose = expose != null,
+                visibility = property.visibility.name, setter = property.setter?.visibility?.name,
+                receiver = property.receiverParameter != null, isVal = property.isVal, delegated = source?.hasDelegate() == true,
+                variadic = variadic, listener = listener, nullable = nullable, function = function != null,
+                suspend = function?.isSuspend == true, reflect = function?.isReflectType == true,
+                functionReceiver = function?.hasReceiver == true, returnsUnit = function?.returnType == builtinTypes.unit,
+                parameters = function?.parameterTypes.orEmpty().map { (it as? KaClassType)?.classId?.asFqNameString() })
+            if (expose != null) {
+                exposedProperties += ExposedPropertyModel(name, expose.string("name").ifEmpty { name }, toPoet(type), !property.isVal)
+                property.psi?.let { navigation[name] = pointerManager.createSmartPsiElementPointer(it) }
+            } else if (prop != null) {
                 props += PropModel(name, prop.string("name").ifEmpty { name }, toPoet(type), nullable, prop.boolean("required"), variadic,
                     listener, prop.strings("domain"))
                 source?.let { navigation[name] = pointerManager.createSmartPsiElementPointer(it) }
             } else {
-                require(function != null && !function.isSuspend && !function.isReflectType && !function.hasReceiver && !nullable &&
-                    (function.returnType as? KaClassType)?.classId?.asFqNameString() == "kotlin.Unit" &&
-                    !function.returnType.isNullable) { "@Emit requires a non-null function returning Unit without a receiver." }
-                val eventName = emit!!.string("name").ifEmpty { name }
-                require(validEventName(eventName)) { "Unsupported event name: $eventName" }
-                val event = EventModel(name, eventName, function.parameterTypes.map { toPoet(it) }, variadic)
+                val eventName = checkNotNull(emit).string("name").ifEmpty { name }
+                val event = EventModel(name, eventName, function?.parameterTypes.orEmpty().map { toPoet(it) }, variadic)
                 events += event
                 source?.let { navigation[event.parameterName] = pointerManager.createSmartPsiElementPointer(it) }
             }
@@ -140,45 +127,31 @@ internal object KotlinComponentReader {
                 val identity = name + signature.valueParameters.joinToString { toPoet(it.returnType).toString() }
                 if (!functionNames.add(identity)) continue
                 val variadic = expose.boolean("variadic")
-                require(function.visibility in setOf(KaSymbolVisibility.PUBLIC, KaSymbolVisibility.INTERNAL) &&
-                    function.typeParameters.isEmpty() && function.receiverParameter == null && !function.isSuspend &&
-                    function.valueParameters.none { it.isVararg || it.hasDefaultValue } && (!variadic || jsImport != null)) {
-                    "@Expose requires an accessible, non-generic, non-suspend method without receiver, varargs or default parameters. Use a dedicated wrapper method."
-                }
+                facts.exposedMethod(function.visibility.name, generic = function.typeParameters.isNotEmpty(),
+                    receiver = function.receiverParameter != null, suspend = function.isSuspend,
+                    vararg = function.valueParameters.any { it.isVararg }, defaults = function.valueParameters.any { it.hasDefaultValue },
+                    parameters = signature.valueParameters.map { (it.returnType as? KaClassType)?.classId?.asFqNameString() })
                 val parameters = signature.valueParameters.map { parameter ->
                     val optional = parameter.symbol.annotations.any { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.JsOptional" }
-                    require(!optional || jsImport != null) { "@JsOptional is only supported on imported JS schemas." }
                     ExposedParameterModel(parameter.name.asString(), toPoet(parameter.returnType), optional)
-                }
-                require(!variadic || (parameters.size == 1 &&
-                    (signature.valueParameters.single().returnType as? KaClassType)?.classId?.asFqNameString() == "kotlin.Array")) {
-                    "Variadic exposed JS methods must take one Array<Any?>."
                 }
                 methods += ExposedMethodModel(name, expose.string("name").ifEmpty { name }, parameters, toPoet(signature.returnType), variadic)
                 function.psi?.let { navigation[name] = pointerManager.createSmartPsiElementPointer(it) }
             }
         }
-        val names = mutableSetOf("key", "content")
-        require(props.all { names.add(it.name) } && events.all { names.add(it.parameterName) }) { "Conflicting DSL parameter name." }
-        require(events.map { it.eventName }.distinct().size == events.size) { "Duplicate event name." }
         val classId = checkNotNull(symbol.classId)
         val slotNames = (sequenceOf(symbol) + symbol.defaultType.allSupertypes.mapNotNull { (it as? KaClassType)?.symbol })
             .flatMap { owner ->
                 owner.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.SlotNames" }?.strings("value").orEmpty()
             }.distinct().toList()
-        require(slotNames.none(String::isBlank)) { "Slot names cannot be empty." }
         val scopedSlots = linkedMapOf<String, SlotModel>()
-        for (owner in sequenceOf(symbol) + symbol.defaultType.allSupertypes.mapNotNull { (it as? KaClassType)?.symbol as? KaNamedClassSymbol }) {
-            val declaredNames = mutableSetOf<String>()
+        val owners = sequenceOf(symbol) + symbol.defaultType.allSupertypes.mapNotNull { (it as? KaClassType)?.symbol as? KaNamedClassSymbol }
+        for ((index, owner) in owners.withIndex()) {
             for (schema in owner.combinedDeclaredMemberScope.classifiers.filterIsInstance<KaNamedClassSymbol>()) {
                 val annotation = schema.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.Slot" } ?: continue
                 val name = annotation.string("name")
-                require(name.isNotBlank() && declaredNames.add(name)) { "Slot names must be non-empty and unique within a component." }
-                require(schema.classKind == KaClassKind.INTERFACE &&
-                    schema.typeParameters.map { it.name.asString() } == parameters.map { it.name } &&
-                    schema.visibility in setOf(KaSymbolVisibility.PUBLIC, KaSymbolVisibility.INTERNAL)) {
-                    "@Slot requires an accessible nested interface with the component's type parameters."
-                }
+                facts.slot(index, name, schema.classKind == KaClassKind.INTERFACE, schema.visibility.name,
+                    schema.typeParameters.map { it.name.asString() })
                 if (name in scopedSlots) continue
                 schema.psi?.let { navigation["slot:$name"] = pointerManager.createSmartPsiElementPointer(it) }
                 val fields = (sequenceOf(schema.defaultType) + schema.defaultType.allSupertypes).flatMap { ownerType ->
@@ -189,16 +162,12 @@ internal object KotlinComponentReader {
                     fieldOwner.declaredMemberScope.callables.filterIsInstance<KaPropertySymbol>().map { it.substitute(substitutor) }
                 }.distinctBy { it.name.asString() }.sortedBy { it.name.asString() }.map { signature ->
                     val property = signature.symbol
-                    require(property.isVal && property.receiverParameter == null &&
-                        property.visibility in setOf(KaSymbolVisibility.PUBLIC, KaSymbolVisibility.INTERNAL)) {
-                        "Slot props must be accessible vals without a receiver."
-                    }
+                    facts.slotField(property.isVal, property.receiverParameter != null, property.visibility.name)
                     val field = signature.name.asString()
                     val wire = property.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.SlotProp" }?.string("name") ?: field
                     property.psi?.let { navigation["slot:$name:$field"] = pointerManager.createSmartPsiElementPointer(it) }
                     SlotPropertyModel(field, wire, toPoet(signature.returnType))
                 }.toList()
-                require(fields.map { it.wireName }.distinct().size == fields.size) { "Duplicate slot prop name." }
                 scopedSlots[name] = SlotModel(name, fields)
             }
         }
@@ -206,14 +175,11 @@ internal object KotlinComponentReader {
             props.sortedBy { !it.required }, events, jsImport,
             if (symbol.visibility == KaSymbolVisibility.INTERNAL) KModifier.INTERNAL else KModifier.PUBLIC,
             methods, exposedProperties, js?.boolean("hasInstance", true) ?: true, slotNames, scopedSlots.values.toList(), parameters)
-        require(model.bindingNameConflicts().isEmpty()) { "Conflicting binding parameter names: ${model.bindingNameConflicts()}" }
-        require(model.exposedNameConflicts().isEmpty()) { "Conflicting exposed member names: ${model.exposedNameConflicts()}" }
-        require(model.hasInstance || (methods.isEmpty() && exposedProperties.isEmpty())) { "Functional components have no public component instance." }
         model.bindings.forEach { binding ->
             navigation[binding.prop.name]?.let { pointer -> binding.parameterNames.forEach { navigation[it] = pointer } }
         }
         EditorComponent(
-            model,
+            model, facts, declaration.containingKtFile.name,
             pointerManager.createSmartPsiElementPointer(declaration), navigation,
         )
     }
@@ -251,6 +217,6 @@ internal object KotlinComponentReader {
             is KaFlexibleType -> toPoet(upperBound)
             else -> error("Cannot expose an unresolved or non-denotable component type: ${this::class.simpleName}")
         }
-        converted.copy(nullable = abbreviation?.isMarkedNullable ?: isMarkedNullable)
+        if (converted === Dynamic) Dynamic else converted.copy(nullable = abbreviation?.isMarkedNullable ?: isMarkedNullable)
     }
 }

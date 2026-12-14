@@ -1,0 +1,112 @@
+.kv-play {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+#VPContent .kv-play {
+  min-height: calc(100vh - var(--vp-nav-height));
+  min-height: calc(100dvh - var(--vp-nav-height) - var(--vp-layout-top-height, 0px));
+}
+.pg-page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.pg-title,.pg-title>span,.kv-play button:not(.pg-instance button),.pg-tip,.pg-warning,.pg-scope header {
+  display: flex; align-items: center; gap: 8px
+}
+.pg-title { padding: 0 18px; height: 48px; font-size: .875rem; font-weight: 550 }
+.pg-tabs { align-self: stretch; display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none }
+.pg-tabs button { position: relative; flex-shrink: 0; font: 500 14px var(--vp-font-family-base); color: #afb1b7; padding: 0 16px }
+.pg-tabs button:hover { color: #fff; background: #303236 }
+.pg-tabs button[aria-pressed=true] { color: #fff; background: #383b40 }
+.pg-tabs button[aria-pressed=true]::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: #548af7 }
+.pg-tabs button:focus-visible { outline-offset: -3px }
+.ke-actions .pg-run {
+  background: #6951d8; color: white; border-radius: 6px; padding: 7px 14px; margin-left: 6px;
+  font: 550 14px/18px var(--vp-font-family-base); white-space: nowrap
+}
+.ke-actions .pg-run:hover { background: #7a63e8 }
+.ke-actions .pg-cancel { background: #a13c50 }
+.ke-actions .pg-cancel:hover { background: #bb475b }
+.pg-preview {
+  container-type: inline-size;
+  display: flex; flex-direction: column; background: var(--kv-surface); min-width: 0;
+  border-inline-start: 1px solid var(--kv-line); box-sizing: border-box
+}
+.pg-compiler {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.09fr);
+  margin: 0 12px 12px;
+  padding: 4px;
+  gap: 3px;
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--kv-line);
+  border-radius: 12px;
+}
+.pg-compiler label { position: relative; display: grid; cursor: pointer }
+.pg-compiler input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit }
+.pg-compiler span {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 38px; padding: 6px 4px; border-radius: 8px;
+  font-size: 13px; font-weight: 550; line-height: 1.45; text-align: center;
+  color: var(--vp-c-text-2); word-break: keep-all;
+  transition: background-color .14s, color .14s;
+}
+.pg-compiler svg { flex-shrink: 0 }
+.pg-compiler label:hover input:enabled + span { color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft) }
+.pg-compiler input:checked + span,
+.pg-compiler label:hover input:checked + span {
+  color: #fff; background: #694fd4; box-shadow: 0 2px 5px #31216630;
+}
+.pg-compiler input:focus-visible + span { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px }
+.pg-compiler input:disabled { cursor: not-allowed }
+.pg-compiler input:disabled + span { opacity: .62 }
+.pg-standalone-note { margin: -4px 16px 10px; font-size: 12px; color: var(--vp-c-text-2) }
+@container (max-width: 419px) {
+  .pg-compiler { margin-inline: 8px }
+  .pg-compiler span { padding: 5px 3px; text-wrap: balance }
+  .pg-compiler svg { display: none }
+}
+.pg-status { margin-left: auto; color: var(--vp-c-text-2); font-variant-numeric: tabular-nums; font-size: .8rem; font-weight: 450 }
+.pg-preview .pg-title button,.pg-scope header button { padding: 5px; color: var(--vp-c-text-2) }
+.pg-preview .pg-title button:hover,.pg-scope header button:hover { color: var(--vp-c-brand-1) }
+.pg-warning { align-items: flex-start; background: var(--vp-c-danger-soft); color: var(--vp-c-danger-1); padding: 12px 18px; font-size: .85rem; overflow-wrap: anywhere }
+.pg-warning svg { margin-top: 3px; flex-shrink: 0 }
+.pg-warning button { text-align: left }
+.pg-warning button:hover { text-decoration: underline }
+.pg-stage {
+  display: grid; position:relative; flex: 1; min-height: 270px; place-items:center;
+  background-image: radial-gradient(var(--kv-stage-dots) .8px,transparent .85px); background-size: 17px 17px
+}
+.pg-viewport, .pg-viewport iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:block }
+.pg-startup { position:relative; background:var(--kv-surface) }
+.pg-warning { max-height:155px; overflow:auto; white-space:pre-wrap }
+.pg-tabs button { padding-inline:10px }
+@media(max-width:1240px) { .pg-tabs button:not([aria-pressed=true]) .kv-kt-logo { display:none } }
+.pg-tip { justify-content: space-between; padding: 14px 18px; font-size: .85rem; line-height: 1.65; color: var(--vp-c-text-2) }
+.pg-tip button,.pg-scope a { flex-shrink: 0; font-weight: 550; color: var(--vp-c-brand-1) }
+.pg-tip button:hover,.pg-scope a:hover { text-decoration: underline }
+.pg-scope {
+  margin: auto; width: min(480px, 94vw); padding: 20px 24px; color: var(--vp-c-text-2); background: var(--kv-surface);
+  border: 1px solid var(--kv-line); border-radius: 12px; font-size: .91rem; line-height: 1.8
+}
+.pg-scope::backdrop { background: #10111975 }
+.pg-scope header { justify-content: space-between }
+.pg-scope h2 { color: var(--vp-c-text-1); font-size: 1.05rem; font-weight: 600 }
+.pg-scope p { margin-top: 12px }
+.pg-scope code,.pg-scope kbd { font: .83rem var(--vp-font-family-mono); background: var(--vp-code-bg); padding: 2px 5px; border-radius: 4px }
+@media(max-width:1040px) {
+  .pg-tabs button { padding: 0 10px; font-size: 13px }
+  .pg-tabs .kv-kt-logo { display: none }
+  .pg-preview .pg-title,.pg-tip { padding-inline: 12px }
+}
+@media(max-width:720px) {
+  .kv-play { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.5fr) minmax(min-content, 1fr) }
+  .pg-preview { border-inline-start: none }
+  .pg-stage { min-height: 260px }
+}
+@media(max-width:480px) {
+  .kv-play .pg-source .pg-title { height: auto; padding: 0; flex-wrap: wrap; gap: 0 }
+  .pg-tabs { width: 100%; height: 40px; overflow:auto }
+  .pg-tabs button { justify-content: center; flex: 1; white-space: nowrap; padding-inline: 5px }
+  .pg-source .ke-actions { margin: 4px 8px 4px auto }
+}

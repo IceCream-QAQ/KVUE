@@ -343,6 +343,21 @@ class KvueResolveTest : LightJavaCodeInsightFixtureTestCase() {
         assertEquals(original, stale.text)
     }
 
+    fun testInvalidComponentRulesDoNotHideValidSiblings() {
+        val source = checkNotNull(javaClass.getResourceAsStream("/diagnostics/InvalidComponents.kt"))
+            .bufferedReader().use { it.readText() }
+        myFixture.addFileToProject("sample/diagnostics/InvalidComponents.kt", source)
+        val service = project.service<KvueProjectService>()
+        val scan = allowAnalysisOnEdt {
+            ReadAction.compute<KvueProjectService.Scan, RuntimeException> { service.scan(ExternalSnapshot()) }
+        }
+        val issues = scan.diagnostics.joinToString("\n")
+        val expected = source.lines().filter { "// EXPECT " in it }.map { it.substringAfter("// EXPECT ") }
+        assertTrue(expected.isNotEmpty())
+        assertEquals(issues, expected.sorted(), scan.diagnostics.map { it.substringAfter(": ") }.sorted())
+        assertEquals(listOf("GoodKVueGenerated.kt"), scan.modules.values.flatMap { it.files.map { file -> file.getFileName() } })
+    }
+
     fun testInheritedGenericPropsAndTypeAliasesAreResolvedSemantically() {
         val source = myFixture.addFileToProject("sample/Inherited.kt", """
             package sample

@@ -8,10 +8,22 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.net.URLClassLoader
+import java.util.jar.JarFile
 import kotlin.test.*
 
 class BindingCompilerTest {
     @get:Rule val temporary = TemporaryFolder()
+
+    @Test fun compilerLoadsRulesFromASeparateJar() {
+        val rules = "com/IceCreamQAQ/KVUE/diagnostics/"
+        JarFile(System.getProperty("kvue.compiler.jar")).use { plugin ->
+            assertFalse(plugin.entries().asSequence().any { it.name.startsWith(rules) })
+        }
+        JarFile(System.getProperty("kvue.diagnostics.jar")).use { library ->
+            assertNotNull(library.getJarEntry(rules + "CallDiagnostics.class"))
+            assertNotNull(library.getJarEntry(rules + "ComponentDiagnostics.class"))
+        }
+    }
 
     @Test fun bindsLocalsMembersDelegatesNullableValuesAndNamedProps() {
         val result = compile("""
@@ -135,6 +147,16 @@ class BindingCompilerTest {
         }
     }
 
+    @Test fun reportsTheSameCallDiagnosticsAsTheEditor() {
+        val source = checkNotNull(javaClass.getResourceAsStream("/InvalidCalls.kt")).bufferedReader().use { it.readText() }
+        val result = compile(source)
+        assertEquals(ExitCode.COMPILATION_ERROR, result.exit, result.messages)
+        val expected = source.lines().filter { "// EXPECT " in it }.map { "KVUE: " + it.substringAfter("// EXPECT ") }
+        assertTrue(expected.isNotEmpty())
+        for (message in expected) assertTrue(message in result.messages, result.messages)
+        assertEquals(expected.size, result.messages.lines().count { "KVUE:" in it }, result.messages)
+    }
+
     @Test fun requiredControlledPropsAcceptEitherExplicitValueOrBinding() {
         val result = compile("""
             fun runTest(): String {
@@ -212,7 +234,7 @@ class BindingCompilerTest {
             package com.IceCreamQAQ.KVUE.annotation
             @Target(AnnotationTarget.VALUE_PARAMETER)
             @Retention(AnnotationRetention.BINARY)
-            annotation class VBind(val prop: String, val event: String, val variadic: Boolean = false)
+            annotation class VBind(val prop: String, val event: String, val variadic: Boolean = false, val nativeDom: Boolean = false)
             @Target(AnnotationTarget.VALUE_PARAMETER)
             @Retention(AnnotationRetention.BINARY)
             annotation class JsDomain(vararg val allowed: String)
@@ -266,7 +288,8 @@ class BindingCompilerTest {
         val stdlib = kotlin.Unit::class.java.protectionDomain.codeSource.location.toURI().path
         val classpath = (listOf(stdlib) + libraries.map { it.absolutePath }).joinToString(java.io.File.pathSeparator)
         val exit = K2JVMCompiler().exec(PrintStream(messages), "-no-stdlib", "-no-reflect", "-jvm-target", "21", "-classpath", classpath, *options,
-            "-Xplugin=${System.getProperty("kvue.compiler.jar")}", "-d", output.absolutePath,
+            "-Xplugin=${System.getProperty("kvue.compiler.jar")}", "-Xplugin=${System.getProperty("kvue.diagnostics.jar")}",
+            "-d", output.absolutePath,
             annotation.absolutePath, runtime.absolutePath, sample.absolutePath)
         return Result(exit, messages.toString(Charsets.UTF_8), output)
     }

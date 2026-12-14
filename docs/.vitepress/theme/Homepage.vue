@@ -1,0 +1,54 @@
+<script setup lang="ts">
+import { withBase } from 'vitepress'
+import { BookOpen, Braces, Boxes, CodeXml, Terminal, Layers } from 'lucide-vue-next'
+import LiveDemo from './LiveDemo.vue'
+
+const groups = [
+  { title: '快速上手', icon: Terminal, tone: 'violet', links: [
+    ['安装与运行', '/guide/start.html'], ['创建 IDEA 工程', '/new-project.html'], ['第一个组件', '/guide/components.html']
+  ] },
+  { title: '组件开发', icon: Layers, tone: 'blue', links: [
+    ['属性与事件', '/guide/props.html'], ['双向绑定', '/guide/binding.html'], ['具名与作用域插槽', '/slots.html']
+  ] },
+  { title: 'API 参考', icon: Braces, tone: 'mint', links: [
+    ['响应式与生命周期', '/api/runtime.html'], ['KVUI 标准元素', '/api/kvui.html'], ['指令与内置组件', '/directives-and-builtins.html']
+  ] },
+  { title: '工具与生态', icon: Boxes, tone: 'amber', links: [
+    ['导入第三方组件', '/vue-js-components.html'], ['Kotlin 兼容性', '/ide-and-build.html#kotlin-兼容性'], ['Gradle 插件', '/ide-and-build.html#gradle-插件做了什么']
+  ] }
+]
+</script>
+
+<template>
+  <main class="kv-landing">
+    <div class="kv-hero">
+      <div class="kv-intro">
+        <div class="kv-eyebrow">
+          <span class="kv-kt-logo" aria-hidden="true"></span>Kotlin/JS
+          <span class="kv-cross" aria-hidden="true">×</span>
+          <svg aria-hidden="true" width="18" height="16" viewBox="0 0 24 21"><path fill="#41b883" d="M0 0h5l7 12 7-12h5L12 21z"/><path fill="currentColor" d="M5 0h4l3 5 3-5h4l-7 12z"/></svg>Vue 3
+        </div>
+        <h1>用 <span class="kv-kotlin">Kotlin</span><br>编写 <span class="kv-vue">Vue</span> 组件</h1>
+        <p>用 Kotlin 的类型系统定义属性、事件和插槽，<br class="kv-break">用 Vue 的响应式机制更新界面。</p>
+        <div class="kv-actions">
+          <a class="kv-primary" :href="withBase('/guide/start.html')"><BookOpen :size="18" />快速开始</a>
+          <a class="kv-secondary" :href="withBase('/examples.html')"><CodeXml :size="19" />查看示例</a>
+        </div>
+      </div>
+      <div class="kv-stage">
+        <LiveDemo :names="['Counter', 'Greeting']" />
+      </div>
+    </div>
+    <section class="kv-directory">
+      <h2>文档导航</h2>
+      <div class="kv-groups">
+        <section v-for="group of groups" :key="group.title" :class="['kv-group', group.tone]">
+          <h3><span><component :is="group.icon" :size="21" :stroke-width="1.85" /></span>{{group.title}}</h3>
+          <ul>
+            <li v-for="[title, path] in group.links" :key="path"><a :href="withBase(path)">{{ title }}</a></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  </main>
+</template>

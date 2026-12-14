@@ -67,7 +67,8 @@ class PropCompilerTest {
         val messages = ByteArrayOutputStream()
         val stdlib = kotlin.Unit::class.java.protectionDomain.codeSource.location.toURI().path
         val exit = K2JVMCompiler().exec(PrintStream(messages), "-no-stdlib", "-no-reflect", "-jvm-target", "21", "-classpath", stdlib,
-            "-Xplugin=${System.getProperty("kvue.compiler.jar")}", "-d", directory.resolve("classes").absolutePath,
+            "-Xplugin=${System.getProperty("kvue.compiler.jar")}", "-Xplugin=${System.getProperty("kvue.diagnostics.jar")}",
+            "-d", directory.resolve("classes").absolutePath,
             System.getProperty("kvue.annotations.runtime"), runtime.absolutePath, sample.absolutePath)
         return Result(exit, messages.toString(Charsets.UTF_8))
     }

@@ -7,13 +7,10 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.GlobalSearchScope
-import com.IceCreamQAQ.KVUE.codegen.ComponentCodegen
-import com.IceCreamQAQ.KVUE.codegen.slotPropertyNames
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaModule
 import org.jetbrains.kotlin.analysis.api.resolve.extensions.*
 import org.jetbrains.kotlin.name.FqName
-import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import com.intellij.psi.util.PsiTreeUtil
@@ -40,28 +37,29 @@ private class KvueResolveExtension(private val project: Project, private val sna
     }
 }
 
-internal class ComponentVirtualFile(private val component: EditorComponent) : KaResolveExtensionFile() {
+internal class ComponentVirtualFile(component: EditorComponent, private val generated: IdeDeclaration) : KaResolveExtensionFile() {
     private val model = component.model
-    private val text by lazy { ComponentCodegen.generate(model, declarationsOnly = true).single().toString() }
-    override fun getFileName() = model.fileName + ".kt"
+    private val members = component.members
+    private val origin = component.origin
+    override fun getFileName() = generated.fileName
     override fun getFilePackageName() = FqName(model.className.packageName)
-    override fun getTopLevelClassifierNames() = model.generatedClassNames.map { Name.identifier(it.simpleName) }.toSet()
-    override fun getTopLevelCallableNames() = setOf(Name.identifier(model.className.simpleName))
-    override fun buildFileText() = text
+    override fun getTopLevelClassifierNames() = generated.classifiers
+    override fun getTopLevelCallableNames() = generated.callables
+    override fun buildFileText() = generated.text
     override fun createNavigationTargetsProvider() = object : KaResolveExtensionNavigationTargetsProvider() {
         override fun KaSession.getNavigationTargets(element: KtElement): Collection<PsiElement> {
             val declaration = PsiTreeUtil.getParentOfType(element, KtNamedDeclaration::class.java, false)
             val owner = PsiTreeUtil.getParentOfType(element, org.jetbrains.kotlin.psi.KtClass::class.java)
-            val scopedSlot = model.scopedSlots.firstOrNull { model.slotScopeName(it.name).simpleName == owner?.name }
-            if (scopedSlot != null) {
-                val field = slotPropertyNames(scopedSlot.properties).entries.firstOrNull { it.value == declaration?.name }?.key
-                return listOfNotNull(component.members["slot:${scopedSlot.name}:$field"]?.element
-                    ?: component.members["slot:${scopedSlot.name}"]?.element ?: component.origin.element)
+            val fields = generated.slots[owner?.name]
+            if (fields != null) {
+                val field = fields[declaration?.name]
+                return listOfNotNull(members[field]?.element
+                    ?: members[field?.substringBeforeLast(':')]?.element ?: origin.element)
             }
             val isSlotApi = owner?.name in setOf(model.contentName.simpleName, model.slotsName.simpleName) ||
                 (owner?.name == model.nodeName.simpleName && declaration?.name == "slot")
-            val target = if (isSlotApi) component.origin.element
-                else component.members[declaration?.name]?.element ?: component.origin.element
+            val target = if (isSlotApi) origin.element
+                else members[generated.bindings[declaration?.name] ?: declaration?.name]?.element ?: origin.element
             return listOfNotNull(target)
         }
     }

@@ -91,6 +91,92 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
         assertEquals(System.getProperty("kvue.test.idea.build"), ApplicationInfo.getInstance().build.asStringWithoutProductCode())
     }
 
+    fun testK2SeesProjectGeneratedDeclarationsAfterLoaderIsClosed() {
+        val file = myFixture.addFileToProject("demo/Field.kt", """
+            package demo
+            import com.IceCreamQAQ.KVUE.Component
+            import com.IceCreamQAQ.KVUE.annotation.*
+            import com.IceCreamQAQ.KVUE.vdom.RenderFun
+            @VueComponent
+            class Field : Component() {
+                @Prop private val modelValue by property("initial")
+                @Emit(name = "update:modelValue") private val update: (String) -> Unit by event()
+                override val body = RenderFun {}
+            }
+        """.trimIndent()) as KtFile
+        myFixture.configureByText("Usage.kt", """
+            package demo
+            import com.IceCreamQAQ.KVUE.vdom.RenderFun
+            var value = "initial"
+            val body = RenderFun { Field(vModel = value) }
+            val ref = FieldVue.ref()
+        """.trimIndent())
+        PsiDocumentManager.getInstance(project).commitAllDocuments()
+        val service = project.service<KvueProjectService>()
+        val root = file.virtualFile.parent.parent.path
+        val target = codegenFixture(listOf(root))
+        val inputs = allowAnalysisOnEdt {
+            ReadAction.compute<KvueProjectService.Inputs, RuntimeException> { service.collect(ExternalSnapshot()) }
+        }
+        val scan = GeneratorPool().use { pool ->
+            val profiles = pool.refresh(listOf(target), 1)
+            val profile = profiles.getValue(target)
+            assertNotNull(profile.problem, profile.generator)
+            val rendered = service.generate(inputs, profiles, null)
+            assertTrue(rendered.modules.values.any { it.fingerprint.contains(profile.generator!!.fingerprint) })
+            rendered
+        }
+        assertEmpty(scan.diagnostics)
+        WriteAction.run<RuntimeException> { service.publish(scan) }
+        assertTrue(service.statusText().contains("project generator"))
+        assertEmpty(myFixture.doHighlighting(HighlightSeverity.ERROR))
+    }
+
+    fun testGradleSelectedDiagnosticsControlRealK2HighlightingAndComponentChecks() {
+        val source = myFixture.addFileToProject("demo/ProjectRules.kt", """
+            package demo
+            import com.IceCreamQAQ.KVUE.Component
+            import com.IceCreamQAQ.KVUE.annotation.*
+            import com.IceCreamQAQ.KVUE.vdom.RenderFun
+            @VueComponent class Panel : Component() {
+                @Prop private val title by property<String>()
+                override val body = RenderFun {}
+            }
+        """.trimIndent()) as KtFile
+        myFixture.configureFromExistingVirtualFile(source.virtualFile)
+        PsiDocumentManager.getInstance(project).commitAllDocuments()
+        val service = project.service<KvueProjectService>()
+        val normal = codegenFixture(listOf(source.virtualFile.parent.parent.path))
+        val temp = java.nio.file.Files.createTempDirectory("kvue-highlighting").toFile()
+        try {
+            GeneratorPool().use { pool ->
+                fun sync(target: KvueTarget, revision: Long) {
+                    val inputs = allowAnalysisOnEdt {
+                        ReadAction.compute<KvueProjectService.Inputs, RuntimeException> { service.collect(ExternalSnapshot()) }
+                    }
+                    val profiles = pool.refresh(listOf(target), revision)
+                    val scan = service.generate(inputs, profiles, null)
+                    WriteAction.run<RuntimeException> { service.publish(scan) }
+                }
+                sync(normal.withDiagnosticFixture(temp), 1)
+                assertTrue(service.statusText(), service.statusText().contains("Project rule for component"))
+                val highlights = myFixture.doHighlighting(HighlightSeverity.WARNING)
+                val custom = highlights.single { it.description == "Project rule for prop" }
+                assertEquals(HighlightSeverity.WARNING, custom.severity)
+                assertEquals("property<String>()", source.text.substring(custom.startOffset, custom.endOffset))
+                assertFalse(highlights.any { it.description.orEmpty().contains("Optional prop") })
+                sync(normal, 2)
+                val normalErrors = myFixture.doHighlighting(HighlightSeverity.ERROR)
+                assertTrue(normalErrors.toString(), normalErrors.any { "Optional prop 'title'" in it.description.orEmpty() })
+                assertTrue(service.statusText(), service.statusText().contains("project diagnostics"))
+                sync(normal.copy(compilerEnabled = false), 3)
+                assertFalse(myFixture.doHighlighting(HighlightSeverity.WARNING).any {
+                    "Optional prop" in it.description.orEmpty() || "Project rule" in it.description.orEmpty()
+                })
+            }
+        } finally { temp.deleteRecursively() }
+    }
+
     fun testRefValueAndStyleReceiversResolveFromRealRuntimeKlib() {
         myFixture.configureByText("RuntimeUsage.kt", """
             import com.IceCreamQAQ.KVUE.ComponentRef
@@ -308,6 +394,21 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
         """.trimIndent())
         publishNativeComponents()
         assertEmpty(myFixture.doHighlighting(HighlightSeverity.ERROR))
+    }
+
+    fun testCallDiagnosticsMatchTheCompilerIncludingMalformedBindings() {
+        val fixture = checkNotNull(javaClass.getResourceAsStream("/diagnostics/InvalidCalls.kt"))
+            .bufferedReader().use { it.readText() }
+        val source = "import com.IceCreamQAQ.KVUE.annotation.*\n" + fixture
+        myFixture.configureByText("InvalidCalls.kt", source)
+        val expected = source.lines().filter { "// EXPECT " in it }.map { "KVUE: " + it.substringAfter("// EXPECT ") }
+        val errors = myFixture.doHighlighting(HighlightSeverity.ERROR)
+        assertTrue(expected.isNotEmpty())
+        assertEquals(expected.sorted(), errors.map { it.description.orEmpty() }.sorted())
+        for (issue in errors) {
+            val line = source.substring(issue.startOffset).substringBefore('\n')
+            assertEquals(issue.description, "KVUE: " + line.substringAfter("// EXPECT "))
+        }
     }
 
     fun testJsDomainsAndUnsafeUpdateDiagnostics() {

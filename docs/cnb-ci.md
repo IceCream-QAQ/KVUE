@@ -34,7 +34,7 @@ Gradle 使用的 Maven 服务地址：
 
 [发布脚本](../tools/publish-cnb.gradle) 使用用户名 cnb，密码直接读取 CNB 内置的 CNB_TOKEN。令牌由平台注入，脚本不会将它写入工程文件；附件插件也默认使用同一个内置令牌，无需另外配置发布密钥。
 
-发布覆盖运行库、KVUI、共享生成器、KSP、三份编译器插件、Gradle 插件、两个 Kotlin/JS 目标包和 Gradle 插件标记，共十一项 Maven 发布产物。
+发布覆盖运行库、KVUI、共享生成器、诊断库、KSP、三份编译器插件、Gradle 插件、三个 Kotlin/JS 目标包、诊断库的 JVM 目标包和 Gradle 插件标记，共十四项 Maven 发布产物。
 
 CNB_TOKEN 的权限受触发事件、触发者对目标制品库的权限及平台资源范围限制。PR 只执行检查；公开代码仓库的内置令牌只能访问公开资源，Fork 仓库的内置令牌只能访问当前仓库。若发布收到 403，应核对目标制品库和触发者的权限。参见 [CNB 内置令牌说明](https://docs.cnb.cool/zh/build/build-in-env.html#cnb-token)。
 

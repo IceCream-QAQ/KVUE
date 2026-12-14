@@ -27,7 +27,6 @@ import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.symbol.Nullability
 import com.google.devtools.ksp.symbol.Visibility
 import com.google.devtools.ksp.validate
-import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.Dynamic
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.ksp.toClassName
@@ -39,7 +38,10 @@ import com.IceCreamQAQ.KVUE.codegen.ComponentModel
 import com.IceCreamQAQ.KVUE.codegen.PropModel
 import com.IceCreamQAQ.KVUE.codegen.EventModel
 import com.IceCreamQAQ.KVUE.codegen.JsImportModel
-import com.IceCreamQAQ.KVUE.codegen.validEventName
+import com.IceCreamQAQ.KVUE.diagnostics.CallbackFacts
+import com.IceCreamQAQ.KVUE.diagnostics.ComponentDiagnostics
+import com.IceCreamQAQ.KVUE.diagnostics.DiagnosticSeverity
+import com.IceCreamQAQ.KVUE.diagnostics.KvueDiagnostic
 import com.IceCreamQAQ.KVUE.codegen.ExposedMethodModel
 import com.IceCreamQAQ.KVUE.codegen.ExposedParameterModel
 import com.IceCreamQAQ.KVUE.codegen.ExposedPropertyModel
@@ -89,71 +91,52 @@ private class ComponentProcessor(
     @OptIn(com.google.devtools.ksp.KspExperimental::class)
     private fun readComponent(component: KSClassDeclaration, resolver: Resolver): ParsedComponent? {
         var valid = true
-        fun reject(message: String, node: KSNode = component) {
-            logger.error("KVUE: $message", node)
-            valid = false
+        fun report(issue: KvueDiagnostic?, node: KSNode = component): Boolean {
+            if (issue == null) return false
+            when (issue.severity) {
+                DiagnosticSeverity.ERROR -> { logger.error(issue.rendered, node); valid = false }
+                DiagnosticSeverity.WARNING -> logger.warn(issue.rendered, node)
+                DiagnosticSeverity.INFO -> logger.info(issue.rendered, node)
+            }
+            return issue.severity == DiagnosticSeverity.ERROR
         }
 
         val jsAnnotation = component.annotation(JS_COMPONENT_ANNOTATION)
         val jsImport = jsAnnotation?.let {
-            JsImportModel(it.argument("module") as String, it.argument("exportName") as String)
+            JsImportModel((it.argument("module") as? String).orEmpty(), it.argument("exportName") as? String ?: "default")
         }
-        if (jsImport != null && component.annotation(COMPONENT_ANNOTATION) != null) {
-            reject("Use either @VueComponent or @JsComponent, not both.")
-        }
-        if (jsImport != null && (jsImport.module.isBlank() || jsImport.exportName.isBlank())) {
-            reject("@JsComponent requires a non-empty module and exportName.")
-        }
-
-        if (jsImport != null) {
-            if (component.classKind != ClassKind.INTERFACE || component.parentDeclaration != null) {
-                reject("@JsComponent requires a top-level interface.")
-            }
-            if (component.typeParameters.any { p -> p.bounds.any { it.resolve().let { b ->
-                    b.declaration.qualifiedName?.asString() != "kotlin.Any" || !b.isMarkedNullable
-                } } }) {
-                reject("@JsComponent only supports unconstrained type parameters.")
-            }
-        } else {
-            if (component.classKind != ClassKind.CLASS || component.parentDeclaration != null ||
-                Modifier.ABSTRACT in component.modifiers || Modifier.SEALED in component.modifiers || component.typeParameters.isNotEmpty()
-            ) {
-                reject("@VueComponent requires a concrete, top-level class without type parameters.")
-            }
-        }
-        if (component.getVisibility() !in setOf(Visibility.PUBLIC, Visibility.INTERNAL)) {
-            reject("A generated component must be public or internal.")
-        }
-        if (jsImport == null && component.getAllSuperTypes().none { it.declaration.qualifiedName?.asString() == "com.IceCreamQAQ.KVUE.Component" }) {
-            reject("@VueComponent classes must extend com.IceCreamQAQ.KVUE.Component.")
-        }
-        if (jsImport == null && component.getConstructors().none {
-                it.getVisibility() in setOf(Visibility.PUBLIC, Visibility.INTERNAL) &&
-                    it.parameters.all { parameter -> parameter.hasDefault || parameter.isVararg }
-            }
-        ) {
-            reject("The component needs an accessible constructor callable without arguments.")
-        }
+        val typeParameters = component.typeParameters.map { TypeVariableName(it.name.asString()) }
+        val rules = ComponentDiagnostics(jsImport?.diagnosticFacts(), typeParameters.map { it.name })
+        rules.header(
+            vue = component.annotation(COMPONENT_ANNOTATION) != null, topLevel = component.parentDeclaration == null,
+            visibility = component.getVisibility().name, isInterface = component.classKind == ClassKind.INTERFACE,
+            isClass = component.classKind == ClassKind.CLASS, isAbstract = Modifier.ABSTRACT in component.modifiers,
+            sealed = Modifier.SEALED in component.modifiers,
+            bounded = component.typeParameters.any { p -> p.bounds.any { it.resolve().let { b ->
+                b.declaration.qualifiedName?.asString() != "kotlin.Any" || !b.isMarkedNullable
+            } } },
+            supertypes = component.getAllSuperTypes().mapNotNull { it.declaration.qualifiedName?.asString() }.toList(),
+            noArgConstructors = component.getConstructors().filter { constructor ->
+                constructor.parameters.all { it.hasDefault || it.isVararg }
+            }.map { it.getVisibility().name }.toList(),
+        ).forEach { report(it) }
         if (!valid) return null
 
         val className = component.toClassName()
-        val typeParameters = component.typeParameters.map { TypeVariableName(it.name.asString()) }
         val typeResolver = component.typeParameters.toTypeParameterResolver()
-        for (suffix in listOf("Vue", "Node", "Instance")) {
-            val generatedName = ClassName(className.packageName, className.simpleName + suffix)
-            if (resolver.getClassDeclarationByName(resolver.getKSNameFromString(generatedName.canonicalName)) != null) {
-                reject("Generated name '${generatedName.canonicalName}' is already declared.")
-            }
+        val occupied = ComponentDiagnostics.generatedNames(className.canonicalName).filter { name ->
+            resolver.getClassDeclarationByName(resolver.getKSNameFromString(name)) != null
         }
         val conflictingFunction = resolver.getDeclarationsFromPackage(className.packageName)
             .filterIsInstance<KSFunctionDeclaration>()
             .any { declaration ->
                 declaration.simpleName.asString() == className.simpleName &&
-                    declaration.extensionReceiver?.resolve()?.declaration?.qualifiedName?.asString() == "com.IceCreamQAQ.KVUE.vdom.RenderGroup"
+                    declaration.extensionReceiver?.resolve()?.expandAliases(resolver)?.declaration?.qualifiedName?.asString() ==
+                        ComponentDiagnostics.RENDER_GROUP
             }
-        if (conflictingFunction) reject("A RenderGroup.${className.simpleName} extension is already declared.")
+        rules.collisions(className.canonicalName, occupied, conflictingFunction).forEach { report(it) }
 
-        val memberSources = mutableMapOf<String, KSPropertyDeclaration>()
+        val memberSources = mutableMapOf<String, KSNode>()
         val props = mutableListOf<PropModel>()
         val events = mutableListOf<EventModel>()
         val exposedProperties = mutableListOf<ExposedPropertyModel>()
@@ -173,98 +156,53 @@ private class ComponentProcessor(
             val propAnnotation = property.annotation(PROP_ANNOTATION)
             val emitAnnotation = property.annotation(EMIT_ANNOTATION)
             val exposeAnnotation = property.annotation(EXPOSE_ANNOTATION)
-            if (exposeAnnotation != null) {
-                if (propAnnotation != null || emitAnnotation != null) {
-                    reject("@Expose cannot be combined with @Prop or @Emit.", property)
-                    continue
-                }
-                if (property.extensionReceiver != null || property.getVisibility() !in setOf(Visibility.PUBLIC, Visibility.INTERNAL) ||
-                    (property.isMutable && property.setter?.modifiers?.any { it == Modifier.PRIVATE || it == Modifier.PROTECTED } == true)) {
-                    reject("@Expose requires an accessible property and setter.", property)
-                    continue
-                }
-                val name = property.simpleName.asString()
-                exposedProperties += ExposedPropertyModel(name,
-                    (exposeAnnotation.argument("name") as? String).orEmpty().ifEmpty { name },
-                    property.asMemberOf(ownerType).toTypeName(), property.isMutable)
-                continue
-            }
-            if (propAnnotation == null && emitAnnotation == null) continue
-            if (propAnnotation != null && emitAnnotation != null) {
-                reject("A property cannot be both @Prop and @Emit.", property)
-                continue
-            }
-            if (property.isMutable || (jsImport == null && !property.isDelegated())) {
-                reject("@Prop and @Emit require a delegated val, using property(...) or event().", property)
-                continue
-            }
+            if (propAnnotation == null && emitAnnotation == null && exposeAnnotation == null) continue
+            val name = property.simpleName.asString()
             val declaredType = if (typeParameters.isNotEmpty() && property.parentDeclaration == component)
                 property.type.resolve() else property.asMemberOf(ownerType)
-            if (declaredType.isError) {
-                reject("Cannot resolve the type of '${property.simpleName.asString()}' in this component.", property)
-                continue
+            val type = if (declaredType.isError) declaredType else declaredType.expandAliases(resolver)
+            val variadic = (propAnnotation ?: emitAnnotation)?.argument("variadic") == true
+            val listener = propAnnotation?.argument("listener") == true
+            val arguments = if (type.isFunctionType || type.isSuspendFunctionType) type.arguments.map { it.type?.resolve() } else null
+            val callback = arguments?.let { types ->
+                CallbackFacts(suspend = type.isSuspendFunctionType, reflect = false,
+                    receiver = type.annotations.any {
+                        it.annotationType.resolve().declaration.qualifiedName?.asString() == "kotlin.ExtensionFunctionType"
+                    },
+                    returnsUnit = types.lastOrNull() == resolver.builtIns.unitType,
+                    parameters = types.dropLast(1).map { it?.declaration?.qualifiedName?.asString() },
+                    concrete = types.none { it == null })
             }
-            val type = declaredType.expandAliases(resolver)
-            val variadic = (propAnnotation ?: emitAnnotation)!!.argument("variadic") as? Boolean ?: false
-            if (variadic && jsImport == null) {
-                reject("Variadic JS callbacks are only supported on @JsComponent schemas.", property)
-                continue
-            }
-            if (variadic && (!type.isFunctionType || type.arguments.size != 2 ||
-                    type.arguments.first().type?.resolve()?.declaration?.qualifiedName?.asString() != "kotlin.Array")
-            ) {
-                reject("A variadic JS callback must take one Array<Any?> argument.", property)
-                continue
-            }
-            if (propAnnotation != null) {
-                val listener = propAnnotation.argument("listener") == true
-                if (listener && (jsImport == null || variadic || !type.isFunctionType || type.isMarkedNullable ||
-                        type.isSuspendFunctionType || type.annotations.any {
-                            it.annotationType.resolve().declaration.qualifiedName?.asString() == "kotlin.ExtensionFunctionType"
-                        } || type.arguments.lastOrNull()?.type?.resolve() != resolver.builtIns.unitType)) {
-                    reject("A JS listener prop must be a non-null function returning Unit.", property)
-                    continue
-                }
-                val name = property.simpleName.asString()
-                props += PropModel(
+            val visibility = property.getVisibility().name
+            val setter = property.setter?.modifiers?.firstOrNull {
+                it == Modifier.PRIVATE || it == Modifier.PROTECTED || it == Modifier.INTERNAL || it == Modifier.PUBLIC
+            }?.name ?: visibility
+            val issue = rules.property(name, prop = propAnnotation != null, emit = emitAnnotation != null,
+                expose = exposeAnnotation != null, visibility = visibility, setter = setter,
+                receiver = property.extensionReceiver != null, isVal = !property.isMutable, delegated = property.isDelegated(),
+                variadic = variadic, listener = listener, nullable = type.nullability == Nullability.NULLABLE,
+                callback = callback, resolved = !declaredType.isError)
+            if (report(issue, property)) continue
+            when {
+                exposeAnnotation != null -> exposedProperties += ExposedPropertyModel(name,
+                    (exposeAnnotation.argument("name") as? String).orEmpty().ifEmpty { name },
+                    declaredType.toTypeName(typeResolver), property.isMutable)
+                propAnnotation != null -> props += PropModel(
                     name,
                     (propAnnotation.argument("name") as? String).orEmpty().ifEmpty { name },
                     declaredType.toTypeName(typeResolver),
                     type.nullability == Nullability.NULLABLE,
                     propAnnotation.argument("required") as? Boolean ?: false,
-                    variadic,
-                    listener,
+                    variadic, listener,
                     (propAnnotation.argument("domain") as? List<*>)?.filterIsInstance<String>().orEmpty(),
                 )
-                continue
+                else -> events += EventModel(
+                    name,
+                    (checkNotNull(emitAnnotation).argument("name") as? String).orEmpty().ifEmpty { name },
+                    checkNotNull(arguments).dropLast(1).map { checkNotNull(it).toTypeName(typeResolver) },
+                    variadic,
+                )
             }
-
-            if (!type.isFunctionType || type.isSuspendFunctionType || type.isMarkedNullable ||
-                type.annotations.any { it.annotationType.resolve().declaration.qualifiedName?.asString() == "kotlin.ExtensionFunctionType" }
-            ) {
-                reject("@Emit requires a non-null, non-suspend function type without a receiver.", property)
-                continue
-            }
-            val arguments = type.arguments.map { it.type?.resolve() }
-            if (arguments.isEmpty() || arguments.any { it == null } ||
-                arguments.last()?.declaration?.qualifiedName?.asString() != "kotlin.Unit" ||
-                arguments.last()?.isMarkedNullable == true
-            ) {
-                reject("@Emit functions must return Unit and have concrete argument types.", property)
-                continue
-            }
-            val propertyName = property.simpleName.asString()
-            val eventName = (emitAnnotation!!.argument("name") as? String).orEmpty().ifEmpty { propertyName }
-            if (!validEventName(eventName)) {
-                reject("Event names must consist of letters, digits or underscores, separated by '-' or ':'.", property)
-                continue
-            }
-            events += EventModel(
-                propertyName,
-                eventName,
-                arguments.dropLast(1).map { it!!.toTypeName(typeResolver) },
-                variadic,
-            )
         }
 
         val exposedFunctions = component.getAllFunctions().filter { it.annotation(EXPOSE_ANNOTATION) != null }.toList()
@@ -272,68 +210,41 @@ private class ComponentProcessor(
             val annotation = function.annotation(EXPOSE_ANNOTATION)!!
             val name = function.simpleName.asString()
             val variadic = annotation.argument("variadic") as? Boolean ?: false
-            if (function.getVisibility() !in setOf(Visibility.PUBLIC, Visibility.INTERNAL) ||
-                function.typeParameters.isNotEmpty() || function.extensionReceiver != null ||
-                Modifier.SUSPEND in function.modifiers || function.parameters.any { it.isVararg || it.hasDefault } ||
-                (variadic && jsImport == null)) {
-                reject("@Expose requires an accessible, non-generic, non-suspend method without receiver, varargs or default parameters. Use a dedicated wrapper method.", function)
-                continue
-            }
+            memberSources[name] = function
             val signature = function.asMemberOf(component.asStarProjectedType())
             val parameterTypes = signature.parameterTypes
-            if (signature.isError || signature.returnType == null || parameterTypes.any { it == null }) {
-                reject("Cannot resolve exposed method '$name'.", function)
-                continue
-            }
-            if (variadic && (parameterTypes.size != 1 || parameterTypes.single()?.declaration?.qualifiedName?.asString() != "kotlin.Array")) {
-                reject("Variadic exposed JS methods must take one Array<Any?>.", function)
-                continue
-            }
+            val optional = function.parameters.map { it.annotation(JS_OPTIONAL_ANNOTATION) != null }
+            val issue = rules.exposedMethod(name, function.getVisibility().name,
+                generic = function.typeParameters.isNotEmpty(), receiver = function.extensionReceiver != null,
+                suspend = Modifier.SUSPEND in function.modifiers, vararg = function.parameters.any { it.isVararg },
+                defaults = function.parameters.any { it.hasDefault }, variadic = variadic, optional = optional.any { it },
+                parameters = parameterTypes.map { it?.declaration?.qualifiedName?.asString() },
+                resolved = !signature.isError && signature.returnType != null && parameterTypes.none { it == null })
+            if (report(issue, function)) continue
             val parameters = function.parameters.mapIndexed { index, parameter ->
-                val optional = parameter.annotation(JS_OPTIONAL_ANNOTATION) != null
-                if (optional && jsImport == null) reject("@JsOptional is only supported on imported JS schemas.", function)
-                ExposedParameterModel(parameter.name?.asString() ?: "arg$index", parameterTypes[index]!!.toTypeName(), optional)
+                ExposedParameterModel(parameter.name?.asString() ?: "arg$index", parameterTypes[index]!!.toTypeName(), optional[index])
             }
             methods += ExposedMethodModel(name, (annotation.argument("name") as? String).orEmpty().ifEmpty { name },
                 parameters, signature.returnType!!.toTypeName(), variadic)
         }
 
-        val parameterNames = mutableSetOf("key", "content")
-        props.forEach {
-            if (!parameterNames.add(it.name)) reject("DSL parameter '${it.name}' conflicts with another parameter or reserved name.", memberSources[it.name] ?: component)
-        }
-        val eventNames = mutableSetOf<String>()
-        events.forEach {
-            if (!parameterNames.add(it.parameterName)) reject("DSL parameter '${it.parameterName}' conflicts with a prop or another event.", memberSources[it.propertyName] ?: component)
-            if (!eventNames.add(it.eventName)) reject("Event '${it.eventName}' is declared more than once.", memberSources[it.propertyName] ?: component)
-        }
-        if (!valid) return null
         val slotOwners = (sequenceOf(component) + component.getAllSuperTypes().map { it.declaration }).toList()
         val slotNames = slotOwners.flatMap { owner ->
             (owner.annotation("com.IceCreamQAQ.KVUE.annotation.SlotNames")?.argument("value") as? List<*>).orEmpty().filterIsInstance<String>()
         }.distinct()
-        if (slotNames.any(String::isBlank)) reject("Slot names cannot be empty.")
         val scopedSlots = linkedMapOf<String, SlotModel>()
         val slotSources = mutableListOf<KSFile>()
-        for (owner in slotOwners.filterIsInstance<KSClassDeclaration>()) {
-            val declaredNames = mutableSetOf<String>()
+        for ((index, owner) in slotOwners.filterIsInstance<KSClassDeclaration>().withIndex()) {
             for (schema in owner.declarations.filterIsInstance<KSClassDeclaration>()) {
                 val annotation = schema.annotation("com.IceCreamQAQ.KVUE.annotation.Slot") ?: continue
-                val name = annotation.argument("name") as String
-                if (name.isBlank() || !declaredNames.add(name)) reject("Slot names must be non-empty and unique within a component.", schema)
-                if (schema.classKind != ClassKind.INTERFACE ||
-                    schema.typeParameters.map { it.name.asString() } != typeParameters.map { it.name } ||
-                    schema.getVisibility() !in setOf(Visibility.PUBLIC, Visibility.INTERNAL)) {
-                    reject("@Slot requires an accessible nested interface with the component's type parameters.", schema)
-                    continue
-                }
+                val name = (annotation.argument("name") as? String).orEmpty()
+                val issue = rules.slot(index, name, schema.classKind == ClassKind.INTERFACE, schema.getVisibility().name,
+                    schema.typeParameters.map { it.name.asString() })
+                if (report(issue, schema)) continue
                 if (name in scopedSlots) continue
                 schema.containingFile?.let(slotSources::add)
                 val fields = schema.getAllProperties().sortedBy { it.simpleName.asString() }.map { property ->
-                    if (property.isMutable || property.extensionReceiver != null ||
-                        property.getVisibility() !in setOf(Visibility.PUBLIC, Visibility.INTERNAL)) {
-                        reject("Slot props must be accessible vals without a receiver.", property)
-                    }
+                    report(rules.slotField(!property.isMutable, property.extensionReceiver != null, property.getVisibility().name), property)
                     property.containingFile?.let(slotSources::add)
                     val fieldName = property.simpleName.asString()
                     val wireName = (property.annotation("com.IceCreamQAQ.KVUE.annotation.SlotProp")?.argument("name") as? String) ?: fieldName
@@ -342,16 +253,14 @@ private class ComponentProcessor(
                         else property.asMemberOf(schema.asStarProjectedType()).toTypeName()
                     SlotPropertyModel(fieldName, wireName, type)
                 }.toList()
-                if (fields.map { it.wireName }.distinct().size != fields.size) reject("Duplicate slot prop name.", schema)
+                report(rules.slotFields(fields.map { it.wireName }), schema)
                 scopedSlots[name] = SlotModel(name, fields)
             }
         }
         val model = ComponentModel(className, props.sortedBy { !it.required }, events, jsImport,
             if (component.getVisibility() == Visibility.INTERNAL) KModifier.INTERNAL else KModifier.PUBLIC,
             methods, exposedProperties, jsAnnotation?.argument("hasInstance") as? Boolean ?: true, slotNames, scopedSlots.values.toList(), typeParameters)
-        model.bindingNameConflicts().forEach { reject("Binding parameter '$it' conflicts with an existing DSL parameter.") }
-        model.exposedNameConflicts().forEach { reject("Exposed member '$it' conflicts with another member or a reserved instance API.") }
-        if (!model.hasInstance && (methods.isNotEmpty() || exposedProperties.isNotEmpty())) reject("Functional components have no public component instance.")
+        rules.model(model.diagnosticSignature()) { issue, member -> report(issue, memberSources[member] ?: component) }
         if (!valid) return null
         return ParsedComponent(
             model,

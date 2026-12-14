@@ -66,7 +66,7 @@ git tag v0.0.1
 git push origin v0.0.1
 ```
 
-签名作业下载兼容性测试使用的同一个 `kvue-maven` 构建产物。[发布脚本](../tools/central.py) 校验 11 个坐标、POM、源码、Dokka API 文档和校验和，在临时密钥环中签名，然后一次上传一个 ZIP。只有签名步骤接触私钥，只有上传步骤接触 Portal Token。
+签名作业下载兼容性测试使用的同一个 `kvue-maven` 构建产物。[发布脚本](../tools/central.py) 校验 14 个坐标、POM、源码、Dokka API 文档和校验和，在临时密钥环中签名，然后一次上传一个 ZIP。只有签名步骤接触私钥，只有上传步骤接触 Portal Token。
 
 工作流调用 [Central Publisher API](https://central.sonatype.org/publish/publish-portal-api/) 并设置 `publishingType=AUTOMATIC`。Central 校验通过后会自动上线，工作流等到 `PUBLISHED` 才成功。若校验失败，请看日志中的错误。若上传中断或等待超时，先到 [Deployments](https://central.sonatype.com/publishing/deployments) 核对部署 ID 和状态，再决定是否重跑。[已经发布的版本无法覆盖](https://central.sonatype.org/publish/requirements/immutability/)。
 
@@ -96,6 +96,7 @@ GitHub Packages 和 Maven Central 使用同一组发布坐标。
 - `com.icecreamqaq.kvue:kvue-runtime` 及其 Kotlin/JS 目标包。
 - `com.icecreamqaq.kvue:kvui` 及其 Kotlin/JS 目标包。
 - `com.icecreamqaq.kvue:kvue-codegen-core`。
+- `com.icecreamqaq.kvue:kvue-diagnostics-core` 及其 `kvue-diagnostics-core-jvm`、`kvue-diagnostics-core-js` 目标包。
 - `com.icecreamqaq.kvue:kvue-ksp`。
 - `com.icecreamqaq.kvue:kvue-compiler-plugin`。
 - `com.icecreamqaq.kvue:kvue-compiler-plugin-kotlin-2.3.21` 和 `com.icecreamqaq.kvue:kvue-compiler-plugin-kotlin-2.4.0`。

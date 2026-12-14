@@ -24,7 +24,7 @@ function verify(version) {
   const cwd = path.join(root, 'build/kotlin-compatibility', version);
   const wrapper = path.join(cwd, 'gradle/wrapper');
   fs.mkdirSync(wrapper, { recursive: true });
-  for (const file of ['settings.gradle.kts', 'build.gradle.kts', 'kvue.components.json', 'src', 'negative']) {
+  for (const file of ['settings.gradle.kts', 'build.gradle.kts', 'kvue.components.json', 'src', 'negative', 'negative-ksp']) {
     fs.cpSync(path.join(__dirname, file), path.join(cwd, file), { recursive: true });
   }
   for (const file of ['controls.d.ts', 'controls.cjs']) fs.copyFileSync(path.join(fixtures, file), path.join(cwd, file));
@@ -61,12 +61,28 @@ function verify(version) {
   const invalid = gradle('-Pnegative=true', 'compileKotlinJs');
   assert.equal(invalid.status, 1, invalid.output);
   assert.doesNotMatch(invalid.output, /NoSuchMethodError|NoClassDefFoundError|Internal compiler error|IrGenerationExtensionException/i);
-  for (const message of ["Optional prop 'title' has no default value", 'cannot be assigned',
-    "'width' requires one of string, number", 'Declare slots directly']) {
+  const irMessages = ["Optional prop 'title' has no default value", 'cannot be assigned',
+    "'width' requires one of string, number", "'amount' requires one of number", 'Declare slots directly'];
+  for (const message of irMessages) {
     assert.ok(invalid.output.split('\n').some(line => line.includes('Invalid.kt:') && line.includes('KVUE:') &&
       line.includes(message)), 'Missing diagnostic: ' + message + '\n' + invalid.output);
   }
-  console.log('Kotlin ' + version + ' passed production execution and all four diagnostics.');
+  // Invalid declarations stop KSP before IR runs. Verify them in a separate compilation
+  // against the same annotated source that the K2 editor tests load.
+  const ksp = gradle('-PnegativeKsp=true', 'kspKotlinJs');
+  assert.equal(ksp.status, 1, ksp.output);
+  assert.doesNotMatch(ksp.output, /NoSuchMethodError|NoClassDefFoundError|Internal compiler error|Exception in thread|\[ksp\] [\w.]+Exception:/i);
+  const fixture = fs.readFileSync(path.join(cwd, 'negative-ksp', 'InvalidComponents.kt'), 'utf8');
+  const diagnostics = ksp.output.split('\n').filter(line => line.includes('InvalidComponents.kt:') && line.includes('KVUE:'));
+  const expectedErrors = fixture.split(/\r?\n/).flatMap((line, index) =>
+    line.includes('// EXPECT ') ? [{ line: index + 1, message: line.split('// EXPECT ')[1] }] : []);
+  assert.ok(expectedErrors.length > 0);
+  for (const error of expectedErrors) {
+    assert.ok(diagnostics.some(line => line.includes('InvalidComponents.kt:' + error.line + ':') &&
+      line.includes('KVUE: ' + error.message)), 'Missing KSP diagnostic at ' + error.line + ': ' + error.message + '\n' + ksp.output);
+  }
+  assert.equal(diagnostics.length, expectedErrors.length, ksp.output);
+  console.log('Kotlin ' + version + ' passed production execution, ' + irMessages.length + ' IR and ' + expectedErrors.length + ' KSP diagnostics.');
 }
 
 assert.ok(fs.existsSync(repository), 'Publish KVUE to the local demo repository first.');

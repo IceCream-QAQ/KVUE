@@ -4,6 +4,8 @@
 .intellijPlatform/
 build/
 node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 *.iml
 .DS_Store
 Thumbs.db

@@ -5,6 +5,7 @@ import java.security.MessageDigest
 
 plugins {
     kotlin("jvm") version "2.4.21"
+    kotlin("multiplatform") version "2.4.21" apply false
     id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 
@@ -27,7 +28,12 @@ val jsLibraryVersion = providers.gradleProperty("kvue.idea.jsVersion").getOrElse
 val analysisStdlib = configurations.create("analysisStdlib") { isTransitive = false }
 val analysisJsStdlib = configurations.create("analysisJsStdlib") { isTransitive = false }
 val analysisJsDom = configurations.create("analysisJsDom") { isTransitive = false }
+val projectCodegen = configurations.create("projectCodegen") {
+    isCanBeConsumed = false
+    attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+}
 dependencies {
+    add(projectCodegen.name, project(":kvue-codegen-core"))
     add(analysisStdlib.name, "org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
     add(analysisJsStdlib.name, "org.jetbrains.kotlin:kotlin-stdlib-js:$jsLibraryVersion@klib")
     add(analysisJsDom.name, "org.jetbrains.kotlin:kotlin-dom-api-compat:$jsLibraryVersion@klib")
@@ -51,7 +57,8 @@ intellijPlatform {
     }
     pluginVerification {
         // All plugin dependencies ship with IDEA. Verify against the selected installations.
-        freeArgs.add("-offline")
+        // The platform Gradle plugin already adds -offline for --offline builds.
+        if (!gradle.startParameter.isOffline) freeArgs.add("-offline")
         ides {
             if (baselineHome.isPresent) local(baselineHome.get())
             else create(IntelliJPlatformType.IntellijIdea, baselineVersion)
@@ -71,8 +78,22 @@ intellijPlatform {
     buildSearchableOptions = false
     instrumentCode = false
 }
+// Gradle discovers this service in every linked build, even when KVUE isn't
+// applied. Keep it Java-only and independent of the IDE's Kotlin runtime.
+val compileTooling = tasks.register<JavaCompile>("compileTooling") {
+    source("src/tooling/java")
+    classpath = configurations.compileClasspath.get()
+    destinationDirectory.set(layout.buildDirectory.dir("classes/kvueTooling"))
+    options.release.set(8)
+    options.compilerArgs.add("-Xlint:-options")
+    options.encoding = "UTF-8"
+}
+sourceSets.main {
+    output.dir(mapOf("builtBy" to compileTooling), compileTooling.flatMap { it.destinationDirectory })
+    compileClasspath += files(compileTooling)
+}
 tasks.processResources {
-    from("../LICENSE") { into("META-INF") }
+    from(files("../LICENSE", "../NOTICE", "../THIRD-PARTY-NOTICES.md")) { into("META-INF") }
     from("../tools/js-components") { include("*.cjs"); exclude("*.test.cjs"); into("js-importer") }
     from("..") {
         include("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties")
@@ -83,6 +104,10 @@ tasks.processResources {
     inputs.property("kvueVersion", pluginVersion)
     filesMatching("com/IceCreamQAQ/KVUE/idea/version.properties") { expand("version" to pluginVersion) }
 }
+tasks.processTestResources {
+    from("../tools/kotlin-compatibility/negative-ksp") { into("diagnostics") }
+    from("../kvue-diagnostics-core/src/testFixtures") { into("diagnostics") }
+}
 tasks.named<JavaExec>("runIde") {
     // The sandbox keeps its Gradle model between runs, while our locally published SNAPSHOT changes.
     systemProperty("kvue.development.refreshGradleOnStartup", "true")
@@ -90,18 +115,34 @@ tasks.named<JavaExec>("runIde") {
 // Exercise the published binary shape rather than test doubles for ref inheritance and DSL receivers.
 val runtimeKlib = layout.projectDirectory.file("../kvue-runtime/build/libs/kvue-runtime-js-$version.klib")
 val kvuiKlib = layout.projectDirectory.file("../kvui/build/libs/kvui-js-$version.klib")
+val gradleJar = layout.projectDirectory.file("../kvue-gradle-plugin/build/libs/kvue-gradle-plugin-$version.jar")
 val prepareRuntimeKlib = tasks.register<Exec>("prepareRuntimeKlib") {
     workingDir(layout.projectDirectory.dir(".."))
     // Windows looks up a relative executable from Gradle's own directory, not workingDir; cmd.exe starts in workingDir.
     val wrapper = if (System.getProperty("os.name").startsWith("Windows")) listOf("cmd", "/c", ".\\gradlew.bat") else listOf("./gradlew")
-    commandLine(wrapper + listOf("--no-daemon", "--console=plain", "-PkvueVersion=$version", ":kvue-runtime:jsJar", ":kvui:jsJar"))
+    commandLine(wrapper + listOf("--no-daemon", "--console=plain", "-PkvueVersion=$version",
+        ":kvue-runtime:jsJar", ":kvui:jsJar", ":kvue-gradle-plugin:jar"))
+}
+// The test IDE runtime need not contain javac. Keep the alternate core off its own classpath.
+val diagnosticFixture = tasks.register<JavaCompile>("compileDiagnosticFixture") {
+    source("src/diagnosticFixture/java")
+    classpath = files()
+    destinationDirectory.set(layout.buildDirectory.dir("classes/diagnosticFixture"))
+    options.release.set(21)
 }
 tasks.withType<Test>().configureEach {
+    val fixture = diagnosticFixture.flatMap { it.destinationDirectory }
+    inputs.dir(fixture).withPropertyName("diagnosticFixture")
+    systemProperty("kvue.test.diagnosticFixture", fixture.get().asFile.absolutePath)
     dependsOn(prepareRuntimeKlib)
     // Keep the mismatched diagnostic in the Actions log even after test artifacts expire.
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     inputs.file(runtimeKlib).withPropertyName("kvueRuntimeKlib")
     inputs.file(kvuiKlib).withPropertyName("kvuiKlib")
+    inputs.file(gradleJar).withPropertyName("kvueGradleJar")
+    inputs.files(projectCodegen).withPropertyName("projectCodegen")
+    systemProperty("kvue.test.gradle.jar", gradleJar.asFile.absolutePath)
+    systemProperty("kvue.test.codegen.cp", projectCodegen.asPath)
     maxHeapSize = "2g"
     systemProperty("idea.kotlin.plugin.use.k2", "true")
     systemProperty("kvue.test.stdlib", analysisStdlib.singleFile.absolutePath)

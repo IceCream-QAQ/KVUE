@@ -1,5 +1,9 @@
 package com.IceCreamQAQ.KVUE.codegen
 
+import com.IceCreamQAQ.KVUE.diagnostics.ComponentSignature
+import com.IceCreamQAQ.KVUE.diagnostics.EventSignature
+import com.IceCreamQAQ.KVUE.diagnostics.ExposedName
+import com.IceCreamQAQ.KVUE.diagnostics.JsImportFacts
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.TypeName
@@ -50,17 +54,17 @@ data class ComponentModel(
         else BindingModel(prop, event)
     }
 
-    fun bindingNameConflicts(): List<String> {
-        val names = (props.map { it.name } + events.map { it.parameterName } + listOf("key", "content")).toMutableSet()
-        return bindings.flatMap { it.parameterNames }.filter { !names.add(it) }
-    }
+    fun diagnosticSignature() = ComponentSignature(
+        propNames = props.map { it.name },
+        events = events.map { EventSignature(it.propertyName, it.eventName, it.parameterName) },
+        bindingNames = bindings.flatMap { it.parameterNames },
+        exposed = methods.map { ExposedName(it.name, it.wireName) } + exposedProperties.map { ExposedName(it.name, it.wireName) },
+        slotNames = slotNames,
+        hasInstance = hasInstance,
+    )
 
-    fun exposedNameConflicts(): List<String> {
-        val names = mutableSetOf("asDynamic", "rawInstance", "invokeExposed", "readExposed", "writeExposed", "equals", "hashCode", "toString")
-        val wireNames = mutableSetOf<String>()
-        return (methods.map { it.name to it.wireName } + exposedProperties.map { it.name to it.wireName })
-            .filter { (name, wire) -> !names.add(name) || !wireNames.add(wire) }.map { it.first }
-    }
+    fun bindingNameConflicts(): List<String> = diagnosticSignature().bindingNameConflicts()
+    fun exposedNameConflicts(): List<String> = diagnosticSignature().exposedNameConflicts()
 }
 
 data class SlotModel(val name: String, val properties: List<SlotPropertyModel>)
@@ -88,7 +92,9 @@ data class BindingModel(val prop: PropModel, val event: EventModel) {
         if (prop.wireName in listOf("modelValue", "model-value")) listOf("vModel") else emptyList()
 }
 
-data class JsImportModel(val module: String, val exportName: String)
+data class JsImportModel(val module: String, val exportName: String) {
+    fun diagnosticFacts() = JsImportFacts(module, exportName)
+}
 
 data class PropModel(
     val name: String,
@@ -114,6 +120,4 @@ data class EventModel(
 fun eventParameterName(name: String): String =
     "on" + name.split('-', ':').joinToString("") { it.replaceFirstChar(Char::uppercaseChar) }
 
-fun validEventName(name: String): Boolean = name.split('-', ':').all { segment ->
-    segment.isNotEmpty() && segment.all { it.isLetterOrDigit() || it == '_' }
-}
+fun validEventName(name: String): Boolean = com.IceCreamQAQ.KVUE.diagnostics.validEventName(name)

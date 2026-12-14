@@ -35,7 +35,7 @@
         publishAllPublicationsToKvueDemoRepository
         :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 
-    # The root build and IDEA build share kvue-codegen-core/build; run them in sequence.
+    # The root and IDEA builds share the codegen and diagnostics modules. Run them in sequence.
     - name: IDEA 插件测试与打包
       timeout: 60m
       env:

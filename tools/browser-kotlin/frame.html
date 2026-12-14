@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+body{font:16px/1.65 system-ui,sans-serif;min-height:90vh;display:grid;place-items:center;color:#262342}
+#app{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;max-width:90vw;overflow-wrap:anywhere}
+button,input{font:inherit;border-radius:9px;padding:8px 14px}
+button{font-size:20px;color:#6445ca;background:#f1edff;border:0;cursor:pointer}button:disabled{opacity:.4}span{font-weight:650}input{width:10em;border:1px solid #ccc7dd}ul{flex-basis:100%}
+</style></head><body><div id="app"></div>
+<script type="module">
+const moduleUrl = code => URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))
+window.addEventListener('message', async ({source, data, ports}) => {
+  if (source !== parent || !ports[0]) return
+  const send = error => ports[0].postMessage({error})
+  const vue = moduleUrl(data.vue)
+  const app = moduleUrl(data.code.replaceAll("from 'vue'", "from '" + vue + "'"))
+  window.addEventListener('error', e => send(e.message))
+  try {
+    await import(app)
+    send(null)
+  } catch (error) {
+    send(String(error))
+  } finally {
+    URL.revokeObjectURL(vue)
+    URL.revokeObjectURL(app)
+  }
+}, { once: true })
+</script>
+</body></html>

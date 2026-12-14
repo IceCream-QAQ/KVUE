@@ -1,0 +1,17 @@
+:root { --ink:#232336; --accent:#6951d8; --line:#dedfea; --panel:#fff; --el-color-primary:#6951d8 }
+:root.dark { color-scheme:dark; --ink:#e3e5f5; --line:#464965; --panel:#202234; --el-color-primary:#957dff }
+*,*::before,*::after { box-sizing:border-box }
+body { color:var(--ink); background:transparent; margin:0; padding:0; font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif }
+#app { width:100%; min-height:100vh; display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-content:center; align-items:center; padding:20px; overflow-wrap:anywhere }
+#app > * { max-width:100% }
+#app > .el-card { width: min(100%,430px) }
+:where(#app) button:not([class*="el-"]) { color:white; background:var(--accent); border:0; border-radius:9px; font:inherit; padding:6px 13px; min-width:40px; cursor:pointer }
+:where(#app) button:disabled { cursor:default; opacity:.45 }
+#app > button:first-child:not([class*="el-"]) { color:var(--el-color-primary);background:#795edb20 }
+#app > button:not([class*="el-"]) { font-size:1.18rem }
+#app > span:not([class*="el-"]) { font-size:1.15rem; font-weight:600; min-width:38px; text-align:center }
+#app > strong { color:var(--el-color-primary) }
+#app > ul { flex-basis:100%; width:fit-content; padding:0; margin:0; list-style:none; text-align:center }
+:where(#app) input:not([class*="el-"]):not([type=checkbox]):not([type=radio]), :where(#app) textarea:not([class*="el-"]) {
+  min-width:0; width:150px; border:1px solid var(--line); background:var(--panel); color:inherit; border-radius:8px; font:inherit; padding:7px 11px
+}

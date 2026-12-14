@@ -10,8 +10,10 @@ kotlin {
     sourceSets.test.kotlin.setSrcDirs([new File(sources, 'test/kotlin')])
 }
 sourceSets.main.resources.setSrcDirs([new File(sources, 'main/resources')])
+sourceSets.test.resources.srcDir(rootProject.file('kvue-diagnostics-core/src/testFixtures'))
 
 dependencies {
+    implementation project(':kvue-diagnostics-core')
     compileOnly "org.jetbrains.kotlin:kotlin-compiler-embeddable:${compilerApi}"
     testImplementation "org.jetbrains.kotlin:kotlin-compiler-embeddable:${compilerApi}"
     testImplementation "org.jetbrains.kotlin:kotlin-test-junit:${compilerApi}"
@@ -19,8 +21,15 @@ dependencies {
 publishing { publications { maven(MavenPublication) { from components.java } } }
 
 def runtime = rootProject.file('kvue-runtime/src/main/kotlin/com/IceCreamQAQ/KVUE')
+// The CLI has no dependency resolver. Pass the same extra JAR as the Gradle compiler classpath.
+def rules = configurations.runtimeClasspath.incoming.artifactView {
+    componentFilter { id -> id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier &&
+        id.projectPath == ':kvue-diagnostics-core' }
+}.files
 tasks.named('test') {
     dependsOn tasks.named('jar')
+    inputs.files(rules).withPropertyName('diagnosticsClasspath')
+    doFirst { systemProperty 'kvue.diagnostics.jar', rules.singleFile.absolutePath }
     systemProperty 'kvue.compiler.jar', tasks.named('jar').get().archiveFile.get().asFile.absolutePath
     for (entry in ['content': 'vdom/ComponentContent.kt', 'annotations': 'annotation/Annotations.kt']) {
         def file = new File(runtime, entry.value)

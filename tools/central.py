@@ -18,6 +18,7 @@ GROUP = "com.icecreamqaq.kvue"
 MARKER = f"{GROUP}.gradle.plugin"
 ARTIFACTS = (
     "kvue-runtime", "kvue-runtime-js", "kvui", "kvui-js", "kvue-codegen-core", "kvue-ksp",
+    "kvue-diagnostics-core", "kvue-diagnostics-core-jvm", "kvue-diagnostics-core-js",
     "kvue-compiler-plugin", "kvue-compiler-plugin-kotlin-2.3.21", "kvue-compiler-plugin-kotlin-2.4.0",
     "kvue-gradle-plugin", MARKER,
 )
@@ -61,7 +62,7 @@ def publications(version):
                 raise ValueError(f"Invalid Gradle plugin marker: {pom}")
             continue
         suffixes = [".klib" if artifact.endswith("-js") else ".jar", ".module", "-sources.jar", "-javadoc.jar"]
-        if artifact in ("kvue-runtime", "kvui"):
+        if artifact in ("kvue-runtime", "kvui", "kvue-diagnostics-core"):
             suffixes.append("-kotlin-tooling-metadata.json")
         files.extend(directory / (prefix + suffix) for suffix in suffixes)
         with ZipFile(directory / (prefix + "-sources.jar")) as sources:

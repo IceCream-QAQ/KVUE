@@ -4,6 +4,8 @@ import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskId
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationListenerAdapter
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskType
 import com.intellij.openapi.extensions.ExtensionPointName
+import com.intellij.util.xmlb.XmlSerializer
+import org.jetbrains.plugins.gradle.service.project.GradleProjectResolverExtension
 import com.intellij.testFramework.TestApplicationManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.gradle.tooling.BuildLauncher
@@ -26,6 +28,17 @@ class KvueGradleEnvironmentTest : BasePlatformTestCase() {
     // Environment services can retain application-lifetime temp resources. Do not redirect
     // FileUtil's global temp path to a single test; the platform fixture still cleans its project.
     override fun shouldContainTempFiles() = false
+
+    fun testResolverRegisteredAndToolingCacheRoundTrips() {
+        val resolvers = ExtensionPointName.create<GradleProjectResolverExtension>("org.jetbrains.plugins.gradle.projectResolve")
+        val resolver = resolvers.extensionList.filterIsInstance<KvueGradleResolver>().single()
+        assertEquals("KvueToolingModel", resolver.extraProjectModelClasses.single().simpleName)
+        assertEquals("KvueModelBuilder", resolver.toolingExtensionsClasses.single().simpleName)
+        val sample = codegenFixture(listOf("/project/src/jsMain/kotlin")).copy(compilerEnabled = false, diagnosticsVersion = "rules-fixture")
+        val original = KvueGradleImports.Cache(mapOf("/project" to listOf(sample)))
+        val state = XmlSerializer.serialize(original)
+        assertEquals(original.builds, XmlSerializer.deserialize(state, KvueGradleImports.Cache::class.java).builds)
+    }
 
     override fun setUp() {
         TestApplicationManager.getInstance()

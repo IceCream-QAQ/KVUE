@@ -8,6 +8,7 @@ import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.process.CapturingProcessHandler
 import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.application.PathManager
+import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiElement
@@ -24,6 +25,7 @@ import org.jetbrains.kotlin.psi.KtElement
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.jar.JarFile
 
 internal data class ImportedComponent(
     val model: ComponentModel,
@@ -36,17 +38,21 @@ internal data class ImportedComponent(
 internal data class ExternalLibrary(val configuration: Path, val sourceRoots: List<Path>, val components: List<ImportedComponent>)
 internal data class ExternalSnapshot(val libraries: List<ExternalLibrary> = emptyList(), val watchedPaths: Set<String> = emptySet(), val diagnostics: List<String> = emptyList())
 
-/** Runs only the bundled read-only analyzer; it never invokes Gradle, KSP, or writes project sources. */
+/** Runs the matching read-only analyzer only for a trusted project. */
 internal object ExternalComponents {
     fun analyze(project: Project): ExternalSnapshot {
         val root = project.basePath?.let(Path::of) ?: return ExternalSnapshot()
         val settingsFile = root.resolve("kvue.ide.json")
         val settings = if (Files.isRegularFile(settingsFile)) JsonParser.parseString(Files.readString(settingsFile)).asJsonObject else JsonObject()
+        val targets = project.service<KvueGradleImports>().targets()
+        val index = TargetIndex(targets)
         val imports = settings.getAsJsonArray("imports")?.map { item ->
             val entry = item.asJsonObject
             root.resolve(entry.get("configuration").asString).normalize() to
                 entry.getAsJsonArray("sourceRoots").map { root.resolve(it.asString).normalize() }
-        } ?: listOf(root.resolve("kvue.components.json") to listOf(root.resolve("src/main/kotlin"), root.resolve("src/jsMain/kotlin")))
+        } ?: targets.filter { it.components.isNotEmpty() }.map { target ->
+            Path.of(target.components) to target.roots.map { Path.of(it) }
+        }.ifEmpty { listOf(root.resolve("kvue.components.json") to listOf(root.resolve("src/main/kotlin"), root.resolve("src/jsMain/kotlin"))) }
         val configured = imports.filter { Files.isRegularFile(it.first) }
         val watched = mutableSetOf(settingsFile.toString().replace('\\', '/'))
         imports.forEach { watched += it.first.toString().replace('\\', '/') }
@@ -57,10 +63,20 @@ internal object ExternalComponents {
             ?: listOf(root.resolve("build/js/node_modules"), root.resolve("node_modules")).firstOrNull { Files.isDirectory(it.resolve("typescript")) }
             ?: return ExternalSnapshot(watchedPaths = watched, diagnostics = listOf("External KVUE components need locally installed TypeScript/npm dependencies. Run the normal dependency installation once."))
         val node = settings.get("nodeExecutable")?.asString ?: "node"
-        val script = extractImporter()
         val libraries = mutableListOf<ExternalLibrary>()
         val diagnostics = mutableListOf<String>()
         for ((configuration, sourceRoots) in configured) {
+            val target = index.candidates(sourceRoots).singleOrNull()
+            val script = withCodegenFallback({ reason ->
+                diagnostics += "${configuration.fileName}: using bundled JS importer ($reason)"
+                extractImporter()
+            }) {
+                if (target == null) extractImporter() else {
+                    val jar = Path.of(target.plugin)
+                    check(JS_IMPORTER in pluginSupport(jar).features) { "Incompatible JS importer" }
+                    extractImporter(jar)
+                }
+            }
             val command = GeneralCommandLine(node, script.toString(), "--analyze", "--config", configuration.toString(), "--node-modules", modules.toString())
                 .withWorkDirectory(root.toFile()).withCharset(Charsets.UTF_8)
             val handler = CapturingProcessHandler(command)
@@ -145,9 +161,14 @@ internal object ExternalComponents {
         }
     }
 
-    private fun extractImporter(): Path {
-        val resources = listOf("generate.cjs", "source-analysis.cjs", "records.cjs").associateWith { name ->
-            checkNotNull(javaClass.getResourceAsStream("/js-importer/$name")).use { it.readBytes() }
+    private fun extractImporter(plugin: Path? = null): Path {
+        val resources = plugin?.let { JarFile(it.toFile()) }.use { jar ->
+            listOf("generate.cjs", "source-analysis.cjs", "records.cjs").associateWith { name ->
+                val resource = "js-importer/$name"
+                val stream = if (jar == null) javaClass.getResourceAsStream("/$resource")
+                    else jar.getInputStream(checkNotNull(jar.getJarEntry(resource)))
+                checkNotNull(stream).use { it.readBytes() }
+            }
         }
         val digest = MessageDigest.getInstance("SHA-256")
         resources.values.forEach(digest::update)
@@ -159,9 +180,7 @@ internal object ExternalComponents {
     }
 }
 
-internal fun ImportedComponent.virtualFiles(project: Project, configuration: Path): List<KaResolveExtensionFile> {
-    val navigation = ExternalNavigation(project, this, configuration)
-    val dsl = ComponentCodegen.generate(model, declarationsOnly = true).single().toString()
+internal fun ImportedComponent.virtualFiles(navigation: ExternalNavigation, generated: IdeDeclaration): List<KaResolveExtensionFile> {
     fun file(fileName: String, text: String, classifiers: Set<Name>, callables: Set<Name>) = object : KaResolveExtensionFile() {
         override fun getFileName() = fileName
         override fun getFilePackageName() = FqName(model.className.packageName)
@@ -175,6 +194,6 @@ internal fun ImportedComponent.virtualFiles(project: Project, configuration: Pat
     val shapes = records.map(Name::identifier).toSet()
     return listOf(
         file(model.className.simpleName + "JsSchema.kt", schema, shapes + Name.identifier(model.className.simpleName), shapes),
-        file(model.fileName + ".kt", dsl, model.generatedClassNames.map { Name.identifier(it.simpleName) }.toSet(), setOf(Name.identifier(model.className.simpleName))),
+        file(generated.fileName, generated.text, generated.classifiers, generated.callables),
     )
 }

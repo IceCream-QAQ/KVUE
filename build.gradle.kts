@@ -16,6 +16,7 @@ tasks.named("check") {
     dependsOn(
         ":kvue-runtime:check",
         ":kvui:check",
+        ":kvue-diagnostics-core:check",
         ":kvue-codegen-core:check",
         ":kvue-ksp:check",
         ":kvue-compiler-plugin:check",

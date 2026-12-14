@@ -1,0 +1,50 @@
+---
+title: 交互示例
+description: 直接操作由 KVUE 编译的组件，查看状态、表单和列表如何更新。
+---
+
+<script setup>
+import LiveDemo from './.vitepress/theme/LiveDemo.vue'
+</script>
+
+# 交互示例
+
+想修改代码？在 [Playground](./playground.md) 里调整初始值、按钮步长或计算公式，直接预览效果。
+
+示例由 Kotlin/JS、KSP 和 KVUE 编译器插件一起构建。下方代码省略了包名和导入，复制按钮会保留完整的 `.kt` 文件。点击运行结果右侧的重置按钮，可以重新创建组件实例。
+
+## 计数器
+
+连续点击加号或减号。`count` 是委托给 `ref` 的可写属性，按钮事件改变它的值时，中间的数字会随之更新。
+
+<LiveDemo :names="['Counter']" />
+
+[从这里学习如何挂载组件](./guide/components.md)
+
+## 双向绑定
+
+在输入框里写下你的名字。`vModel` 让输入值和 `name` 保持同步，右侧问候语读取的就是同一个属性。
+
+<LiveDemo :names="['Greeting']" />
+
+[理解绑定和回写规则](./guide/binding.md#双向绑定)
+
+## 计算属性
+
+每杯单价为 12 元。改变杯数时，`computed` 自动计算总价。试试将数量减到一杯，减号也会更新为禁用状态。
+
+<LiveDemo :names="['Cart']" />
+
+[查看 ref 和 computed 的完整用法](./api/runtime.md#ref-与-computed)
+
+## 过滤列表
+
+输入 `k` 或 `vue` 就能过滤列表。`query` 驱动计算属性，`key` 标记每一个列表项，清空输入框会恢复全部选项。
+
+<LiveDemo :names="['FilterList']" />
+
+[查看 KVUI 表单接口](./api/kvui.md#原生表单双向绑定)
+
+## 运行完整应用
+
+需要体验第三方组件、对话框和组件实例引用时，请按照[本地运行示例](./guide/start.md#本地运行示例)启动仓库中的 Element Plus 应用。

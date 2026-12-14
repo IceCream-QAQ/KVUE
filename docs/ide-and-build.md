@@ -8,9 +8,10 @@
 | --- | --- | --- |
 | `kvue-runtime` | 运行时、注解、Vue 绑定，以及生成实现调用的公共 API | Kotlin/JS、Vue |
 | `kvui` | 标准 HTML 元素 DSL、类型化 DOM 属性和事件、原生表单绑定 | runtime、Kotlin DOM API |
-| `kvue-codegen-core` | 独立组件模型、参数命名、可选参数规则、Kotlin 实现和编辑期声明生成 | KotlinPoet |
-| `kvue-ksp` | 读取 KSP 符号、解析别名和泛型继承、验证组件、写出实际源码 | KSP API、codegen-core |
-| `kvue-compiler-plugin` 及两个兼容产物 | 展开双向绑定，并将内嵌具名插槽与延迟执行的默认内容分开 | 对应版本的 Kotlin IR API |
+| `kvue-diagnostics-core` | JVM 和 Kotlin/JS 共用的组件声明、命名冲突、绑定、取值范围与插槽诊断 | Kotlin 标准库 |
+| `kvue-codegen-core` | 组件模型、参数命名、Kotlin 实现和编辑期声明生成、IDEA 数据转换 | KotlinPoet、diagnostics-core |
+| `kvue-ksp` | 读取 KSP 符号、解析别名和泛型继承、标记出错成员、写出实际源码 | KSP API、codegen-core、diagnostics-core |
+| `kvue-compiler-plugin` 及两个兼容产物 | 读取调用和类型信息，验证通过后展开双向绑定、提取插槽 | 对应版本的 Kotlin IR API、diagnostics-core |
 | `tools/js-components`（`:js-component-importer`） | 静态分析第三方 TS/JS；自身维护 Node 分析测试、浏览器接入测试及夹具 | Node.js、TypeScript；测试使用 runtime、kvui、KSP |
 | `kvue-gradle-plugin` | 为消费方配置依赖、源码目录和生成任务，并内置 JS 导入器 | Gradle API；消费方提供 Kotlin Gradle / KSP Gradle API |
 | `kvue-idea` | 后台分析编辑器源码，发布 K2 虚拟声明，处理更新、导航和旧产物遮蔽 | IntelliJ/Kotlin K2 API、codegen-core；内置 JS 导入器 |
@@ -20,7 +21,7 @@
 `ComponentModel` 中没有 KSP 符号、PSI、KaType 或 Gradle Project。来源位置和符号生命周期由各自适配层管理。
 IDE 与 KSP 调用同一个 `ComponentCodegen`；IDE 仅生成有明确类型的声明及不可执行的占位函数体。
 
-KSP 的预检查只覆盖组件声明、构造器和参与生成的 props/emits。未参与生成的动态属性、辅助函数由 Kotlin 编译器检查，
+KSP 的预检查覆盖组件声明、构造器以及参与生成的属性、事件、公开成员和插槽。未参与生成的动态属性、辅助函数由 Kotlin 编译器检查，
 避免合法的 Kotlin/JS `dynamic` 实现细节导致整个组件一直被延后生成。
 
 运行时的实例、props/emits、插槽和绑定行为测试在 `kvue-runtime/src/jsTest`，使用原始节点夹具，测试依赖不指向 KVUI。
@@ -34,6 +35,10 @@ flowchart LR
     U[kvui / HTML 元素] --> R
     K[KSP 适配器] --> C[codegen-core]
     I[IDE 插件] --> C
+    C --> D[diagnostics-core]
+    K --> D
+    P[IR 编译器插件] --> D
+    B[Playground] --> D
     K --> F[实际 Kotlin 实现]
     I --> V[仅参与 K2 分析的虚拟声明]
     F --> R
@@ -42,6 +47,23 @@ flowchart LR
     G -. generate .-> J[TS/JS 导入器]
     I -. analyze .-> J
 ```
+
+## 编辑器与构建如何共用诊断
+
+`kvue-diagnostics-core` 的规则放在 Kotlin Multiplatform 的 `commonMain` 中。KSP、IR 和 IDEA 使用 JVM 产物。[Playground](./playground.md) 随文档站构建 Kotlin/JS 产物，切换编译模式时复用同一份规则。
+
+| 规则 | 检查时机 | 报错位置 |
+| --- | --- | --- |
+| `ComponentDiagnostics` 检查组件、构造器、属性与事件声明、公开成员、插槽结构和名称冲突 | KSP 生成源码前、IDEA 生成虚拟声明前 | KSP 标记对应成员，IDEA 在分析状态里列出问题 |
+| `CallDiagnostics` 检查可选属性默认值、绑定目标、回调赋值、JS 取值范围、插槽位置与局部变量捕获 | IR 改写前、IDEA 编辑时 | 编译器报告文件和行列，IDEA 标记相关调用或实参 |
+
+例如，给只读变量绑定 `vModel` 时，K2 和 IR 分别解析变量及 setter 的可见性，交给同一条规则判断。KSP 只处理组件声明。编辑中尚未解析完成的表达式，可能要到 K2 获得完整类型后才会出现提示。
+
+使用 KVUE Gradle 插件时，Gradle 自动为 KSP 和 IR 解析 `kvue-diagnostics-core`，应用无需在 `jsMain` 添加依赖。IDEA 会在同步时读取 KSP 依赖图中生成器和诊断库各自的版本。建议统一升级 KVUE。如果手动覆盖版本，需同时检查 KSP 和编译器插件两条类路径。
+
+Playground 在绑定改写前检查编辑器中的原始代码。两种模式都能标记简单变量的只读绑定、参数冲突、错误的枚举字面量，以及部分默认值和插槽问题。点击提示可选中原始代码。浏览器端不会解析完整的类型继承、泛型或跨文件 setter 可见性，项目构建仍提供完整检查。
+
+直接调用 Kotlin 编译器时，需要同时传入与 Kotlin 版本对应的 IR 插件和同版 JVM 诊断 JAR。例如，Kotlin 2.5.0 的命令行参数可写成 `-Xplugin=/path/kvue-compiler-plugin-<version>.jar -Xplugin=/path/kvue-diagnostics-core-jvm-<version>.jar`。将 `<version>` 替换为所用的 KVUE 版本。旧版单 JAR 插件保持原有用法。
 
 ## Kotlin 兼容性
 
@@ -101,7 +123,7 @@ npm 准备 → generateKvueJsComponents → KSP → Kotlin/JS 编译 → 打包
 编译器插件默认启用；仅在不使用绑定语法的特殊构建中才需要 `compilerPluginEnabled.set(false)`。
 `testComponentsFile` 可单独配置测试用第三方库。一个应用模块当前选择一个 JS 目标。
 
-这些坐标是本地原型的发布坐标，尚未上传公共仓库。需要跨仓库试用时，可发布到本机 Maven：
+KVUE `0.0.1` 可通过 GitHub Packages 获取，具体配置见[在已有工程里使用](./guide/start.md#在已有工程里使用)。需要跨仓库试用时，也可发布到本机 Maven：
 
 ```powershell
 .\gradlew.bat publishToMavenLocal
@@ -162,7 +184,7 @@ ElSwitch(
 常量、`val`、普通函数结果、属性引用、索引表达式与安全调用不能作为绑定目标。可以把需要的读写逻辑包装为带 getter/setter 的 Kotlin `var` 属性。
 
 生成入口用二进制保留的 `@VBind`、`@RequiredBindingProp` 和 `@JsDomain` 传递参数约束，消费其他模块中已生成的 API 时也能展开。未启用编译器插件时，绑定入口会在运行时报错，普通参数缺少联合类型和字面量检查。
-IDE 插件的 Kotlin Annotator 读取相同标记，使用 K2 符号、类型和可见性检查，在参数处标红；虚拟声明与 KSP 实现使用相同的绑定签名。
+IDEA 插件通过 K2 读取相同标记，解析实参、类型关系和 setter 可见性，再按 `kvue-diagnostics-core` 的诊断结果标出对应的参数。虚拟声明与 KSP 实现使用相同的绑定签名。
 
 ## 生成源的可见性开关
 
@@ -245,17 +267,41 @@ KVUE Gradle 插件通过处理器参数，把自身生成文件放入该目录�
 
 Gradle 集成为可选依赖：通过 `GradleExecutionHelperExtension.configureSettings`，在同步模型和执行任务两条路径注入 `KVUE_EXPOSE_GENERATED_SOURCES_DEFAULT=false`。只修改当前操作的设置副本，交给 IDEA 合并父进程环境；保留已有环境变量、`PATH`、`JAVA_HOME` 和父环境继承选项，不修改系统环境或运行配置。显式配置的同名默认变量也会保留。
 
-插件使用 `KaResolveExtensionProvider` / `KaResolveExtensionFile`，并遵守回调内不能调用 Kotlin 语义解析的要求：
+### IDEA 如何选择项目的 KVUE 版本
+
+在受信任的 Gradle 工程中，修改 KVUE 版本后执行一次 Gradle 同步，然后打开 **Tools → KVUE → Show Analysis Status**。每个已识别的编译目标会列出 Gradle 插件版本、声明生成器版本、诊断规则来源和 IR 插件开关。
+
+- 同步时按子项目检查 `com.icecreamqaq.kvue`。对于当前 JS 目标的 main 和启用了 KSP 的 test，分别读取处理器依赖图中 `kvue-ksp` 实际选中的 `kvue-codegen-core`。例如，依赖替换可以让它与 Gradle 插件的版本不同。
+- Kotlin 组件和导入的第三方组件使用对应版本的生成器生成编辑器声明。K2 负责解析符号、类型、可见性和源码位置。`kvue-codegen-core` 将这些数据交给 `kvue-diagnostics-core`，由后者决定是否提示、提示内容和严重级别。
+- 看到 `0.0.1 adapter` 表示正在通过兼容适配器使用旧版项目生成器。看到 `bundled generator` 时，编辑器使用插件自带的生成器。可以检查同步结果、源目录归属及 JAR 是否存在。协议不兼容时需要更新 IDEA 插件。
+
+### 如何确认当前使用的诊断规则
+
+| 分析状态 | 编辑器使用的规则 |
+| --- | --- |
+| `project diagnostics v1` | 使用项目规则。`v1` 表示接口版本，独立诊断包的实际版本显示在 `kvue-diagnostics-core` 后面。 |
+| `bundled diagnostics` | 使用 IDEA 插件内置的 core。已有的 `0.0.1` 缺少诊断接口，仍然可以使用原版声明生成器。 |
+| `IR off` | 关闭与编译器插件对应的绑定、JS 取值范围、插槽和可选属性提示。组件声明校验仍然有效。 |
+
+例如，未提供默认值的可选属性会在 `property<String>()` 上显示提示。如果组件声明本身有问题，例如 `@Emit` 的类型不符合要求，可以在分析状态中查看原因。编辑器会跳过该组件的声明，其他组件仍可补全和导航。
+
+诊断接口不兼容或调用失败时，分析状态会显示回退原因。只调整现有规则或文案时，升级项目的 KVUE 依赖并同步即可。如果新规则需要旧插件无法提供的 K2 信息，还需要更新 IDEA 插件。
+
+项目生成器和诊断规则会在 IDEA 进程内执行。只信任你了解的工程和依赖。独立类加载器隔离各版本的类型，不能限制代码的系统访问权限。未信任的工程不会加载项目的生成器、诊断规则或运行 Node 导入器。
+
+### 编辑器声明如何更新
+
+插件使用 `KaResolveExtensionProvider` / `KaResolveExtensionFile`。Kotlin 语义解析和项目生成器调用均在回调外完成。
 
 1. 在后台 smart read action 中扫描当前 PSI，用 K2 解析注解、委托属性类型、类型别名及已具体化的继承类型。
-2. 将类型转换为独立模型，缓存模型、来源指针和生成声明。缓存不保留 KaSymbol / KaType。
+2. 将类型转换为独立模型，离开读操作后在后台生成声明。快照保存声明和导航信息，不保留项目加载器、KaSymbol 或 KaType。
 3. Resolve Extension 回调只读取快照，供正常解析、补全及自动导入使用。
 4. 编辑后的 PSI 提交会合并触发刷新；替换虚拟文件前后发布模块状态与 out-of-block 失效事件，使 K2 的文件作用域、参数信息和解析结果一起刷新。
 5. `getShadowedScope()` 只遮蔽已接管组件对应的 KVUE 生成文件。文件仍留在磁盘，正常构建输入不变。
 
 参考 [Kotlin Resolve Extension 接口](https://github.com/JetBrains/kotlin/blob/master/analysis/analysis-api/src/org/jetbrains/kotlin/analysis/api/resolve/extensions/KaResolveExtension.kt) 和 [Provider 回调约束](https://github.com/JetBrains/kotlin/blob/master/analysis/analysis-api/src/org/jetbrains/kotlin/analysis/api/resolve/extensions/KaResolveExtensionProvider.kt)。
 
-默认从项目根目录的 `kvue.components.json` 分析第三方组件，将虚拟声明关联到 `src/main/kotlin` 或 `src/jsMain/kotlin` 所属模块。
+第三方组件优先使用 `kvue.ide.json` 的显式映射，否则按 Gradle 同步得到的配置文件和源码目录关联。缺少映射时，默认读取项目根目录的 `kvue.components.json`，关联到 `src/main/kotlin` 或 `src/jsMain/kotlin` 所属模块。
 已有 npm 依赖是分析外部库的前提；组件分析本身不会执行依赖安装、Gradle 或 KSP。
 分析使用系统 PATH 中的 `node` 和本地 `build/js/node_modules` / `node_modules`，项目须处于 IDE 的 trusted 状态。
 

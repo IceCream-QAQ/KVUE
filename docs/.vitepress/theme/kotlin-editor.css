@@ -1,0 +1,107 @@
+/* One set of text metrics keeps the textarea, decoration layer and gutter aligned. */
+.pg-source {
+  --gutter: 50px;
+  --lh: 25px;
+  --size: 14px;
+  --pad: 14px;
+  --ke-panel: #2b2d30;
+  background: #1e1f22;
+  color: #bcbec4;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color-scheme: dark;
+}
+.pg-source .pg-title {
+  background: var(--ke-panel);
+  justify-content: space-between;
+  font: 13px var(--vp-font-family-mono);
+  color: #dfe1e5;
+  padding: 0 12px 0 0;
+  height: 48px;
+}
+.pg-title .kv-kt-logo {
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(135deg,#8146eb 10%,#dc52d9,#fc9064);
+  clip-path: polygon(0 0,100% 0,50% 50%,100% 100%,0 100%);
+}
+.pg-dot { background: #f0a45d; width: 7px; height: 7px; border-radius: 50% }
+.ke-actions { display: flex; flex-shrink: 0; align-items: center; gap: 5px }
+.ke-actions button,.ke-help button { padding: 6px; border-radius: 5px; color: #bcbec4; font: 13px system-ui }
+.ke-actions button:hover,.ke-help button:hover { color: white; background: #42454a }
+.pg-editor { min-height: clamp(329px,46vh,500px); flex: 1; position: relative; overflow: hidden }
+.pg-editor:focus-within { box-shadow: inset 2px 0 #43689b }
+.pg-overlay,.pg-editor textarea { position: absolute; inset: 0 0 0 var(--gutter); overflow: hidden }
+.pg-editor textarea,.pg-overlay pre,.pg-numbers>div {
+  margin: 0; border: 0; box-sizing: border-box; padding: var(--pad) 18px var(--pad) 10px;
+  background: transparent; font: 400 var(--size)/var(--lh) var(--vp-font-family-mono);
+  font-variant-ligatures: none; tab-size: 4; white-space: pre; letter-spacing: 0; text-align: left;
+}
+.pg-editor textarea {
+  width: calc(100% - var(--gutter)); height: 100%; overflow: auto; resize: none; outline: none!important;
+  color: transparent; caret-color: #f7f8fa; scrollbar-color: #56595e transparent;
+}
+.pg-editor textarea::selection { background: #3364b285; color: transparent }
+.ke-composing textarea { color: #dfe1e5 }
+.ke-composing .pg-overlay { visibility: hidden }
+.ke-current { position: absolute; inset-inline: 0; top: calc(var(--pad) + var(--row) * var(--lh) - var(--scroll)); height: var(--lh); background: #26282e }
+.pg-numbers { position: absolute; inset: 0 auto 0 0; width: var(--gutter); color: #868a91; user-select: none; border-right: 1px solid #323438 }
+.pg-numbers>div { padding-inline: 0 10px; text-align: right }
+.pg-numbers span { display: block }
+.pg-numbers .active { color: #f0f1f4 }
+.pg-numbers .problem { color: #ffb568 }
+.pg-overlay pre { width: max-content; color: #bcbec4; pointer-events: none }
+.pg-overlay .kw { color: #cf8e6d }
+.pg-overlay .comment { color: #898e97 }
+.pg-overlay .annotation { color: #b3ae60 }
+.pg-overlay .number { color: #2aacb8 }
+.pg-overlay .field { color: #c77dbb }
+.pg-overlay .param { color: #b6b8dd }
+.pg-overlay .type { color: #d5d7dd }
+.pg-overlay .fn { color: #56a8f5 }
+.pg-overlay .state { color: #5ec5b7 }
+.pg-overlay .str { color: #6aab73 }
+.pg-overlay .paired { color: #fff; background: #405b60; box-shadow: 0 0 0 1px #638581 }
+.pg-overlay .invalid,.pg-overlay .unsupported { text-decoration: underline wavy #ff646f 1.2px; text-underline-offset: 4px }
+.pg-overlay .unsupported { text-decoration-color: #e8ac52 }
+.ke-popup,.ke-help {
+  color: #dfe1e5; background: var(--ke-panel); border: 1px solid #4e5157; border-radius: 8px;
+  box-shadow: 0 8px 22px #0005; font-size: 13px; line-height: 1.5;
+}
+.ke-popup { position: absolute; z-index: 3; overflow: auto; overscroll-behavior: contain; width: min(294px, 95%); padding: 4px }
+.ke-popup [role=option] { display: flex; gap: 9px; align-items: center; padding: 4px 8px; font: 13px/20px var(--vp-font-family-mono); cursor: pointer; border-radius: 4px }
+.ke-popup [aria-selected=true] { background: #2f5aa8; color: white }
+.ke-popup i { width: 15px; height: 15px; background: #76b9ff; font: bold 11px/15px system-ui; color: #172237; border-radius: 50%; text-align: center }
+.ke-popup .method { background: #ed99cf }
+.ke-popup .snippet,.ke-popup .keyword { border-radius: 4px; background: #9bdfa2 }
+.ke-popup small { margin-left: auto; font: 12px system-ui; color: #aaadb5 }
+.ke-popup [aria-selected=true] small { color: #d9e8ff }
+.ke-doc { pointer-events: none; width: max-content; max-width: 95%; padding: 10px 14px; color: #c1c4cb }
+.ke-doc strong { display: block; font: 500 13px/22px var(--vp-font-family-mono); color: #8fcaff; margin-bottom: 3px }
+.ke-bar { display: flex; align-items: center; gap: 18px; background: var(--ke-panel); color: #b8bbc3; padding: 0 15px; font-size: 12px; min-height: 33px; font-variant-numeric: tabular-nums }
+.ke-bar>div { display: flex; min-width: 0; gap: 8px; margin-right: auto }
+.ke-bar #ke-feedback>button:first-child { flex-shrink: 1; min-width: 0 }
+.ke-bar .ke-next { color: #c9cee0 }
+.ke-bar>div>span { display: flex; align-items: center; gap: 7px }
+.ke-bar>div>span svg { color: #79b969 }
+.ke-bar button { flex-shrink: 0; min-height: 30px; max-width: 100%; white-space: nowrap }
+.ke-bar button span { overflow: hidden; text-overflow: ellipsis }
+.ke-bar button svg { flex-shrink: 0 }
+.ke-bar .danger { color: #ff878f }
+.ke-bar .caution { color: #f9bb69 }
+.ke-bar button:hover { color: #fff }
+.ke-help { padding: 16px 20px; width: min(400px,94vw); margin: auto; max-height: 90vh; overflow: auto }
+.ke-help::backdrop { background: #10111975 }
+.ke-help header,.ke-help>div { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.ke-help header { font-size: 15px; font-weight: 600; margin-bottom: 12px }
+.ke-help>div { padding: 5px 0 }
+.ke-help kbd { background: #3d4045; border-radius: 4px; font: 12px/19px var(--vp-font-family-mono); padding: 1px 7px; color: #e3e5e8 }
+.ke-help p { border-top: 1px solid #4e5157; margin-top: 10px; padding-top: 10px; color: #bcbec4; font-size: 12px; line-height: 1.7 }
+@media(max-width:900px) { .pg-editor { min-height: 310px } }
+@media(max-width:540px) {
+  .pg-source { --gutter: 32px; --lh: 22px; --size: 12px }
+  .pg-editor { min-height: 262px }
+  .ke-bar { padding: 0 10px; gap: 10px }
+}
+@media(forced-colors:active) { .pg-overlay { display: none } .pg-editor textarea { color: CanvasText } }

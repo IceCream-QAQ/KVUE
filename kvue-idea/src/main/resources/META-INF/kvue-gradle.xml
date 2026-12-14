@@ -1,10 +1,12 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="com.IceCreamQAQ.KVUE.idea.KvueGradleLinks"/>
         <postStartupActivity implementation="com.IceCreamQAQ.KVUE.idea.KvueCreatedProjectService$OnProjectOpened"/>
         <postStartupActivity implementation="com.IceCreamQAQ.KVUE.idea.KvueGradleDevelopmentStartupActivity"/>
         <newProjectWizard.generator implementation="com.IceCreamQAQ.KVUE.idea.KvueNewProjectWizard"/>
     </extensions>
     <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
+        <projectResolve implementation="com.IceCreamQAQ.KVUE.idea.KvueGradleResolver"/>
         <executionHelperExtension implementation="com.IceCreamQAQ.KVUE.idea.KvueGradleEnvironment"/>
     </extensions>
 </idea-plugin>

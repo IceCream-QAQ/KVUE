@@ -3,15 +3,12 @@
 
 package com.IceCreamQAQ.KVUE.compiler
 
+import com.IceCreamQAQ.KVUE.diagnostics.*
 import org.jetbrains.kotlin.backend.common.IrElementTransformerVoidWithContext
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.backend.common.lower.DeclarationIrBuilder
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
-import org.jetbrains.kotlin.diagnostics.KtSourcelessDiagnosticFactory
-import org.jetbrains.kotlin.diagnostics.Severity
-import org.jetbrains.kotlin.diagnostics.KtDiagnosticFactoryToRendererMap
-import org.jetbrains.kotlin.diagnostics.rendering.BaseSourcelessDiagnosticRendererFactory
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.*
 import org.jetbrains.kotlin.ir.builders.declarations.*
@@ -66,122 +63,124 @@ private class BindingTransformer(
         statements.addAll(expanded)
     }
 
-    private data class Binding(val parameter: IrValueParameter, val prop: IrValueParameter, val event: IrValueParameter,
-                               val variadic: Boolean, val nativeDom: Boolean)
+    private class Binding(
+        val parameter: IrValueParameter, val prop: IrValueParameter, val event: IrValueParameter,
+        val functionType: IrSimpleType, val eventArguments: List<IrType>, val variadic: Boolean,
+        val target: WriteTarget,
+    )
 
-    // The generated signature keeps native JS values. Preserve the TS input domain before widening to Any.
-    private fun checkDomain(parameter: IrValueParameter, argument: IrExpression, annotation: IrConstructorCall) {
-        val domain = (annotation.arguments.firstOrNull() as? IrVararg)?.elements
-            ?.mapNotNull { (it as? IrConst)?.value as? String }.orEmpty()
-        if (domain.isEmpty()) return
-        fun accepted(value: IrExpression): Boolean {
+    private class WriteTarget(
+        val expression: IrExpression, val anchor: IrVariable?, val setter: IrSimpleFunction?,
+        val name: String?, val isVal: Boolean?, val setterVisible: Boolean?,
+    )
+
+    /** Unwrap compiler staging only. Core checks every leaf before the value is widened to Any. */
+    private fun values(argument: IrExpression): List<DomainValue> = buildList {
+        fun visit(value: IrExpression) {
             when (value) {
-                is IrWhen -> return value.branches.all { accepted(it.result) }
-                is IrBlock -> (value.statements.lastOrNull() as? IrExpression)?.let { return accepted(it) }
-                is IrCall -> if (value.symbol.owner.fqNameWhenAvailable?.asString() == "com.IceCreamQAQ.KVUE.provided")
-                    return value.arguments.firstOrNull()?.let(::accepted) == true
-                is IrTypeOperatorCall -> if (value.operator == IrTypeOperator.IMPLICIT_CAST) return accepted(value.argument)
+                is IrWhen -> return value.branches.forEach { visit(it.result) }
+                is IrBlock -> (value.statements.lastOrNull() as? IrExpression)?.let { return visit(it) }
+                is IrCall -> if (value.symbol.owner.fqNameWhenAvailable?.asString() == CallDiagnostics.PROVIDED) {
+                    value.arguments.firstOrNull()?.let(::visit)
+                    return
+                }
+                is IrTypeOperatorCall -> if (value.operator == IrTypeOperator.IMPLICIT_CAST) return visit(value.argument)
                 is IrGetValue -> (value.symbol.owner as? IrVariable)?.takeIf {
                     it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE
-                }?.initializer?.let { return accepted(it) }
-                is IrConst -> if (value.value == null) return true
+                }?.initializer?.let { return visit(it) }
+                is IrConst -> if (value.value == null) return
                 else -> Unit
             }
-            return when (value.type.classFqName?.asString()) {
-                "kotlin.Nothing", "com.IceCreamQAQ.KVUE.OptionalProp.Omitted" -> true
-                "kotlin.String" -> "string" in domain || (value is IrConst && "=${value.value}" in domain)
-                "kotlin.Double", "kotlin.Float", "kotlin.Int", "kotlin.Short", "kotlin.Byte" -> "number" in domain
-                "kotlin.Boolean" -> "boolean" in domain
-                else -> false
-            }
+            add(DomainValue(value.type.classFqName?.asString(), (value as? IrConst)?.value as? String,
+                resolved = value.type !is IrErrorType))
         }
-        if (!accepted(argument)) error(argument, "'${parameter.name}' requires one of ${domain.joinToString { it.removePrefix("=") }}.")
+        visit(argument)
     }
 
     override fun visitCall(expression: IrCall): IrExpression {
         super.visitCall(expression)
         val parameters = expression.symbol.owner.parameters
-        val bindings = parameters.mapNotNull { parameter ->
-            val argument = expression.arguments[parameter.indexInParameters]
-            if (argument != null) parameter.getAnnotation(FqName("com.IceCreamQAQ.KVUE.annotation.JsDomain"))?.let {
-                checkDomain(parameter, argument, it)
-            }
-            val annotation = parameter.getAnnotation(FqName("com.IceCreamQAQ.KVUE.annotation.VBind")) ?: return@mapNotNull null
-            val names = annotation.arguments.filterNotNull().mapNotNull { (it as? IrConst)?.value as? String }
-            if (names.size != 2) return@mapNotNull null
-            Binding(parameter, parameters.single { it.name.asString() == names[0] }, parameters.single { it.name.asString() == names[1] },
-                (annotation.arguments.getOrNull(2) as? IrConst)?.value == true,
-                (annotation.arguments.getOrNull(3) as? IrConst)?.value == true)
-        }
-        if (bindings.isEmpty()) return expression
-        val supplied = bindings.filter { expression.arguments[it.parameter.indexInParameters] != null }
-        var invalid = false
-        fun reject(argument: IrExpression, message: String) { invalid = true; error(argument, message) }
-        for (prop in parameters.filter { it.hasAnnotation(FqName("com.IceCreamQAQ.KVUE.annotation.RequiredBindingProp")) }) {
-            if (expression.arguments[prop.indexInParameters] == null && supplied.none { it.prop == prop }) {
-                reject(expression, "Required prop '${prop.name}' needs a value or a binding.")
-            }
-        }
-        for (binding in supplied) {
-            val argument = expression.arguments[binding.parameter.indexInParameters]!!
-            if (supplied.count { it.prop == binding.prop } > 1) reject(argument, "Use only one binding alias for '${binding.prop.name}'.")
-            if (expression.arguments[binding.prop.indexInParameters] != null || expression.arguments[binding.event.indexInParameters] != null) {
-                reject(argument, "'${binding.parameter.name}' cannot be combined with '${binding.prop.name}' or '${binding.event.name}'.")
-            }
-        }
-        if (invalid || supplied.isEmpty()) return expression
+        if (parameters.none { it.hasAnnotation(BIND) || it.hasAnnotation(DOMAIN) || it.hasAnnotation(REQUIRED) }) return expression
         val substitutions = expression.symbol.owner.typeParameters.mapIndexedNotNull { index, parameter ->
             expression.typeArguments.getOrNull(index)?.let { parameter.symbol to it }
         }.toMap()
+        val required = mutableListOf<String>()
+        val supplied = mutableSetOf<String>()
+        val anchors = mutableListOf<IrExpression>(expression)
+        val callArguments = mutableListOf<CallArgument>()
+        val bindings = mutableMapOf<IrValueParameter, Binding>()
+        for (parameter in parameters) {
+            val name = parameter.name.asString()
+            if (parameter.hasAnnotation(REQUIRED)) required += name
+            val argument = expression.arguments[parameter.indexInParameters] ?: continue
+            supplied += name
+            val domain = parameter.getAnnotation(DOMAIN)
+            val bind = parameter.getAnnotation(BIND)
+            if (domain == null && bind == null) continue
+            val options = (domain?.arguments?.firstOrNull() as? IrVararg)?.elements
+                ?.mapNotNull { (it as? IrConst)?.value as? String }.orEmpty()
+            val facts = bind?.let {
+                val propName = (it.arguments.getOrNull(0) as? IrConst)?.value as? String ?: ""
+                val eventName = (it.arguments.getOrNull(1) as? IrConst)?.value as? String ?: ""
+                val prop = parameters.singleOrNull { p -> p.name.asString() == propName }
+                val event = parameters.singleOrNull { p -> p.name.asString() == eventName }
+                val function = (event?.type?.substitute(substitutions)?.makeNotNull() as? IrSimpleType)?.takeIf { t -> t.isFunction() }
+                val variadic = (it.arguments.getOrNull(2) as? IrConst)?.value == true
+                val nativeDom = (it.arguments.getOrNull(3) as? IrConst)?.value == true
+                val eventParameters = function?.arguments?.dropLast(1).orEmpty()
+                val types = eventParameters.mapNotNull { p -> p.typeOrNull }
+                val hasValue = types.isNotEmpty() && types.size == eventParameters.size
+                val target = writeTarget(argument)
+                if (prop != null && event != null && function != null && hasValue) {
+                    bindings[parameter] = Binding(parameter, prop, event, function, types, variadic, target)
+                }
+                val type = target.expression.type
+                BindingFacts(propName, eventName, variadic, nativeDom, target.name != null, target.name, target.isVal,
+                    target.setterVisible, types.firstOrNull()?.isSubtypeOf(type, typeSystem),
+                    context.irBuiltIns.anyNType.isSubtypeOf(type, typeSystem), prop != null, hasValue)
+            }
+            anchors += argument
+            callArguments += CallArgument(anchors.lastIndex, name, options, if (domain == null) emptyList() else values(argument), facts)
+        }
+        val issues = CallDiagnostics.call(supplied, required, callArguments)
+        issues.forEach { reporter.report(context, currentFile, anchors[it.anchor], it) }
+        if (bindings.isEmpty() || issues.any { it.severity == DiagnosticSeverity.ERROR }) return expression
+
+        // No mutation before all bindings have passed the same checks as the editor.
         val builder = DeclarationIrBuilder(context, currentScope!!.scope.scopeOwnerSymbol, expression.startOffset, expression.endOffset)
         return builder.irBlock(resultType = expression.type) {
             val setters = mutableMapOf<Binding, IrExpression>()
-            // FIR already introduces temporaries for reordered named arguments. Preserve these and
-            // stage the remaining arguments in their original evaluation order before remapping.
+            // FIR already stages reordered named arguments. Capture the remaining arguments in order.
             for (parameter in parameters) {
                 val argument = expression.arguments[parameter.indexInParameters] ?: continue
-                val binding = supplied.find { it.parameter == parameter }
-                if (binding != null) {
-                    val eventType = binding.event.type.substitute(substitutions).makeNotNull() as IrSimpleType
-                    val eventArguments = eventType.arguments.dropLast(1).map { it.typeOrNull!! }
+                bindings[parameter]?.let { binding ->
                     val before = mutableListOf<IrVariable>()
-                    val setter = makeSetter(argument, eventType, eventArguments, before, builder, binding)
-                    if (setter == null) { invalid = true; continue }
+                    setters[binding] = makeSetter(argument, before, builder, binding)
                     before.forEach { +it }
-                    setters[binding] = setter
                 }
                 val temporary = irTemporary(argument, "kvueArgument")
                 expression.arguments[parameter.indexInParameters] = irGet(temporary)
             }
-            if (!invalid) {
-                for (binding in supplied) {
-                    var value = expression.arguments[binding.parameter.indexInParameters]!!
-                    if (binding.prop.type.classFqName?.asString() == "com.IceCreamQAQ.KVUE.OptionalProp") {
-                        val propType = binding.prop.type.substitute(substitutions) as IrSimpleType
-                        val wrappedType = propType.arguments.single().typeOrNull!!
-                        val provided = this@BindingTransformer.context.referenceFunctions(CallableId(FqName("com.IceCreamQAQ.KVUE"), Name.identifier("provided"))).single()
-                        value = irCall(provided, propType).apply {
-                            typeArguments[0] = wrappedType
-                            arguments[0] = value
-                        }
+            for (binding in bindings.values) {
+                var value = expression.arguments[binding.parameter.indexInParameters]!!
+                if (binding.prop.type.classFqName?.asString() == "com.IceCreamQAQ.KVUE.OptionalProp") {
+                    val propType = binding.prop.type.substitute(substitutions) as IrSimpleType
+                    val wrappedType = propType.arguments.single().typeOrNull!!
+                    val provided = this@BindingTransformer.context.referenceFunctions(CallableId(FqName("com.IceCreamQAQ.KVUE"), Name.identifier("provided"))).single()
+                    value = irCall(provided, propType).apply {
+                        typeArguments[0] = wrappedType
+                        arguments[0] = value
                     }
-                    expression.arguments[binding.prop.indexInParameters] = value
-                    expression.arguments[binding.event.indexInParameters] = setters.getValue(binding)
-                    expression.arguments[binding.parameter.indexInParameters] = null
                 }
+                expression.arguments[binding.prop.indexInParameters] = value
+                expression.arguments[binding.event.indexInParameters] = setters.getValue(binding)
+                expression.arguments[binding.parameter.indexInParameters] = null
             }
             +expression
         }
     }
 
-    private fun makeSetter(
-        argument: IrExpression,
-        functionType: IrType,
-        eventTypes: List<IrType>,
-        before: MutableList<IrVariable>,
-        outer: DeclarationIrBuilder,
-        binding: Binding,
-    ): IrExpression? {
+    private fun writeTarget(argument: IrExpression): WriteTarget {
         var target = argument
         var anchor: IrVariable? = null
         while (target is IrGetValue) {
@@ -190,14 +189,33 @@ private class BindingTransformer(
             anchor = variable
             target = variable.initializer!!
         }
-        while (target is IrTypeOperatorCall && target.operator in listOf(IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.IMPLICIT_NOTNULL, IrTypeOperator.IMPLICIT_DYNAMIC_CAST)) target = target.argument
-        val eventType = if (binding.variadic) context.irBuiltIns.anyNType else eventTypes.firstOrNull() ?: return null
-        val targetType = target.type
-        if (!binding.nativeDom && !eventType.isSubtypeOf(targetType, typeSystem)) {
-            error(argument, "Update value '${eventType.render()}' cannot be assigned to '${targetType.render()}'. " +
-                "Pass '${binding.prop.name}' and handle '${binding.event.name}' explicitly.")
-            return null
+        while (target is IrTypeOperatorCall && target.operator in listOf(IrTypeOperator.IMPLICIT_CAST,
+                IrTypeOperator.IMPLICIT_NOTNULL, IrTypeOperator.IMPLICIT_DYNAMIC_CAST)) target = target.argument
+        val getter = target as? IrCall
+        val property = getter?.symbol?.owner?.correspondingPropertySymbol?.owner
+        val local = getter?.let { localDelegates[it.symbol] }
+        val setter = property?.setter ?: local?.setter
+        val variable = (target as? IrGetValue)?.symbol?.owner
+        val field = (target as? IrGetField)?.symbol?.owner
+        val name = (property?.name ?: local?.name ?: variable?.name ?: field?.name)?.asString()
+        val isVal = when (target) {
+            is IrGetValue -> (variable as? IrVariable)?.isVar != true
+            is IrGetField -> field?.isFinal
+            is IrCall -> (property?.isVar ?: local?.isVar) != true
+            else -> null
         }
+        val visible = if (getter != null) setter != null && (local != null || setterIsAccessible(setter, getter)) else null
+        return WriteTarget(target, anchor, setter, name, isVal, visible)
+    }
+
+    private fun makeSetter(
+        argument: IrExpression, before: MutableList<IrVariable>, outer: DeclarationIrBuilder, binding: Binding,
+    ): IrExpression {
+        val target = binding.target.expression
+        val anchor = binding.target.anchor
+        val eventTypes = binding.eventArguments
+        val eventType = if (binding.variadic) context.irBuiltIns.anyNType else eventTypes.first()
+        val targetType = target.type
         fun capture(receiver: IrExpression): IrExpression {
             val variable = buildVariable(currentDeclarationParent, receiver.startOffset, receiver.endOffset,
                 IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("kvueReceiver"), receiver.type).apply { initializer = receiver }
@@ -206,17 +224,12 @@ private class BindingTransformer(
         }
         val write: (DeclarationIrBuilder, IrExpression) -> IrExpression = when (target) {
             is IrGetValue -> {
-                val variable = target.symbol.owner as? IrVariable
-                if (variable?.isVar != true) { error(argument, "A binding needs a writable variable or property; '${target.symbol.owner.name}' is read-only."); return null }
+                val variable = target.symbol.owner as IrVariable
                 { builder, value -> builder.irSet(variable, value) }
             }
             is IrCall -> {
                 val getter = target
-                val property = getter.symbol.owner.correspondingPropertySymbol?.owner
-                val local = localDelegates[getter.symbol]
-                val setter = property?.setter ?: local?.setter
-                if (setter == null || (property?.isVar ?: local?.isVar) != true) { error(argument, "A binding needs a writable property, not a value or function result."); return null }
-                if (local == null && !setterIsAccessible(setter, getter)) { error(argument, "Setter for '${property?.name}' is not accessible here."); return null }
+                val setter = checkNotNull(binding.target.setter)
                 val receivers = getter.symbol.owner.parameters.filter { it.kind != IrParameterKind.Regular }.map { parameter ->
                     val receiver = getter.arguments[parameter.indexInParameters]
                     receiver?.let { capture(it).also { captured -> getter.arguments[parameter.indexInParameters] = captured } }
@@ -235,12 +248,11 @@ private class BindingTransformer(
             }
             is IrGetField -> {
                 val field = target.symbol.owner
-                if (field.isFinal) { error(argument, "A binding needs a writable field."); return null }
                 val receiver = target.receiver?.let(::capture)
                 target.receiver = receiver
                 { builder, value -> builder.irSetField(receiver?.deepCopyWithSymbols(), field, value) }
             }
-            else -> { error(argument, "A binding needs a writable variable or property; expressions and safe calls cannot be assigned."); return null }
+            else -> error("Unexpected binding target after validation")
         }
         val function = context.irFactory.buildFun {
             name = Name.special("<anonymous>")
@@ -261,7 +273,7 @@ private class BindingTransformer(
             if (!eventType.isSubtypeOf(targetType, typeSystem)) value = irAs(value, targetType)
             +write(builder, value)
         }
-        return IrFunctionExpressionImpl(argument.startOffset, argument.endOffset, functionType, function, IrStatementOrigin.LAMBDA)
+        return IrFunctionExpressionImpl(argument.startOffset, argument.endOffset, binding.functionType, function, IrStatementOrigin.LAMBDA)
     }
 
     private fun setterIsAccessible(candidate: IrSimpleFunction, getter: IrCall): Boolean {
@@ -299,13 +311,9 @@ private class BindingTransformer(
         else -> false
         }
     }
-
-    private fun error(expression: IrExpression, message: String) {
-        context.reportKvueError(BindingErrors.ERROR, currentFile, expression, message)
-    }
 }
 
-private object BindingErrors : BaseSourcelessDiagnosticRendererFactory() {
-    val ERROR = KtSourcelessDiagnosticFactory("KVUE_BINDING_ERROR", Severity.ERROR, this)
-    override val MAP by KtDiagnosticFactoryToRendererMap("KVUE") { it.put(ERROR, MESSAGE_PLACEHOLDER) }
-}
+private val BIND = FqName(CallDiagnostics.BIND)
+private val DOMAIN = FqName(CallDiagnostics.DOMAIN)
+private val REQUIRED = FqName(CallDiagnostics.REQUIRED)
+private val reporter = KvueReporter("BINDING")
