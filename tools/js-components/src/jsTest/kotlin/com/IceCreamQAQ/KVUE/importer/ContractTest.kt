@@ -23,6 +23,25 @@ private fun mount(node: VNode, test: (dynamic) -> Unit) {
 }
 
 class ContractTest {
+    @Test fun intersectionRowsKeepTypeArgumentsAndDistinctJsKeys() {
+        val first = MergedPickerRow(value = "a", label = "Alpha", ariaLabel2 = provided(""), ariaLabel = "camel")
+        assertEquals("", first.ariaLabel2)
+        assertEquals("camel", first.ariaLabel)
+        assertEquals("", first.asDynamic()["aria-label"] as String)
+        assertEquals("camel", first.asDynamic().ariaLabel as String)
+        val cleared = MergedPickerRow(value = "b", label = "Beta", ariaLabel2 = provided(null))
+        assertTrue(cleared.asDynamic()["aria-label"] === null)
+        val second = MergedPickerRow(value = 42, label = "Count")
+        assertEquals("undefined", jsTypeOf(second.asDynamic()["aria-label"]))
+        val group = RenderGroup()
+        mount(group.MergedPicker(entries = arrayOf(first)) {
+            slots.item { text(entry.value.uppercase() + entry.ariaLabel) }
+        }.buildVNode()) { assertEquals("Acamel", it.textContent as String) }
+        mount(group.MergedPicker(entries = arrayOf(second)) {
+            slots.item { text((entry.value + 1).toString()) }
+        }.buildVNode()) { assertEquals("43", it.textContent as String) }
+    }
+
     @Test fun recordsUsePlainKeysAndSurviveGenericSlotsAndUpdates() {
         val group = RenderGroup()
         val entry = PickerEntry("Alpha", "a")
@@ -106,7 +125,9 @@ class ContractTest {
             host.querySelector("input").dispatchEvent(event)
             assertTrue(event.defaultPrevented as Boolean)
         }
-        val action = group.NativeAction(variant = provided("solid")).onClick { it.preventDefault() }
+        val solid = "solid"
+        val variant = if (order.isNotEmpty()) solid else "quiet"
+        val action = group.NativeAction(variant = provided(variant)).onClick { it.preventDefault() }
         assertEquals("solid", action.buildVNode().asDynamic().props.variant as String)
         val omitted = group.BareAction().buildVNode().asDynamic().props
         val explicit = group.BareAction(variant = provided(null)).buildVNode().asDynamic().props

@@ -1,9 +1,11 @@
 package com.IceCreamQAQ.KVUE.gradle
 
 import org.gradle.testkit.runner.GradleRunner
+import org.gradle.testkit.runner.TaskOutcome
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class KvuePluginTest {
@@ -48,6 +50,65 @@ class KvuePluginTest {
                 .withArguments("verifyWiring", "-Pkvue.exposeGeneratedSources=$exposed", "--stacktrace", "--console=plain").build()
             assertTrue(result.output.contains("KVUE downstream wiring verified"))
         }
+    }
+
+    @Test fun componentInputsFollowReexportsButIgnoreKotlinOutputAndUnrelatedPackages() {
+        val project = temporary.newFolder("imports")
+        project.resolve("settings.gradle.kts").writeText(settings("imports"))
+        project.resolve("build.gradle.kts").writeText("""
+            plugins {
+                kotlin("multiplatform") version "2.4.21"
+                id("com.google.devtools.ksp") version "2.3.12"
+                id("com.icecreamqaq.kvue") version "$pluginVersion"
+            }
+            repositories { mavenCentral() }
+            kotlin { js { nodejs() } }
+            kvue {
+                addRuntimeDependency.set(false)
+                addProcessorDependency.set(false)
+                compilerPluginEnabled.set(false)
+                processTests.set(false)
+            }
+        """.trimIndent())
+        project.resolve("kvue.components.json").writeText("""
+            {"libraries":[{"module":"widgets","package":"widgets","declarations":"index.d.ts","exports":"*"}]}
+        """.trimIndent())
+        val entry = project.resolve("index.d.ts")
+        entry.writeText("export * from './buttons'")
+        val buttons = project.resolve("buttons.d.ts")
+        fun component(name: String) =
+            "export declare const $name: new () => { \$props: { title: string }; \$slots: {}; \$emit: {} }"
+        buttons.writeText(component("Primary"))
+        val generated = project.resolve("build/generated/kvue/js-components/kotlin/widgets")
+        fun generate(expected: TaskOutcome? = null) {
+            val result = GradleRunner.create().withProjectDir(project)
+                .withArguments("generateKvueJsComponents", "--console=plain", "--stacktrace").build()
+            if (expected != null) assertEquals(expected, result.task(":generateKvueJsComponents")?.outcome, result.output)
+        }
+        generate(TaskOutcome.SUCCESS)
+        assertTrue(generated.resolve("Primary.kt").isFile)
+        // A new dependency list is snapshotted by Gradle on the following build.
+        generate()
+        val modules = project.resolve("build/js/node_modules")
+        for (file in listOf("imports-test/kotlin/imports.mjs", "other/unused.d.ts")) {
+            modules.resolve(file).apply { parentFile.mkdirs(); writeText("export const unrelated = true") }
+        }
+        generate(TaskOutcome.UP_TO_DATE)
+        buttons.appendText("\n" + component("Secondary"))
+        generate(TaskOutcome.SUCCESS)
+        assertTrue(generated.resolve("Secondary.kt").isFile)
+        // A higher-priority file appears without changing either .d.ts file.
+        val preferred = project.resolve("buttons.ts")
+        preferred.writeText(component("Preferred"))
+        generate(TaskOutcome.SUCCESS)
+        assertTrue(generated.resolve("Preferred.kt").isFile)
+        assertTrue(preferred.delete())
+        generate(TaskOutcome.SUCCESS)
+        assertTrue(generated.resolve("Secondary.kt").isFile)
+        entry.writeText(component("Replacement"))
+        generate(TaskOutcome.SUCCESS)
+        assertTrue(generated.resolve("Replacement.kt").isFile)
+        assertTrue(!generated.resolve("Primary.kt").exists())
     }
 
     @Test fun artifactVersionsDefaultToThePluginVersion() {

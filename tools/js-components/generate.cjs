@@ -68,7 +68,7 @@ function declarationLocation(symbol) {
     line: position.line + 1, column: position.character + 1, length: text.length, text };
 }
 
-function analyze(config, nodeModules, configDirectory = process.cwd()) {
+function analyze(config, nodeModules, configDirectory = process.cwd(), resolutionInputs) {
   const ts = require(path.join(nodeModules, 'typescript'));
   if (!Array.isArray(config.libraries) || !config.libraries.length) throw new Error('Config must contain a non-empty libraries array.');
   for (const library of config.libraries) {
@@ -88,6 +88,17 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
     allowJs: true, checkJs: false, maxNodeModuleJsDepth: 10, jsx: ts.JsxEmit.Preserve,
   };
   const host = ts.createCompilerHost(options);
+  function resolveModule(name, from) {
+    const result = ts.resolveModuleName(name, from, options, host);
+    if (resolutionInputs) {
+      // A newly added declaration or nearer package can supersede today's
+      // successful lookup without changing any file in the current program.
+      for (const file of result.failedLookupLocations || []) resolutionInputs.add(file);
+      for (const file of result.affectingLocations || []) resolutionInputs.add(file);
+      if (result.resolvedModule?.originalPath) resolutionInputs.add(result.resolvedModule.originalPath);
+    }
+    return result.resolvedModule;
+  }
   const overrides = new Map(config.libraries.filter(library => library.declarations || library.source)
     .map(library => [library.module, path.resolve(configDirectory, library.declarations || library.source)]));
   const extensions = [ts.Extension.Dmts, ts.Extension.Dcts, ts.Extension.Dts, ts.Extension.Mts, ts.Extension.Cts,
@@ -99,9 +110,9 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
       if (!extension) throw new Error(`Unsupported component analysis entry: ${resolvedFileName}`);
       return { resolvedFileName, extension, isExternalLibraryImport: false };
     }
-    const resolved = ts.resolveModuleName(name, containingFile, options, host).resolvedModule;
+    const resolved = resolveModule(name, containingFile);
     return resolved || (!name.startsWith('.') && !path.isAbsolute(name)
-      ? ts.resolveModuleName(name, probe, options, host).resolvedModule : undefined);
+      ? resolveModule(name, probe) : undefined);
   });
   const originalGetSourceFile = host.getSourceFile.bind(host);
   host.getSourceFile = (name, version, ...rest) => path.resolve(name) === probe
@@ -488,6 +499,7 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
     let moduleSource = null;
     try { moduleSource = resolveRuntime.resolve(library.module, { paths: [configDirectory, nodeModules] }).replaceAll('\\', '/'); }
     catch { /* Import-only packages may not have a require entry; their analyzed source remains a fallback. */ }
+    if (moduleSource && path.isAbsolute(moduleSource)) resolutionInputs?.add(moduleSource);
     const exportEquals = moduleSymbol.exports?.get('export=');
     if (exportEquals) exported.set('export=', exportEquals);
     const explicit = library.exports !== '*' && library.exports !== undefined;
@@ -532,7 +544,7 @@ function analyze(config, nodeModules, configDirectory = process.cwd()) {
         }
         const inputs = shape.props?.getProperties() || [];
         if (!inputs.some(prop => !GLOBAL_PROPS.has(prop.name) && !prop.name.startsWith('onVnode') &&
-            carriesParameter(symbolType(prop), parameter, { ts, checker, fieldType: symbolType }))) {
+            carriesParameter(symbolType(prop), parameter, { ts, checker, program, fieldType: symbolType }))) {
           warn('No typed input can establish this output parameter.', parameter);
           continue;
         }
@@ -643,7 +655,8 @@ function renderSchema(component) {
 }
 
 function generate(config, nodeModules, outputDirectory, configDirectory = process.cwd()) {
-  const report = analyze(config, path.resolve(nodeModules), configDirectory);
+  const inputs = new Set();
+  const report = analyze(config, path.resolve(nodeModules), configDirectory, inputs);
   if (!report.components.length) throw new Error('No Vue component declarations were found in the selected libraries.');
   const output = path.resolve(outputDirectory);
   fs.mkdirSync(output, { recursive: true });
@@ -667,6 +680,9 @@ function generate(config, nodeModules, outputDirectory, configDirectory = proces
     }
   }
   report.files = files;
+  // Keep the build dependency list separate from the public report and IDE analysis.
+  for (const file of [...report.sources, ...report.declarations]) inputs.add(file);
+  fs.writeFileSync(path.join(output, 'inputs.json'), JSON.stringify([...inputs].sort()) + '\n');
   fs.writeFileSync(manifestPath, JSON.stringify(report, null, 2) + '\n');
   return report;
 }

@@ -85,12 +85,22 @@ class KvueBindingAnnotator : Annotator {
 
     /** Collect leaves of Kotlin expressions without deciding which types or literals are allowed. */
     private fun KaSession.expressionValues(expression: KtExpression): List<DiagnosticData> = buildList {
+        val expanded = mutableSetOf<KtProperty>()
         fun visit(expression: KtExpression) {
             val value = KtPsiUtil.deparenthesize(expression) ?: return
             when (value) {
                 is KtIfExpression -> return listOfNotNull(value.then, value.`else`).forEach(::visit)
                 is KtWhenExpression -> return value.entries.mapNotNull { it.expression }.forEach(::visit)
                 is KtBlockExpression -> value.statements.lastOrNull()?.let { return visit(it) }
+                is KtNameReferenceExpression -> {
+                    val local = value.resolveToCall()?.singleVariableAccessCall()?.signature?.symbol?.psi as? KtProperty
+                    if (local != null && local.isLocal && !local.isVar && !local.hasDelegate()) {
+                        local.initializer?.let {
+                            if (expanded.add(local)) visit(it)
+                            return
+                        }
+                    }
+                }
                 is KtDotQualifiedExpression -> (value.selectorExpression as? KtCallExpression)?.let { return visit(it) }
                 is KtCallExpression -> if (value.resolveToCall()?.singleFunctionCallOrNull()?.signature?.symbol
                         ?.callableId?.asSingleFqName()?.asString() == EditorFacts.PROVIDED) {

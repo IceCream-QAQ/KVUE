@@ -187,7 +187,7 @@ IDE 用这些信息把虚拟 Kotlin 调用直接导航到 `.d.ts` 或 JS；跟�
 元数据是 schemaVersion 2 的兼容扩展，旧报告缺少坐标时仍可打开来源文件。
 
 修改组件选择后，导入器会删除自己先前生成、当前已不需要的接口，防止遗留旧绑定。
-Gradle 会跟踪生成器、npm 中的源码/声明、显式入口及报告中发现的本地导入源码，源码修改会触发重新生成。
+Gradle 会跟踪配置、Yarn 锁文件、TypeScript 和显式入口。导入器把实际读取的源码和声明、模块解析使用的包信息及候选路径写入同目录的 `inputs.json`。修改重导出的组件或新增优先级更高的声明会触发重新生成。浏览器测试写入的本项目 JS 和无关依赖文件不会单独触发导入，除非组件声明实际引用了它们。
 
 ## 调用生成的 DSL
 
@@ -250,7 +250,7 @@ facade 的 `asDynamic()` 用于未建模的公开接口。函数式组件没有�
 | `number` | `Double` |
 | `boolean` | `Boolean` |
 | 数组、只读数组 | `Array<T>`、`Array<out T>` |
-| 普通记录 | 具名 `external interface` 和同名工厂函数 |
+| 普通记录、字段可确定的对象交叉类型 | 具名 `external interface` 和同名工厂函数 |
 | 普通函数 | Kotlin 函数类型 |
 | DOM 事件 | 匹配 lib.dom 来源的 Kotlin 类型，缺少直接对应时可退到已知事件父类 |
 | 可选、非空 prop | 可空参数，`null` 表示省略 |
@@ -271,6 +271,8 @@ Picker(entries = arrayOf(entry), vModel = city) {
 ```
 
 工厂省略未提供的可选字段。允许显式空值时传 `provided(null)`。只读数组的投影限制 Kotlin 侧写入，JS 仍收到原数组。记录有大小和嵌套深度限制，外部接口不会在运行时校验传入的 JS 对象。
+
+例如 `{ value: T; label: string } & { disabled?: boolean }` 会保留 `T` 和可选的 `disabled`。字段名含连字符时，Kotlin 侧使用驼峰名，JS 对象仍使用原键。若同时声明 `ariaLabel` 和 `'aria-label'`，前者保留原名，后者使用 `ariaLabel2`。具体映射见报告中记录字段的 `name` 和 `memberName`。包含任意索引签名、构造签名或类型冲突导致必填字段为 `never` 的对象会保留宽类型。对象联合的各分支仍需分别收窄。
 
 导入器仅为存在类型化输入的无约束参数生成泛型。开放的 `keyof R`、无法直接表达的上界和默认类型会记录降级原因。固定对象的键及字符串字面量联合可使用字面量、常量或所有分支都合法的 `if` / `when` 表达式。原始 `unknown` 插槽字段以 `Any?` 提供，使用前需显式收窄。其他未解析字段可通过 `slotProps` 读取。详见[作用域插槽](slots.md#作用域插槽)。
 

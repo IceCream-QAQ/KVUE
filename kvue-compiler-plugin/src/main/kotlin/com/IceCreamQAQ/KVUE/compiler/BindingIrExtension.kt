@@ -74,8 +74,9 @@ private class BindingTransformer(
         val name: String?, val isVal: Boolean?, val setterVisible: Boolean?,
     )
 
-    /** Unwrap compiler staging only. Core checks every leaf before the value is widened to Any. */
+    /** Follow immutable initializers once. Delegated reads and user calls stay opaque. */
     private fun values(argument: IrExpression): List<DomainValue> = buildList {
+        val expanded = mutableSetOf<IrVariable>()
         fun visit(value: IrExpression) {
             when (value) {
                 is IrWhen -> return value.branches.forEach { visit(it.result) }
@@ -85,9 +86,15 @@ private class BindingTransformer(
                     return
                 }
                 is IrTypeOperatorCall -> if (value.operator == IrTypeOperator.IMPLICIT_CAST) return visit(value.argument)
-                is IrGetValue -> (value.symbol.owner as? IrVariable)?.takeIf {
-                    it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE
-                }?.initializer?.let { return visit(it) }
+                is IrGetValue -> {
+                    val local = value.symbol.owner as? IrVariable
+                    val initializer = local?.initializer
+                    if (local != null && initializer != null && !local.isVar &&
+                        (local.origin == IrDeclarationOrigin.DEFINED || local.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)) {
+                        if (expanded.add(local)) visit(initializer)
+                        return
+                    }
+                }
                 is IrConst -> if (value.value == null) return
                 else -> Unit
             }

@@ -1,5 +1,25 @@
 'use strict';
 
+// Ask the checker for the *merged* fields, but check provenance on every
+// constituent: an intersection need not have a symbol of its own.
+function recordFields(type, { ts, checker, program, fieldType }) {
+  const parts = type.isIntersection() ? type.types : [type];
+  for (const part of parts) {
+    if (!(part.flags & ts.TypeFlags.Object)) return null;
+    const symbol = part.getSymbol();
+    if (!symbol?.declarations?.length || symbol.flags & ts.SymbolFlags.Class ||
+        symbol.declarations.some(d => program.isSourceFileDefaultLibrary(d.getSourceFile()) ||
+          /\/node_modules\/(?:@vue\/|vue\/)/.test(d.getSourceFile().fileName.replaceAll('\\', '/'))) ||
+        part.getCallSignatures().length || part.getConstructSignatures().length ||
+        checker.getIndexInfosOfType(part).length) return null;
+  }
+  const fields = type.getProperties();
+  if (!fields.length || fields.some(f => !(f.flags & ts.SymbolFlags.Property) ||
+      !/^[A-Za-z_]\w*(?:-\w+)*$/.test(f.name) || /^_+$/.test(f.name) || f.name === '__proto__' ||
+      fieldType(f).flags & ts.TypeFlags.Never)) return null;
+  return fields;
+}
+
 // Follow input data and getter results. A callback parameter or slot by itself cannot
 // establish an output type. The checker Type object distinguishes shadowed T declarations.
 function carriesParameter(type, parameter, context, seen = new Set(), depth = 0) {
@@ -12,14 +32,13 @@ function carriesParameter(type, parameter, context, seen = new Set(), depth = 0)
     const nonNull = type.types.filter(t => !(t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)));
     return (record || nonNull.length === 1) && nonNull.some(carries);
   }
-  if (!(type.flags & ts.TypeFlags.Object)) return false;
+  if (!(type.flags & ts.TypeFlags.Object) && !type.isIntersection()) return false;
   if (checker.isArrayType(type)) return carries(checker.getTypeArguments(type)[0]);
   const calls = type.getCallSignatures();
   if (calls.length) return calls.length === 1 && !calls[0].typeParameters?.length &&
     (carries(checker.getReturnTypeOfSignature(calls[0])) || (record && calls[0].parameters.some(p => carries(fieldType(p)))));
-  if (checker.getIndexInfosOfType(type).length || type.getConstructSignatures().length) return false;
-  const fields = type.getProperties();
-  return fields.length <= 32 && fields.some(field => carries(fieldType(field)));
+  const fields = recordFields(type, context);
+  return !!fields && fields.length <= 32 && fields.some(field => carries(fieldType(field)));
 }
 
 // A checker Type identifies an instantiation, including aliased and recursive references.
@@ -28,22 +47,16 @@ function recordRegistry({ ts, checker, program, name, parameters, warn, toKotlin
   const list = [];
   const byType = new Map();
   const resolve = (type, depth, member) => {
-    if (!(type.flags & ts.TypeFlags.Object) || !member || member.startsWith('expose:')) return null;
+    if (!member || member.startsWith('expose:')) return null;
     if (byType.has(type)) return byType.get(type);
-    const symbol = type.getSymbol();
-    if (!symbol || symbol.flags & ts.SymbolFlags.Class || !symbol.declarations?.length ||
-        symbol.declarations.some(d => program.isSourceFileDefaultLibrary(d.getSourceFile()) ||
-          /\/node_modules\/(?:@vue\/|vue\/)/.test(d.getSourceFile().fileName.replaceAll('\\', '/'))) ||
-        type.getConstructSignatures().length || checker.getIndexInfosOfType(type).length) return null;
-    const fields = type.getProperties();
-    if (!fields.length || fields.some(f => !(f.flags & ts.SymbolFlags.Property) ||
-        !/^[A-Za-z_]\w*$/.test(f.name) || /^_+$/.test(f.name) || f.name === '__proto__')) return null;
+    const fields = recordFields(type, { ts, checker, program, fieldType });
+    if (!fields) return null;
     if (fields.length > 32 || list.length >= 24 || depth > 5) {
       warn('Record expansion limit reached. Pass the original JS object.', type);
       return null;
     }
-    let label = type.aliasSymbol?.name || symbol.name;
-    if (label.startsWith('__')) label = member.split(/[.:]/).pop();
+    let label = type.aliasSymbol?.name || type.getSymbol()?.name;
+    if (!label || label.startsWith('__')) label = member.split(/[.:]/).pop();
     label = identifier(label, 'Record');
     let classifier = name + label.charAt(0).toUpperCase() + label.slice(1);
     const base = classifier;
@@ -52,18 +65,27 @@ function recordRegistry({ ts, checker, program, name, parameters, warn, toKotlin
       classifier = base + suffix++;
     }
     names.add(packageName + '.' + classifier);
-    const args = [...parameters].filter(([parameter]) => carriesParameter(type, parameter, { ts, checker, fieldType, record: true }))
+    const args = [...parameters].filter(([parameter]) => carriesParameter(type, parameter, { ts, checker, program, fieldType, record: true }))
       .map(([, label]) => label);
     const kotlin = classifier + (args.length ? '<' + args.join(', ') + '>' : '');
     const record = { name: classifier, kotlin, typeParameters: args, typescript: typeText(type), fields: [] };
     byType.set(type, kotlin);
     list.push(record);
+    // Reserve existing member names first, independent of declaration order.
+    const members = new Set(fields.map(field => field.name));
     for (const field of fields) {
+      const base = identifier(field.name);
+      let memberName = base;
+      if (base !== field.name) {
+        let suffix = 2;
+        while (members.has(memberName)) memberName = base + suffix++;
+        members.add(memberName);
+      }
       const actual = fieldType(field);
       const mapped = toKotlin(actual, depth + 1, false);
       // A rest callback requires an adapter, which a raw external property cannot install.
       if (mapped.variadic) warn('Rest callback inside a record needs an explicit JS function.', actual);
-      record.fields.push({ name: field.name, optional: !!(field.flags & ts.SymbolFlags.Optional),
+      record.fields.push({ name: field.name, memberName, optional: !!(field.flags & ts.SymbolFlags.Optional),
         kotlin: mapped.variadic ? 'Any?' : mapped.kotlin, domain: mapped.domain, typescript: typeText(actual) });
     }
     return kotlin;
@@ -78,7 +100,8 @@ function renderRecords(records, lines, { kotlinName, kotlinString, nullable }) {
     const params = record.typeParameters.length ? '<' + record.typeParameters.join(', ') + '> ' : '';
     lines.push('external interface ' + record.kotlin + ' {');
     for (const field of record.fields) {
-      lines.push('    val ' + kotlinName(field.name) + ': ' + (field.optional ? nullable(field.kotlin) : field.kotlin));
+      if (field.name !== field.memberName) lines.push('    @kotlin.js.JsName(' + kotlinString(field.name) + ')');
+      lines.push('    val ' + kotlinName(field.memberName) + ': ' + (field.optional ? nullable(field.kotlin) : field.kotlin));
     }
     lines.push('}', '', 'fun ' + params + record.name + '(');
     for (const field of record.fields) {
@@ -87,13 +110,13 @@ function renderRecords(records, lines, { kotlinName, kotlinString, nullable }) {
           ? runtime + '.OptionalProp<' + field.kotlin + '> = ' + runtime + '.OptionalProp.Omitted'
           : nullable(field.kotlin) + ' = null';
       if (field.domain) lines.push('    @' + runtime + '.annotation.JsDomain(' + field.domain.map(kotlinString).join(', ') + ')');
-      lines.push('    ' + kotlinName(field.name) + ': ' + type + ',');
+      lines.push('    ' + kotlinName(field.memberName) + ': ' + type + ',');
     }
     let result = 'record';
-    while (record.fields.some(field => field.name === result)) result += '_';
+    while (record.fields.some(field => field.memberName === result)) result += '_';
     lines.push('): ' + record.kotlin + ' {', '    val ' + result + ': dynamic = kotlin.js.js("({})")');
     for (const field of record.fields) {
-      const arg = kotlinName(field.name);
+      const arg = kotlinName(field.memberName);
       const assignment = result + '[' + kotlinString(field.name) + '] = ' + arg;
       if (!field.optional) lines.push('    ' + assignment);
       else if (needsWrapper(field)) {

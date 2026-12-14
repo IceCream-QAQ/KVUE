@@ -80,6 +80,26 @@ export function kvueIssues(code) {
     return parts
   }
 
+  // Read only the small expression grammar understood by values(). Never
+  // mistake the first token of a larger expression for its entire result.
+  function valueEnd(start,depth=0) {
+    if(depth>64 || start>=tokens.length) return -1
+    const head=word(start)
+    if(head==='if' && pairs.has(start+1)) {
+      const other=valueEnd(pairs.get(start+1)+1,depth+1)
+      return word(other)==='else'?valueEnd(other+1,depth+1):-1
+    }
+    if(head==='when') {
+      const body=word(start+1)==='('?pairs.get(start+1)+1:start+1
+      return word(body)==='{' && pairs.has(body)?pairs.get(body)+1:-1
+    }
+    if(pairs.has(start)) return pairs.get(start)+1
+    if(word(start+1)==='(' && pairs.has(start+1)) return pairs.get(start+1)+1
+    return start+1
+  }
+  const boundary=end=>end>0 && (!word(end)||[';',',','}'].includes(word(end))||
+    code.slice(tokens[end-1].at,tokens[end].at).includes('\n'))
+
   function declare(i) {
     const name=word(i+1)
     if(!identifier.test(name??'')) return
@@ -87,31 +107,57 @@ export function kvueIssues(code) {
     if(word(j)===':') {
       if(simpleTypes.has(word(j+1))) type=word(j+1)+(word(j+2)==='?'?'?':'')
       j+=word(j+2)==='?'?3:2
-    } else if(word(j)==='='||word(j)==='by') {
+    }
+    const isVal=word(i)==='val'
+    let leaves
+    if(isVal && word(j)==='=') {
+      const end=valueEnd(j+1)
+      if(boundary(end)) {
+        // Capture at declaration time, before a nested scope can shadow a name.
+        const facts=values(j+1,end)
+        if(facts.length) leaves=[...new Set(facts)]
+      }
+    }
+    if(!type && (word(j)==='='||word(j)==='by')) {
       j++
       if(['ref','shallowRef'].includes(word(j))) {
         j++
         if(word(j)==='<' && simpleTypes.has(word(j+1))) type=word(j+1)+(word(j+2)==='?'?'?':'')
         if(word(j)==='(' && pairs.get(j)===j+2) type=literal(word(j+1))?.type
-      } else if(!word(j+1)||[';',',','}'].includes(word(j+1))||
-                code.slice(tokens[j].at,tokens[j+1].at).includes('\n')) {
+      } else if(boundary(j+1)) {
         type=literal(word(j))?.type
       }
     }
-    scope().locals.set(name,{type,isVal:word(i)==='val'})
+    scope().locals.set(name,{type,isVal,leaves})
   }
 
   function values(start,end) {
     while (['(','{'].includes(word(start)) && pairs.get(start)===end-1) { start++; end-- }
     if (word(start)==='provided' && pairs.get(start+1)===end-1) return values(start+2,end-1)
-    if (word(start)==='if' && word(start+1)==='(') {
+    if (word(start)==='if' && pairs.has(start+1)) {
       const yes=pairs.get(start+1)+1
-      let other=yes
-      while(other<end && word(other)!=='else') other=(pairs.get(other)>other ? pairs.get(other) : other)+1
-      if(other<end) return [...values(yes,other),...values(other+1,end)]
+      const other=valueEnd(yes)
+      if(other<end && word(other)==='else') return [...values(yes,other),...values(other+1,end)]
+    }
+    if(word(start)==='when') {
+      const body=word(start+1)==='('?pairs.get(start+1)+1:start+1
+      if(word(body)!=='{' || pairs.get(body)!==end-1) return []
+      const leaves=[]
+      for(let j=body+1;j<end-1;j++) {
+        if(pairs.has(j)) { j=pairs.get(j); continue }
+        if(word(j)!=='->') continue
+        const next=valueEnd(j+1)
+        if(next<0 || next>=end || !boundary(next)) return []
+        leaves.push(...values(j+1,next))
+        j=next-1
+      }
+      return leaves
     }
     if(end-start!==1) return []
+    // Keep explicit null distinct from an unknown String? initializer.
+    if(word(start)==='null') return [{type:'kotlin.Nothing',constant:null}]
     const item=literal(word(start))??lookup(word(start))
+    if(item?.leaves) return item.leaves
     return item?.type ? [{type:'kotlin.'+item.type.replace(/\?$/,''),constant:item.constant??null}] : []
   }
 

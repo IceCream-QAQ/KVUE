@@ -197,6 +197,16 @@ test('npm resolution falls back to JS, prefers declarations, and permits an expl
     const javascript = analyze({ libraries: [library] }, nodeModules).components[0];
     assert.equal(javascript.analysis, 'source');
     assert.equal(javascript.props[0].kotlin, 'String');
+    const output = path.join(directory, 'out');
+    generate({ libraries: [library] }, nodeModules, output);
+    const inputs = () => JSON.parse(fs.readFileSync(path.join(output, 'inputs.json'), 'utf8')).map(file => path.resolve(file));
+    assert.ok(inputs().includes(source));
+    assert.ok(inputs().includes(path.join(directory, 'package.json')));
+    assert.ok(inputs().includes(path.join(directory, 'index.d.cts')), 'new declaration can supersede CommonJS');
+    fs.writeFileSync(path.join(directory, 'index.d.cts'), 'export declare const FromPackage: { props: { label: BooleanConstructor }; render(): any };');
+    const preferred = generate({ libraries: [library] }, nodeModules, output).components[0];
+    assert.equal(preferred.props[0].kotlin, 'Boolean');
+    fs.unlinkSync(path.join(directory, 'index.d.cts'));
     fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: module, main: './index.cjs', types: './index.d.ts' }));
     fs.writeFileSync(path.join(directory, 'index.d.ts'), 'export declare const FromPackage: { props: { label: { type: NumberConstructor; required: true } }; render(): any };');
     const declared = analyze({ libraries: [library] }, nodeModules).components[0];
@@ -338,6 +348,44 @@ test('concrete, open, bounded and any arguments have different generated contrac
   assert.deepEqual(component('UntypedPicker').typeParameters, []);
   assert.ok(report.diagnostics.some(d => d.component === 'UntypedPicker' && d.typescript === 'any'));
   assert.equal(report.diagnosticSummary.reduce((n, item) => n + item.count, 0), report.diagnostics.length);
+});
+
+test('finite intersections keep generic inputs and original JS keys without conflating aliases', () => {
+  const picker = component('MergedPicker');
+  assert.deepEqual(picker.typeParameters, ['T']);
+  assert.equal(picker.props[0].kotlin, 'Array<out MergedPickerRow<T>>');
+  assert.equal(picker.scopedSlots[0].properties[0].kotlin, 'MergedPickerRow<T>');
+  assert.deepEqual(picker.records[0].fields.map(f => [f.name, f.memberName, f.kotlin, f.optional]), [
+    ['value', 'value', 'T', false], ['label', 'label', 'String', false], ['disabled', 'disabled', 'Boolean', true],
+    ['aria-label', 'ariaLabel2', 'String?', true], ['ariaLabel', 'ariaLabel', 'String', true],
+  ]);
+});
+
+test('intersections merge shared fields but do not manufacture invalid or open objects', t => {
+  const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kvue-intersections-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const declarations = path.join(directory, 'records.d.ts');
+  fs.writeFileSync(declarations, `
+    type Named = { id: string }
+    declare class Instance { field: string }
+    export declare const Widget: new () => {
+      $props: {
+        joined: { label?: string } & { label: string; 'aria-describedby'?: string }
+        conflict: Named & { id: number }
+        indexed: Named & { [key: string]: unknown }
+        instance: Named & Instance
+        unsafe: Named & { __proto__: string }
+        construct: Named & (new () => Named)
+        mixed: Named | { label: string }
+      }
+      $emit: {}; $slots: {}
+    }
+  `);
+  const widget = analyze({ libraries: [{ module: 'objects', package: 'objects', declarations }] }, nodeModules).components[0];
+  const props = Object.fromEntries(widget.props.map(p => [p.name, p.kotlin]));
+  const joined = widget.records.find(r => r.kotlin === props.joined);
+  assert.deepEqual(joined.fields.map(f => [f.memberName, f.optional]), [['label', false], ['ariaDescribedby', true]]);
+  for (const key of ['conflict', 'indexed', 'instance', 'unsafe', 'construct', 'mixed']) assert.equal(props[key], 'Any', key);
 });
 
 test('records terminate recursive aliases, keep omission and avoid DOM and listener false positives', t => {

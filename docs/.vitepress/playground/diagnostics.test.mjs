@@ -49,6 +49,29 @@ test('named arguments, literals and scopes survive comments and nested callbacks
   assert.deepEqual(codes('ElInput(modelValue = provided(false))'),['JS_DOMAIN'])
 })
 
+test('domain facts follow immutable aliases at declaration time and check every branch',()=>{
+  const call='ElButton(type = choice)'
+  const prefix='var ok by ref(false)\nval primary = "primary"\n'
+  for(const mode of modes) {
+    const valid=prefix+'val choice = if (ok) primary else "success"\n'+call
+    assert.deepEqual(check(valid,mode),[])
+    const invalid=valid.replace('"success"','"typo"')
+    assert.deepEqual(check(invalid,mode).map(i=>[i.code,i.offset]),[['JS_DOMAIN',invalid.lastIndexOf('choice')]])
+  }
+  for(const value of ['primary','provided(primary)','when { ok -> primary; else -> "success" }']) {
+    assert.deepEqual(codes(prefix+'val choice = '+value+'\ndiv { val primary = "bad"; '+call+' }'),[])
+  }
+  assert.deepEqual(codes('val choice: String? = null\n'+call),[])
+  assert.deepEqual(codes('val choice: String? = if (ok) null else "typo"\n'+call),['JS_DOMAIN'])
+  for(const value of ['when (ok) { true -> "bad"\nelse -> primary }','if (ok) "primary" else "bad"']) {
+    assert.deepEqual(codes(prefix+'val choice: String = '+value+'\n'+call),['JS_DOMAIN'])
+  }
+  for(const decl of ['var choice = "primary"','val choice by ref("primary")','val choice: String = resolve()']) {
+    assert.deepEqual(codes(decl+'\n'+call),['JS_DOMAIN'])
+  }
+  assert.deepEqual(codes('val choice = "bad" + suffix\n'+call),[])
+})
+
 test('unknown types, incomplete drafts and other Kotlin calls do not block K2',()=>{
   for(const source of [
     'fun main() { println("ElSwitch(vModel = flag)") }',

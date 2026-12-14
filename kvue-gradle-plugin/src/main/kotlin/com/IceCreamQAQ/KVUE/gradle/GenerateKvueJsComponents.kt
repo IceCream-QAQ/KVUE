@@ -31,10 +31,11 @@ abstract class GenerateKvueJsComponents @Inject constructor(private val exec: Ex
             val fields = library as Map<*, *>
             listOfNotNull(fields["declarations"] as? String, fields["source"] as? String)
         }.map { configuration.parentFile.resolve(it) }
-        val report = outputDirectory.file("report.json").get().asFile
-        val discovered = if (report.isFile) {
-            val previous = JsonSlurper().parse(report) as Map<*, *>
-            listOf("sources", "declarations").flatMap { (previous[it] as? List<*>).orEmpty() }.filterIsInstance<String>().map(::File)
+        val inputs = outputDirectory.file("inputs.json").get().asFile
+        val discovered = if (inputs.isFile) {
+            // Recheck even unsuccessful lookups on each build. Only snapshot
+            // files, never an entire directory that happens to match a probe.
+            (JsonSlurper().parse(inputs) as List<*>).filterIsInstance<String>().map(::File).filter(File::isFile)
         } else emptyList()
         return (explicit + discovered).distinct()
     }

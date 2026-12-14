@@ -68,9 +68,14 @@ object CallDiagnostics {
         val counts = bindings.groupingBy { it.second.prop }.eachCount()
         for (argument in arguments) {
             val domain = argument.domain
-            if (domain.isNotEmpty() && argument.values.any { !accepts(it, domain) }) {
+            if (domain.isEmpty()) continue
+            val rejected = argument.values.filterNot { accepts(it, domain) }
+            if (rejected.isNotEmpty()) {
                 val options = domain.joinToString { it.removePrefix("=") }
-                add(KvueDiagnostic("JS_DOMAIN", "'${argument.name}' requires one of $options.", argument.anchor))
+                val unproven = domain.any { it.startsWith('=') } &&
+                    rejected.all { it.type == "kotlin.String" && it.constant == null }
+                val detail = if (unproven) " Cannot verify this String statically." else ""
+                add(KvueDiagnostic("JS_DOMAIN", "'${argument.name}' requires one of $options.$detail", argument.anchor))
             }
         }
         for (name in required) {

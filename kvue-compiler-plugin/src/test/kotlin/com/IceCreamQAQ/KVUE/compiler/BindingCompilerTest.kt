@@ -87,6 +87,10 @@ class BindingCompilerTest {
             fun sample(flag: Boolean) {
                 input(2.0, if (flag) "quiet" else "solid")
                 input(variant = "solid", value = "text")
+                val solid = "solid"
+                val choice = if (flag) solid else "quiet"
+                input(2, choice)
+                input(variant = solid, value = 1)
             }
         """)
         assertEquals(ExitCode.OK, valid.exit, valid.messages)

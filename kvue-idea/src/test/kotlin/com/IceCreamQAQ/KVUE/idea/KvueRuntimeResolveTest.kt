@@ -345,10 +345,14 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
             import widgets.*
             import com.IceCreamQAQ.KVUE.vdom.RenderFun
             val content = RenderFun {
-                val entry = PickerEntry("first")
+                val entry = PickerEntry("first", ariaLabel2 = "raw", ariaLabel = "camel")
                 var current = "current"
                 Picker(entries = arrayOf(entry), vModel = current) {
-                    slots.item { val label: String = this.entry.value }
+                    slots.item {
+                        val label: String = this.entry.value
+                        val raw: String? = this.entry.ariaLabel2
+                        val camel: String? = this.entry.ariaLabel
+                    }
                 }.onUpdateModelValue { val updated: String = it }
             }
         """.trimIndent()) as KtFile
@@ -360,7 +364,7 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
               "events":[{"name":"update:modelValue","memberName":"emitUpdateModelValue","arguments":["T"],"variadic":false}],
               "slots":["item"],"scopedSlots":[{"name":"item","properties":[
                 {"name":"entry","memberName":"entry","kotlin":"PickerEntry<T>"}]}]}],
-              "schemas":[{"package":"widgets","name":"Picker","text":"package widgets\ninterface Picker<T>\nexternal interface PickerEntry<T> { val value: T }\nfun <T> PickerEntry(value: T): PickerEntry<T> = TODO()"}]}
+              "schemas":[{"package":"widgets","name":"Picker","text":"package widgets\ninterface Picker<T>\nexternal interface PickerEntry<T> {\nval value: T\n@kotlin.js.JsName(\"aria-label\") val ariaLabel2: String?\nval ariaLabel: String?\n}\nfun <T> PickerEntry(value: T, ariaLabel2: String? = null, ariaLabel: String? = null): PickerEntry<T> = TODO()"}]}
         """.trimIndent()).asJsonObject
         val root = Path.of(caller.virtualFile.parent.path)
         val imports = ExternalSnapshot(listOf(ExternalLibrary(root.resolve("kvue.components.json"), listOf(root), ExternalComponents.parse(report))))
@@ -370,6 +374,18 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
         assertEmpty(scan.diagnostics)
         WriteAction.run<RuntimeException> { service.publish(scan) }
         assertEmpty(myFixture.doHighlighting(HighlightSeverity.ERROR))
+
+        myFixture.configureByText("InvalidRecord.kt", """
+            import widgets.*
+            import com.IceCreamQAQ.KVUE.vdom.RenderFun
+            val invalid = RenderFun {
+                Picker(entries = arrayOf(PickerEntry(42)), modelValue = 42) {
+                    slots.item { this.entry.misspelled }
+                }
+            }
+        """.trimIndent())
+        val error = myFixture.doHighlighting(HighlightSeverity.ERROR).single()
+        assertEquals("misspelled", myFixture.file.text.substring(error.startOffset, error.endOffset))
     }
 
     fun testJsSchemaGenericsAlsoResolveWhenWrittenInKotlin() {
@@ -409,6 +425,26 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
             val line = source.substring(issue.startOffset).substringBefore('\n')
             assertEquals(issue.description, "KVUE: " + line.substringAfter("// EXPECT "))
         }
+    }
+
+    fun testProvidedLocalChoicesAreCheckedAtTheArgument() {
+        val source = """
+            import com.IceCreamQAQ.KVUE.*
+            import com.IceCreamQAQ.KVUE.annotation.JsDomain
+            fun button(@JsDomain("=primary", "=secondary") variant: OptionalProp<String?>) {}
+            fun use(active: Boolean) {
+                val primary = "primary"
+                val choice = if (active) primary else "secondary"
+                button(provided(primary))
+                button(provided(choice))
+                val bad = when { active -> choice; else -> "unknown" }
+                button(provided(bad))
+            }
+        """.trimIndent()
+        myFixture.configureByText("LocalChoices.kt", source)
+        val error = myFixture.doHighlighting(HighlightSeverity.ERROR).single()
+        assertEquals("KVUE: 'variant' requires one of primary, secondary.", error.description)
+        assertEquals("provided(bad)", source.substring(error.startOffset, error.endOffset))
     }
 
     fun testJsDomainsAndUnsafeUpdateDiagnostics() {

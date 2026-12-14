@@ -87,9 +87,14 @@ internal object KotlinIntegration {
             it.nodeModules.set(nodeModulesDirectory)
             it.nodeExecutable.set(node.executable)
             it.outputDirectory.set(project.layout.buildDirectory.dir(if (test) "generated/kvue/js-test-components" else "generated/kvue/js-components"))
-            it.packageInputs.from(project.fileTree(nodeModulesDirectory) { tree ->
-                tree.include("**/*.ts", "**/*.mts", "**/*.cts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx", "**/package.json")
-            })
+            // Kotlin/JS links its own main/test outputs into node_modules. Track
+            // the tool and lockfiles here, and the actual imports in localInputs.
+            it.packageInputs.from(
+                nodeModulesDirectory.map { dir -> dir.file("typescript/package.json") },
+                nodeModulesDirectory.map { dir -> dir.file("typescript/lib/typescript.js") },
+                project.rootProject.layout.buildDirectory.file("js/yarn.lock"),
+                project.rootProject.layout.projectDirectory.file("kotlin-js-store/yarn.lock"),
+            )
             it.dependsOn(project.rootProject.tasks.named("kotlinNpmInstall"), project.rootProject.tasks.named("kotlinStoreYarnLock"))
         }
         val schemas = generate.flatMap { it.outputDirectory.dir("kotlin") }

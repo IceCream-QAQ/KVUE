@@ -186,6 +186,8 @@ ElSwitch(
 生成入口用二进制保留的 `@VBind`、`@RequiredBindingProp` 和 `@JsDomain` 传递参数约束，消费其他模块中已生成的 API 时也能展开。未启用编译器插件时，绑定入口会在运行时报错，普通参数缺少联合类型和字面量检查。
 IDEA 插件通过 K2 读取相同标记，解析实参、类型关系和 setter 可见性，再按 `kvue-diagnostics-core` 的诊断结果标出对应的参数。虚拟声明与 KSP 实现使用相同的绑定签名。
 
+字符串候选值检查会沿着局部 `val` 的初始化表达式追踪别名和 `if`、`when` 的每个分支。例如，若 `variant` 允许 `"primary"` 和 `"secondary"`，可以先写 `val mode = if (active) "primary" else "secondary"`，再传入 `variant = provided(mode)`。对可变变量、委托属性、普通 `String` 形参和函数返回值，诊断会提示无法静态确定取值。可以先用 `when` 映射为已知的合法候选值。
+
 ## 生成源的可见性开关
 
 ```kotlin

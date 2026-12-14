@@ -15,7 +15,7 @@ exports.ScalarEditor = {
   props: ['modelValue', 'width'], emits: ['update:modelValue'],
   render() { return h('button', { onClick: () => this.$emit('update:modelValue', 42) }); },
 };
-exports.TextPicker = exports.Picker = exports.LimitedPicker = exports.UntypedPicker = {
+exports.MergedPicker = exports.TextPicker = exports.Picker = exports.LimitedPicker = exports.UntypedPicker = {
   props: ['entries', 'modelValue'], emits: ['update:modelValue'],
   setup(props, { emit, slots }) {
     return () => {

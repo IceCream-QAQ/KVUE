@@ -30,6 +30,17 @@ export declare const LimitedPicker: <T extends string | number>(
 ) => { __ctx?: Context<T> }
 export declare const UntypedPicker: Widget<Group<any>, Change<any>, Slots<any>>
 
+type Value<T> = { value: T; label: string }
+type Row<T> = Value<T> & {
+  disabled?: boolean
+  'aria-label'?: string | null
+  ariaLabel?: string
+}
+type Entries<T> = { entries: readonly Row<T>[] }
+export declare const MergedPicker: <T>(p: Entries<T>) => {
+  __ctx?: { props: Entries<T>; emit: {}; slots: { item?(scope: { entry: Row<T> }): unknown } }
+}
+
 type GridProps<R> = { rows: readonly R[]; rowKey: keyof R }
 type RowSlots<R> = { cell?(props: { row: R; index: number; value: unknown }): unknown }
 export declare const People: Widget<GridProps<Person>, {}, RowSlots<Person>>
