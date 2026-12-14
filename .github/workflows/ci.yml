@@ -128,6 +128,9 @@ jobs:
           name: kvue-maven
           path: .gradle/kvue-demo-repository/com/icecreamqaq/kvue/
       - name: 验证依赖解析、生产运行与错误诊断
+        env:
+          # Plugin Portal also redirects Maven Central dependencies to the throttled host.
+          ORG_GRADLE_PROJECT_kvueCompatibilityMirror: https://maven-central.storage-download.googleapis.com/maven2/
         run: node tools/kotlin-compatibility/verify.cjs "${{ matrix.kotlin }}"
 
   idea:

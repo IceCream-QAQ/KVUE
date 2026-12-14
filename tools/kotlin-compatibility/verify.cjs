@@ -20,7 +20,7 @@ const expected = new Map([
   ['2.5.0', 'kvue-compiler-plugin'],
 ]);
 
-const mavenThrottle = /Could not (?:GET|HEAD) 'https:\/\/repo\.maven\.apache\.org\/maven2\/[^'\r\n]+'\. Received status code 429\b/;
+const mavenThrottle = /Could not (?:GET|HEAD) 'https:\/\/(?:repo\.maven\.apache\.org|maven-central\.storage-download\.googleapis\.com)\/maven2\/[^'\r\n]+'\. Received status code 429\b/;
 
 function waitForMaven(seconds) {
   console.warn('Maven Central returned HTTP 429. Retrying this Gradle invocation in ' + seconds + 's.');

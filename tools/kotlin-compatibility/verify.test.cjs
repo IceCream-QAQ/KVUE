@@ -18,9 +18,11 @@ test('GET and HEAD throttling preserve the final compiler diagnostic', async () 
   assert.equal(result, diagnostic);
 });
 
-test('a successful second attempt ends the retry loop', async () => {
+test('a successful second attempt on the CI mirror ends the retry loop', async () => {
   const ok = { status: 0, output: 'BUILD SUCCESSFUL' };
-  const results = [failure('GET', 429), ok];
+  const mirror = failure('GET', 429);
+  mirror.output = mirror.output.replace('repo.maven.apache.org', 'maven-central.storage-download.googleapis.com');
+  const results = [mirror, ok];
   assert.equal(await retryMavenDownload(() => results.shift(), () => {}), ok);
 });
 
