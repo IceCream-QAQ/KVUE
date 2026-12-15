@@ -3,5 +3,5 @@ branch:
   - reg: "^master$"
     buttons:
       - name: 构建并发布 KVUE
-        description: 检查全部模块，上传 IDEA 插件到 commit 附件，并发布到 IceCream/maven。
+        description: 检查全部模块，上传 IDEA 插件快照到 commit 附件，并发布快照包到 IceCream/maven。
         event: web_trigger_publish

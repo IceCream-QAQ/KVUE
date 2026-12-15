@@ -9,7 +9,8 @@
 | 检查与 Maven 打包 | 使用 JDK 21 执行主工程和 Gradle 插件检查，再将所有 Maven 发布产物写入工作区临时仓库 |
 | Kotlin 兼容性 | 从上述仓库下载同一批产物，在六个 Kotlin 版本上分别验证依赖、KSP、生产运行和错误诊断 |
 | IDEA 插件 | 使用 2026.1 首发 SDK 编译，在四个 IDEA 环境运行测试，完成结构和二进制兼容性校验后上传同一个 ZIP |
-| 发布 GitHub Packages | `master` 推送或手动运行 `master`，所有检查成功后发布仓库默认版本 |
+| 发布 GitHub Packages 快照 | `master` 推送或手动运行 `master`，检查成功后发布同一快照版本的全部 Maven 产物 |
+| 部署文档站到 EdgeOne Pages | 原仓库配置项目名后，`master` 推送或手动运行 `master`，检查成功后首次上线，后续仅部署到预览环境 |
 | 发布 Maven Central | 原仓库推送版本标签，所有检查成功后签名、上传并等待自动发布完成 |
 
 GitHub Actions 在运行 Gradle 前为当前运行器和 TestKit 的独立环境安装[初始化脚本](../.github/gradle/central-mirror.init.gradle)，通过 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java) 解析 Central 上的插件和普通依赖。兼容性测试只从本次构建的临时仓库读取 KVUE 组件。本地默认仓库和发布地址保持不变。
@@ -20,6 +21,32 @@ Kotlin 兼容性矩阵最多同时运行两个版本。Gradle 从 Maven Central 
 
 检查阶段显式使用 `kvue.exposeGeneratedSources=false`，覆盖 IDEA 插件使用的构建模式；生成 Maven 源码包时显式设为 `true`。
 发布作业失败会使本次工作流失败，已经生成的 IDEA 插件产物仍可下载。GitHub Packages 按模块上传，失败时可能已有部分包上传。
+
+## 测试包版本
+
+非标签构建通过 [快照版本脚本](../tools/snapshot-version.sh) 为 [仓库版本](../gradle/kvue.version) 添加一次 `-SNAPSHOT` 后缀。例如，`0.0.1` 和 `0.0.1-SNAPSHOT` 均生成 `0.0.1-SNAPSHOT`。GitHub Actions 将同一版本传给检查、Maven 打包、消费工程、IDEA 插件和 GitHub Packages 发布作业。Gradle 插件标记也指向这个快照版本。
+
+本地默认版本保持不变。要在本地复现测试包构建，可在仓库根目录运行 `export ORG_GRADLE_PROJECT_kvueVersion="$(bash tools/snapshot-version.sh)"`，然后执行下方的本地打包和消费工程验证。完成后运行 `unset ORG_GRADLE_PROJECT_kvueVersion`。
+
+## 部署文档站到 EdgeOne Pages
+
+在目标工作空间的 [EdgeOne 控制台创建 API Token](https://pages.edgeone.ai/zh/document/api-token)，然后在原仓库的 **Settings → Secrets and variables → Actions** 中配置以下仓库级参数。建议先保存密钥，再设置项目名。
+
+| 类型 | 名称 | 取值 |
+| --- | --- | --- |
+| Secret | `EDGEONE_API_TOKEN` | 必填。使用目标工作空间的 API Token，只有最后一步部署会读取它。 |
+| Variable | `EDGEONE_PROJECT_NAME` | 必填。例如 `kvue-docs`。未设置时跳过整个部署作业。项目不存在时自动创建，同名项目需要使用直接上传模式。 |
+| Variable | `EDGEONE_PROJECT_AREA` | 可选。仅在新建项目时生效，留空使用平台默认值。`mainland` 为中国大陆，`overseas` 为全球（不含中国大陆），`global` 为全球。 |
+
+在 **Actions → 构建与发布 → Run workflow** 选择 `master` 可以手动触发。PR、标签和派生仓库都不会部署文档站。作业使用 JDK 21、Node.js 22 和 Bun 1.3.6 执行 `bun run build`，校验完成后直接上传 `docs/.vitepress/dist/`，包含中英文文档、Dokka、中文 Playground 和可选的 K2 编译器资源。站点部署在域名根路径。
+
+[部署脚本](../tools/edgeone/deploy.mjs) 通过 [EdgeOne SDK](https://pages.edgeone.ai/zh/document/sdk-deployment) 查询项目记录，每次构建只提交一次部署。
+
+- 新项目、空项目或首次上线明确失败时，部署到 `Production`。成功后本轮结束。
+- 项目已有成功的生产部署或预览记录时，后续只部署到 `Preview`。预览失败不会覆盖线上版本。
+- 查询失败、首次上线仍在进行或状态无法判断时，停止部署并检查 EdgeOne 控制台。工作流按分支串行执行，避免两次首次部署同时运行。
+
+部署结果和部署 ID 可在 Actions 摘要中查看。带临时访问签名的链接请从 EdgeOne 控制台打开。更换项目名或令牌所属工作空间会改变部署目标，请先核对新目标是否需要首次上线。
 
 ## 发布 Maven Central
 
@@ -61,7 +88,7 @@ gh secret set MAVEN_CENTRAL_PASSWORD --env maven-central
 
 ### 版本和触发方式
 
-[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.1`。主工程、Gradle 插件、IDEA 插件、演示工程和兼容性测试都使用这个默认值。推送 `v0.0.1` 或 `v0.0.1-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。同一正式版本发布后，后续开发应先切换到新的快照版本。
+[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.1`。推送 `v0.0.1` 或 `v0.0.1-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。发布正式版本后，可以把仓库版本更新为下一个开发版本，测试流水线会自动补齐后缀。
 
 确定要公开发布时，在已通过检查的提交上执行以下命令。请将示例版本替换为尚未发布的版本。
 
@@ -160,7 +187,7 @@ dependencyResolutionManagement {
 }
 ```
 
-然后在 `build.gradle.kts` 中使用 `id("com.icecreamqaq.kvue") version "0.0.1"` 和 `implementation("com.icecreamqaq.kvue:kvui:0.0.1")`；完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
+使用测试包时，在 `build.gradle.kts` 中使用 `id("com.icecreamqaq.kvue") version "0.0.1-SNAPSHOT"` 和 `implementation("com.icecreamqaq.kvue:kvui:0.0.1-SNAPSHOT")`。完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
 
 ## 本地验证发布任务
 
