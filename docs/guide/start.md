@@ -50,8 +50,8 @@ Set-Location examples/element-plus-demo
 ## 用项目向导创建应用
 
 1. 打开 [KVUE 的 GitHub Actions](https://github.com/IceCream-QAQ/KVUE/actions/workflows/ci.yml)，选择对应版本的一次成功构建，下载 `kvue-idea-<提交号>` 附件。
-2. 解开外层压缩包。在 IDEA 的插件设置中选择 **Install Plugin from Disk**，安装里面的 `kvue-idea-0.0.1.zip`。
-3. 选择 **新建项目 → KVUE**，先试用 KVUI 模板。已完成上一步本地打包时，仓库目录选 `KVUE/.gradle/kvue-demo-repository`。也可以选择 GitHub Packages 并按下方说明配置读取凭据。
+2. 解开外层压缩包。在 IDEA 的插件设置中选择 **Install Plugin from Disk**，安装里面的 `kvue-idea-<版本>.zip`。分支测试包的版本带有 `-SNAPSHOT`，例如 `0.0.1-SNAPSHOT`。
+3. 选择 **新建项目 → KVUE**，先试用 KVUI 模板。已完成上一步本地打包时，仓库目录选 `KVUE/.gradle/kvue-demo-repository`，版本选本地构建的 `0.0.1`。使用 GitHub Packages 测试包时，选择对应的快照版本并按下方说明配置读取凭据。
 4. 等待 Gradle 同步，运行 **KVUE 开发服务器**。打开 `App.kt`，试着修改问候语。
 
 需要 IntelliJ IDEA 2026.1 至 2026.3、Kotlin K2 及内置 Gradle 插件。详细选项见[新建工程指南](../new-project.md)。

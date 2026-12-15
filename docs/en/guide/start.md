@@ -41,8 +41,8 @@ Open [localhost:5173](http://127.0.0.1:5173). Change some text in `examples/elem
 ## Create an app in IntelliJ IDEA
 
 1. Open [KVUE builds on GitHub Actions](https://github.com/IceCream-QAQ/KVUE/actions/workflows/ci.yml). From a successful build, download the `kvue-idea-<commit>` artifact.
-2. Extract the outer archive. Under **Settings → Plugins → Install Plugin from Disk**, select the inner `kvue-idea-0.0.1.zip`.
-3. Choose **New Project → KVUE** and the KVUI template. If you built the demo, select its `.gradle/kvue-demo-repository` directory. Otherwise select GitHub Packages and configure the credentials below.
+2. Extract the outer archive. Under **Settings → Plugins → Install Plugin from Disk**, select the inner `kvue-idea-<version>.zip`. Branch builds use a snapshot version such as `0.0.1-SNAPSHOT`.
+3. Choose **New Project → KVUE** and the KVUI template. For the local demo build, select its `.gradle/kvue-demo-repository` directory and version `0.0.1`. To use a snapshot from GitHub Packages, select the matching snapshot version and configure the credentials below.
 4. Wait for Gradle sync, run **KVUE 开发服务器** (the development server) and edit `App.kt`.
 
 The plugin supports IntelliJ IDEA 2026.1 through 2026.3 with Kotlin K2 and the bundled Gradle plugin. See [Create an IDEA project](../new-project.md) for template and repository options.

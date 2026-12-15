@@ -14,7 +14,7 @@
 
 流水线顺序执行主工程和 Gradle 插件检查、本地 Maven 发布验证、IDEA 插件测试与打包，全部通过后上传插件附件并发布 Maven 包。主工程和 IDEA 构建共享生成器模块的构建目录，因此在同一工作区内顺序执行。
 
-推送和手动发布共用流水线锁，避免同时写入同一版本。Maven 和 IDEA 插件均采用 [仓库默认版本](../gradle/kvue.version)，当前为 `0.0.1`。构建号仅用于区分附件。
+推送和手动发布共用流水线锁，避免同时写入同一版本。首个阶段运行与 GitHub Actions 共用的[快照版本脚本](../tools/snapshot-version.sh)，通过 [CNB exports](https://docs.cnb.cool/zh/build/env.html) 将 `ORG_GRADLE_PROJECT_kvueVersion` 传给后续阶段。主工程、Gradle 插件、Maven 包和 IDEA 插件均使用同一快照版本。当前[仓库版本](../gradle/kvue.version)为 `0.0.1`，测试包为 `0.0.1-SNAPSHOT`。已有后缀不会重复添加。构建号仅用于区分附件。
 
 ## 构建环境
 
@@ -46,7 +46,7 @@ CNB_TOKEN 的权限受触发事件、触发者对目标制品库的权限及平�
 
 在触发构建的代码仓库中打开对应 commit 的详情和附件列表。文件名为：
 
-    kvue-idea-0.0.1-<CNB_BUILD_ID>.zip
+    kvue-idea-0.0.1-SNAPSHOT-<CNB_BUILD_ID>.zip
 
 构建流水号用于区分同一 commit 的多次重建，附件保留 30 天。下载后直接在 IDEA 插件设置中选择「从磁盘安装插件」，选中该 ZIP 即可。
 

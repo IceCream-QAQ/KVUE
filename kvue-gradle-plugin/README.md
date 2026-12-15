@@ -57,6 +57,8 @@ rootProject.name = "kvue-greeting"
 
 ### GitHub Packages
 
+The `master` workflow publishes development builds with a `-SNAPSHOT` suffix. To use one, set the plugin version below to the published snapshot, for example `0.0.1-SNAPSHOT`. The KVUI dependency follows that version automatically.
+
 Set `GITHUB_ACTOR` to your GitHub username and `GITHUB_TOKEN` to a classic personal access token with `read:packages` access. Keep the token outside the repository. Replace the local `maven { … }` entry in **both** lists above with this block.
 
 ```kotlin

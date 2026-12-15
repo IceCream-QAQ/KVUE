@@ -2,6 +2,8 @@ import argparse
 import base64
 import json
 import os
+from pathlib import Path
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -21,6 +23,18 @@ class CentralTest(unittest.TestCase):
         for invalid in ("1.0.0", "v1.2", "v1.2.3-SNAPSHOT", "v1.2.3-snapshot", "v1.2.3/foo", "v1.2.3\n"):
             with self.subTest(tag=invalid), self.assertRaises(argparse.ArgumentTypeError):
                 central.release_version(invalid)
+
+    def test_snapshot_versions(self):
+        script = Path(__file__).with_name("snapshot-version.sh")
+        for base, expected in (
+            ("0.0.1", "0.0.1-SNAPSHOT"),
+            ("1.0.0-RC1", "1.0.0-RC1-SNAPSHOT"),
+            ("1.2.3-SNAPSHOT", "1.2.3-SNAPSHOT"),
+            ("1.2.3-snapshot-SNAPSHOT", "1.2.3-SNAPSHOT"),
+        ):
+            with self.subTest(base=base), patch.dict(os.environ, ORG_GRADLE_PROJECT_kvueVersion=base):
+                # CNB passes the exact output through to Gradle, including any trailing newline.
+                self.assertEqual(subprocess.check_output(["bash", script], text=True), expected)
 
     @patch.dict(os.environ, MAVEN_CENTRAL_USERNAME="test-user", MAVEN_CENTRAL_PASSWORD="test-password")
     @patch("central.subprocess.check_output", return_value="response\n")

@@ -10,6 +10,11 @@
       by:
         - .cnb/chrome-headless.sh
   stages:
+    - name: 确定 KVUE 快照版本
+      script: bash tools/snapshot-version.sh
+      exports:
+        stdout: ORG_GRADLE_PROJECT_kvueVersion
+
     - name: 准备 Java 工具链
       script: |
         set -eu
@@ -43,16 +48,15 @@
       script: >-
         xvfb-run --auto-servernum ./gradlew -p kvue-idea
         --no-daemon --console=plain --stacktrace
-          --max-workers=2 test buildPlugin verifyIdeaCompatibility
+        --max-workers=2 test buildPlugin verifyIdeaCompatibility
 
     - name: 准备 IDEA 插件附件
       script: |
         set -eu
         test -n "${CNB_BUILD_ID:-}"
         mkdir -p build/cnb-artifacts
-          version=${ORG_GRADLE_PROJECT_kvueVersion:-$(cat gradle/kvue.version)}
-          artifact_name="kvue-idea-$version"
-          cp "kvue-idea/build/distributions/$artifact_name.zip" "build/cnb-artifacts/${artifact_name}-${CNB_BUILD_ID}.zip"
+        artifact_name="kvue-idea-${ORG_GRADLE_PROJECT_kvueVersion:?}"
+        cp "kvue-idea/build/distributions/$artifact_name.zip" "build/cnb-artifacts/${artifact_name}-${CNB_BUILD_ID}.zip"
 
     - name: 上传 IDEA 插件到 commit 附件
       if: &publish-condition >-
@@ -66,7 +70,7 @@
           - build/cnb-artifacts/*.zip
         ttl: 30
 
-    - name: 发布到 CNB Maven 制品库
+    - name: 发布快照到 CNB Maven 制品库
       if: *publish-condition
       timeout: 30m
       script: |
