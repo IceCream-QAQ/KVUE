@@ -447,6 +447,30 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
         assertEquals("provided(bad)", source.substring(error.startOffset, error.endOffset))
     }
 
+    fun testBooleanModelAllowsWideUpdatesButStillChecksTheTarget() {
+        myFixture.configureByText("BooleanModel.kt", """
+            import com.IceCreamQAQ.KVUE.*
+            import com.IceCreamQAQ.KVUE.annotation.*
+            fun switch(modelValue: Any? = null, onUpdateModelValue: ((Any) -> Unit)? = null,
+                @JsDomain("string", "number", "boolean") @VBind("modelValue", "onUpdateModelValue") vModel: Any? = null,
+                @VBind("modelValue", "onUpdateModelValue") bindModelValue: Any? = null) {}
+            fun use() {
+                var enabled by ref(true)
+                val state = ref(false)
+                switch(vModel = enabled)
+                switch(bindModelValue = state.value)
+                val fixed by ref(true)
+                switch(vModel = fixed)
+                var nullable: Boolean? = null
+                switch(vModel = nullable)
+            }
+        """.trimIndent())
+        val issues = myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description.orEmpty() }
+        assertEquals(issues.toString(), 2, issues.size)
+        assertTrue(issues.toString(), issues.any { "'fixed' is read-only" in it })
+        assertTrue(issues.toString(), issues.any { "cannot be assigned to 'nullable'" in it })
+    }
+
     fun testJsDomainsAndUnsafeUpdateDiagnostics() {
         myFixture.configureByText("Unsafe.kt", """
             import com.IceCreamQAQ.KVUE.annotation.*

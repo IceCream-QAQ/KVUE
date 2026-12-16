@@ -23,7 +23,7 @@ fun diagnoseKvueCall(supplied: Array<String>, required: Array<String>, arguments
             prop = b.prop, event = b.event, variadic = b.variadic == true, nativeDom = b.nativeDom == true,
             reference = b.reference == true, variable = b.variable, isVal = b.isVal,
             setterVisible = b.setterVisible, acceptsEvent = b.acceptsEvent, acceptsNullableAny = b.acceptsNullableAny,
-            hasProp = b.hasProp, hasEventValue = b.hasEventValue,
+            hasProp = b.hasProp, hasEventValue = b.hasEventValue, booleanTarget = b.booleanTarget == true,
         )
         val values = arg.values.unsafeCast<Array<dynamic>>().map { value ->
             DomainValue(value.type, value.constant, value.type != null)

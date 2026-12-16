@@ -150,15 +150,15 @@ Argument evaluation order is preserved. With `vModel = obtainState().text`, the 
 
 The compiler checks writability, setter visibility, type compatibility, conflicting aliases, duplicate prop or update arguments and required controlled props. Unpaired required props use normal Kotlin argument checks. A generated binding name that collides with an existing parameter is a generation error.
 
-An update event needs at least one value. The first argument supplies the new value. After substituting generic arguments, every possible event value must fit the target. Third-party `Any` and `Any?` events cannot bind directly to narrower variables. A vararg event's first value is checked as `Any?`. Native KVUI forms use a separate `nativeDom` marker because Vue's DOM directive determines the value.
+An update event needs at least one value. The first argument supplies the new value. The compiler checks assignments after substituting generic arguments. A vararg event's first value is checked as `Any?`. Native KVUI forms use a separate `nativeDom` marker because Vue's DOM directive determines the value.
 
-For example, an Element Plus switch can emit strings, numbers or booleans. To keep a Boolean state, handle the update explicitly.
+For `vModel` and `bindModelValue` targeting a non-nullable `Boolean`, the compiler uses `bindingBooleanValue` to convert broad update values according to JavaScript truthiness. Other component bindings still reject `Any` and `Any?` events for narrower targets. See [Boolean write-back](./guide/binding.md#boolean-write-back).
 
 ```kotlin
-ElSwitch(
-    modelValue = enabled,
-    onUpdateModelValue = { if (it is Boolean) enabled = it },
-)
+// var enabled by ref(true)
+ElSwitch(vModel = enabled)
+// After expansion
+ElSwitch(modelValue = enabled, onUpdateModelValue = { enabled = bindingBooleanValue(it) })
 ```
 
 Constants, `val`, function results, property references, indexed expressions and safe calls cannot serve as binding targets. Wrap custom access in a `var` with a getter and setter.

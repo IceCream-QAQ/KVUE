@@ -97,7 +97,7 @@ test('real Element Plus components and named slots work in an existing file',asy
   assert.equal(changed.reuse,true)
 })
 
-test('the shipped Element Plus switch accepts only Boolean updates and toggles the greeting', async()=>{
+test('the shipped Element Plus switch writes JS truthiness to its Boolean model', async()=>{
   for (const spec of Object.values(catalog)) {
     if (spec.component) assert.ok(ep[spec.component],spec.component)
   }
@@ -107,16 +107,29 @@ test('the shipped Element Plus switch accepts only Boolean updates and toggles t
   const control=content().find(node=>node.type===ep.ElSwitch)
   assert.equal(control.props.modelValue,true)
   const update=control.props['onUpdate:modelValue']
-  update('no')
-  assert.equal(plan.env.get('enabled').value,true)
-  update(false)
+  for (const value of [false, true, 0, 1, -1, 0n, NaN, '0', 'false', '', {}, [], null, undefined]) {
+    update(value)
+    assert.equal(plan.env.get('enabled').value,Boolean(value))
+  }
   assert.equal(content().find(node=>node.type===ep.ElSwitch).props.modelValue,false)
   assert.doesNotMatch(await render(plan),/你好，/)
   update(true)
   assert.match(await render(plan),/你好，KVUE！/)
   const prepared=kotlinSource(source('ElementDemo').split('@VueComponent').at(-1)).code
-  assert.match(prepared,/onUpdateModelValue = \{ if \(it is Boolean\) enabled = it \}/)
+  assert.match(prepared,/ElSwitch\(modelValue = enabled, onUpdateModelValue = \{ enabled = bindingBooleanValue\(it\) \}\)/)
   assert.doesNotMatch(prepared,/enabled = it\.unsafeCast/)
+})
+
+test('explicit model callbacks receive the unconverted payload',()=>{
+  const manual=source('ElementDemo').replace('vModel = enabled',
+    'modelValue = enabled, onUpdateModelValue = { if (it is Boolean) enabled = it }')
+  const plan=createSession()(manual,ep)
+  const update=plan.program.render()[0].slots.default().find(node=>node.type===ep.ElSwitch).props['onUpdate:modelValue']
+  update(0)
+  assert.equal(plan.env.get('enabled').value,true)
+  update(false)
+  assert.equal(plan.env.get('enabled').value,false)
+  assert.doesNotMatch(kotlinSource(manual).code,/bindingBooleanValue/)
 })
 
 test('changes to a filtered list and string interpolation update via vModel',async()=>{

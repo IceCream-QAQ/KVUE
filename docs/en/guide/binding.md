@@ -39,6 +39,36 @@ input(
 
 The type written back depends on the form element. See [native form bindings](../api/kvui.md#native-form-bindings).
 
+### Boolean write-back
+
+When `vModel` or `bindModelValue` targets a writable **non-nullable `Boolean`**, the compiler converts the update value using JavaScript's `Boolean(value)` rules before assignment. An Element Plus switch can emit booleans, numbers or strings, so you can bind it directly to a Boolean ref.
+
+```kotlin
+private var enabled by ref(true)
+
+override val body = RenderFun {
+    ElSwitch(vModel = enabled)
+}
+```
+
+| Update value | Value assigned to `enabled` |
+| --- | --- |
+| `false`, `0`, `-0`, `0n`, `NaN`, the empty string, `null`, `undefined` | `false` |
+| `true`, nonzero numbers, nonempty strings, ordinary objects and arrays | `true` |
+
+**The strings `"false"` and `"0"` both write back `true`** because they are nonempty. Only the update callback converts the value. The original value still goes to `modelValue`, so the prop must accept booleans. The usual rules still apply to `Boolean?`, other target types and named bindings such as `bindVisible`.
+
+To accept only the boolean `true` as the on state, pass `modelValue` and `onUpdateModelValue` explicitly. The callback receives the original payload.
+
+```kotlin
+ElSwitch(
+    modelValue = enabled,
+    onUpdateModelValue = { enabled = it == true },
+)
+```
+
+For a switch that uses `"on"` and `"off"`, map `modelValue` to the corresponding string and test `it == "on"` in the callback.
+
 ## Watch for changes
 
 Pass a property reference or a getter to observe a delegated property. Passing `watch(count)` would supply only its current numeric value.

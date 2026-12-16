@@ -10,7 +10,7 @@ const help = {
   RenderFun: ['RenderFun { … }', '描述界面，读取的响应式值变化时会重新渲染。'],
   ref: ['ref(initial: T)', '创建响应式状态，可以修改初始值。'],
   computed: ['computed { expression }', '根据依赖计算只读值，依赖变化时更新。'],
-  vModel: ['vModel = variable', '绑定到可写变量，输入时自动回写。'],
+  vModel: ['vModel = variable', '绑定到可写变量。非空 Boolean 目标按 JavaScript 的 Boolean(value) 规则写回。'],
   onClick: ['onClick = { … }', '点击时更新状态，例如 count += 2。'],
   input: ['input(vModel, placeholder)', '输入框的内容会写回绑定的状态。'],
   button: ['button(disabled, onClick) { … }', '可以调整按钮的禁用条件、点击行为和文字。'],
@@ -147,8 +147,9 @@ export function bindingsAt(code,at) {
     if(['val','var','fun'].includes(s)) {
       const name=val(i+1)
       if(!name || name==='body') continue
-      const type=val(i+2)===':'?aliases[val(i+3)]:null
       const first=val(i+3)
+      const type=val(i+2)===':'?aliases[val(i+3)]:
+        ['ref','shallowRef'].includes(first) && val(i+4)==='<' && val(i+6)==='>'?aliases[val(i+5)]:null
       const initial=first==='ref'||first==='shallowRef'||first==='computed'?val(i+5):first
       const inferred=s==='fun'?'fn':first==='listOf'||first==='arrayOf'?'items':
         initial?.startsWith('"')?'text':['true','false'].includes(initial)?'flag':first==='computed'||/^\d/.test(initial)?'number':'unknown'
@@ -243,13 +244,7 @@ export function suggestions(code,at,manual=false) {
             const content=def?.component ? 'Element Plus':'KVUI'
             let insert=quick[name]??(nativeVoid.has(def?.tag) || def?.component && !def.slots?.includes('default') ? name+'()' : name+' {  }')
             const modelArg=args.find(a=>a.mutable && a.type===(name==='ElSwitch'?'flag':'text'))
-            if(['input','ElInput'].includes(name) && modelArg) insert=name+'(vModel = '+modelArg.name+')'
-            if(name==='ElSwitch' && modelArg) {
-              const target = modelArg.name
-              const param = target==='it' ? 'value' : 'it'
-              insert='ElSwitch(modelValue = '+target+', onUpdateModelValue = { '+(param==='it'?'':'value -> ')+
-                'if ('+param+' is Boolean) '+target+' = '+param+' })'
-            }
+            if(['input','ElInput','ElSwitch'].includes(name) && modelArg) insert=name+'(vModel = '+modelArg.name+')'
             if(/^\s*[(\{]/.test(code.slice(end))) insert=name
             add(name,content,'method',insert)
           }

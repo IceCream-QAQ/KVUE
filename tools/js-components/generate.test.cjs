@@ -147,7 +147,7 @@ test('navigation coordinates use UTF-16 columns and survive CRLF line endings', 
 });
 
 test('discovers named, default, CommonJS, functional and plain options components', () => {
-  assert.deepEqual(report.components.filter(value => value.analysis === 'declaration' && value.module !== './controls.cjs').map(value => value.name).sort(), ['ElButton', 'ElInput', 'ElTable', 'ElTableColumn', 'ForeignCommonJs', 'ForeignCounter', 'ForeignDefault', 'ForeignFunctional', 'ForeignOptions']);
+  assert.deepEqual(report.components.filter(value => value.analysis === 'declaration' && value.module !== './controls.cjs').map(value => value.name).sort(), ['ElButton', 'ElInput', 'ElSwitch', 'ElTable', 'ElTableColumn', 'ForeignCommonJs', 'ForeignCounter', 'ForeignDefault', 'ForeignFunctional', 'ForeignOptions']);
   assert.equal(component('ForeignFunctional').kind, 'functional');
   assert.equal(component('ForeignOptions').kind, 'options');
   assert.ok(report.skipped.some(value => value.exportName === 'installer'));

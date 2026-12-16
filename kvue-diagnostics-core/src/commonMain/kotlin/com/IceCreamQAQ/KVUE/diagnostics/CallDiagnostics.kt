@@ -21,7 +21,11 @@ data class BindingFacts(
     val acceptsEvent: Boolean?, val acceptsNullableAny: Boolean?,
     // Older adapters cannot distinguish a missing callback from an incomplete expression.
     val hasProp: Boolean? = null, val hasEventValue: Boolean? = null,
-)
+    val booleanTarget: Boolean = false,
+) {
+    // vModel and bindModelValue share a prop. Named bindings keep their declared event types.
+    val booleanModel: Boolean get() = booleanTarget && prop == "modelValue"
+}
 
 data class CallArgument(
     val anchor: Int, val name: String, val domain: List<String>, val values: List<DomainValue>,
@@ -102,7 +106,7 @@ object CallDiagnostics {
                 variable == null -> continue // Leave unresolved references to Kotlin.
                 binding.isVal == true -> report("BINDING_READ_ONLY", "'$variable' is read-only; a binding needs a setter.")
                 binding.setterVisible == false -> report("BINDING_SETTER", "Setter for '$variable' is not accessible here.")
-                !binding.nativeDom && accepts == false -> report("BINDING_EVENT",
+                !binding.nativeDom && !binding.booleanModel && accepts == false -> report("BINDING_EVENT",
                     "The update event value cannot be assigned to '$variable'. Pass '$prop' and handle '$event' explicitly.")
             }
         }

@@ -39,6 +39,36 @@ input(
 
 不同表单元素的写回类型可能不同，详见 [KVUI 表单绑定](../api/kvui.md#原生表单双向绑定)。
 
+### Boolean 写回规则
+
+当 `vModel` 或 `bindModelValue` 绑定到可写的**非空 `Boolean`** 时，编译器会在写回前按 JavaScript 的 `Boolean(value)` 规则将更新值转成布尔值。例如，Element Plus 的开关允许返回布尔值、数字或字符串，仍可以直接绑定到 `ref(true)`。
+
+```kotlin
+private var enabled by ref(true)
+
+override val body = RenderFun {
+    ElSwitch(vModel = enabled)
+}
+```
+
+| 更新事件传来的值 | 写回 `enabled` |
+| --- | --- |
+| `false`、`0`、`-0`、`0n`、`NaN`、空字符串、`null`、`undefined` | `false` |
+| `true`、非零数字、非空字符串、普通对象、数组 | `true` |
+
+**字符串 `"false"` 和 `"0"` 都会写回 `true`**，因为它们都不是空字符串。转换只发生在更新回调中，传给 `modelValue` 的仍是原值。属性必须接受布尔值，目标必须可写。`Boolean?`、其他目标类型和 `bindVisible` 等具名绑定保留原有规则。
+
+如果只希望布尔值 `true` 表示开启，显式传入 `modelValue` 和 `onUpdateModelValue`，回调会收到未经转换的原值。
+
+```kotlin
+ElSwitch(
+    modelValue = enabled,
+    onUpdateModelValue = { enabled = it == true },
+)
+```
+
+如果开关使用 `"on"` 和 `"off"` 作为选项值，请在回调中明确比较 `it == "on"`，并把 `modelValue` 映射为相应的字符串。
+
 ## 监听变化
 
 监听委托属性要传属性引用或读取函数。直接传 `watch(count)` 时，参数已经是一个取出的普通数值。

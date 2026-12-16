@@ -14,6 +14,9 @@ fun checkBindingArguments(vararg arguments: Any?) {
 fun <T> requiredBindingProp(name: String): T =
     error("KVUE requires '$name' or its binding argument.")
 
+/** Default model write-back to a non-null Boolean uses JavaScript ToBoolean. */
+fun bindingBooleanValue(value: Any?): Boolean = js("!!value")
+
 /** Rest-event adapters collect their JS payloads into an array; update events use the first value. */
 fun bindingUpdateValue(arguments: Array<Any?>): Any? {
     check(arguments.isNotEmpty()) { "KVUE update event did not supply a value." }

@@ -80,7 +80,8 @@ class KvueBindingAnnotator : Annotator {
             reference, variable?.name?.asString(), variable?.isVal, visible,
             acceptsEvent = type?.let { callback?.parameterTypes?.firstOrNull()?.isSubtypeOf(it) },
             acceptsNullableAny = if (callback != null && type != null) builtinTypes.nullableAny.isSubtypeOf(type) else null,
-            hasProp = hasProp, hasEventValue = callback?.parameterTypes?.isNotEmpty() == true)
+            hasProp = hasProp, hasEventValue = callback?.parameterTypes?.isNotEmpty() == true,
+            booleanTarget = type == builtinTypes.boolean)
     }
 
     /** Collect leaves of Kotlin expressions without deciding which types or literals are allowed. */

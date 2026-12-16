@@ -66,11 +66,7 @@ class Playground : Component() {
                     }
                     div(className = "switch-row") {
                         span { text("启用计数器") }
-                        ElSwitch(
-                            modelValue = enabled,
-                            onUpdateModelValue = { if (it is Boolean) enabled = it },
-                            ariaLabel = "启用计数器",
-                        )
+                        ElSwitch(vModel = enabled, ariaLabel = "启用计数器")
                     }
                     ElAlert(
                         title = if (enabled) "交互已启用" else "计数器已暂停",

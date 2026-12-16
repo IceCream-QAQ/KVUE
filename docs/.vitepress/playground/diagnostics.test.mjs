@@ -17,7 +17,9 @@ test('both modes use the precompiled rules on unmodified Kotlin, before vModel e
     ['ElInput(modelValue = false)','JS_DOMAIN','false'],
     ['val a = "😀"\nElInput(vModel = a)','BINDING_READ_ONLY','a'],
     ['var a = "x"\nElInput(vModel = a, modelValue = "y")','BINDING_CONFLICT','a'],
-    ['var enabled by ref(true)\nElSwitch(vModel = enabled)','BINDING_EVENT','enabled'],
+    ['var state by ref("on")\nElSwitch(vModel = state)','BINDING_EVENT','state'],
+    ['val enabled by ref(true)\nElSwitch(vModel = enabled)','BINDING_READ_ONLY','enabled'],
+    ['var enabled by ref(true)\nElInput(vModel = enabled)','JS_DOMAIN','enabled'],
     ['ElInput(vModel = "literal")','BINDING_TARGET','"literal"'],
     ['ElCard { if(true) slot("header") { text("bad") } }','SLOT_PLACEMENT','slot'],
     ['ElCard { val a = "x"; slot("header") { text(a) } }','SLOT_CAPTURE','slot'],
@@ -94,11 +96,18 @@ test('shipped examples and switch completion stay valid in both modes',()=>{
     const file=sample(name)
     assert.deepEqual(check(file.slice(file.indexOf('@VueComponent')),mode),[],name)
   }
-  const source='var enabled by ref(true)\nElSw'
-  const row=suggestions(source,source.length).rows.find(row=>row.label==='ElSwitch')
-  assert.match(row.insert,/if \(it is Boolean\) enabled = it/)
-  const inserted=source.slice(0,-4)+row.insert
-  for(const mode of modes) assert.deepEqual(check(inserted,mode),[])
+  for(const declaration of ['var enabled by ref(true)', 'var enabled by ref<Boolean>(false)', 'var enabled: Boolean = true']) {
+    const source=declaration+'\nElSw'
+    const row=suggestions(source,source.length).rows.find(row=>row.label==='ElSwitch')
+    assert.equal(row.insert,'ElSwitch(vModel = enabled)')
+    const inserted=source.slice(0,-4)+row.insert
+    for(const mode of modes) assert.deepEqual(check(inserted,mode),[])
+    assert.match(kotlinSource(inserted).code,/enabled = bindingBooleanValue\(it\)/)
+  }
+  assert.deepEqual(codes('var flag: Boolean? = null\nElSwitch(vModel = flag)'),['BINDING_EVENT'])
+  assert.deepEqual(codes('var flag by ref(true)\nElSwitch(vModel = flag, onUpdateModelValue = {})'),['BINDING_CONFLICT'])
+  assert.match(kotlinSource('var it by ref(true)\nElSwitch(bindModelValue = it)').code,
+    /onUpdateModelValue = \{ value -> it = bindingBooleanValue\(value\) \}/)
 })
 
 test('required props and typed branches use catalog facts without guessing positional arguments',()=>{

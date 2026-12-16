@@ -21,7 +21,7 @@
 
 用装有 KVUE 插件的 IDEA 2026.1 至 2026.3 打开本目录并完成 Gradle 同步。可以检查以下功能。
 
-- `Playground.kt` 中的 `ElInput(vModel = name)` 和 `GreetingCard(bindName = name)` 直接绑定可写属性。`ElSwitch` 的更新事件可能返回多种类型，示例用显式回调只接收布尔值。
+- `Playground.kt` 中的 `ElInput(vModel = name)` 和 `GreetingCard(bindName = name)` 直接绑定可写属性。`ElSwitch(vModel = enabled)` 绑定非空 `Boolean`，更新时按 [JavaScript 真值规则](../../docs/guide/binding.md#boolean-写回规则)写回。
 - `src/jsMain/kotlin/demo/GreetingCard.kt`：带 `@Prop` / `@Emit` 的 class 组件，`update:name` 会回写父组件的 name。修改声明后，编辑器会更新对应的 DSL 提示。
 - 页面中的 `main`、`div`、`label`、标题和文本使用 `com.IceCreamQAQ.KVUE.kvui.*`，无需维护项目私有 HTML helper。
 - 计数器进度使用 `by computed`，说明文字由 `watch(::count)` 更新，可同时观察委托读取、计算缓存和监听回调。

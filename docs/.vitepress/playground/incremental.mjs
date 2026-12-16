@@ -175,7 +175,7 @@ class Compiler extends Parser {
     if(!spec) this.fail('未识别的组件 '+name+'，可尝试 K2 编译',t,true)
     const bindings=[]
     const used=new Set()
-    let model
+    let model, booleanModel=false
     const hasArgs=this.take('(')
     if(hasArgs) {
       while(!this.take(')')) {
@@ -190,6 +190,7 @@ class Compiler extends Parser {
           const target=this.token()
           model=this.name()
           if (!this.bindings.get(model)?.mutable) this.fail('vModel 需要可写变量',target)
+          booleanModel=this.bindings.get(model).type==='flag'
         } else {
           if (model && ['modelValue','onUpdateModelValue'].includes(key)) this.fail('不能重复绑定 modelValue',token)
           if (invalidProps.has(key) || /^on[a-z]/.test(key)) this.fail('预览不支持属性 '+key,token)
@@ -224,7 +225,7 @@ class Compiler extends Parser {
       const node={type,props,slots:content.slots}
       if(model) {
         const cell=env.get(model)
-        props['onUpdate:modelValue']=v=>{cell.value=v}
+        props['onUpdate:modelValue']=v=>{cell.value=booleanModel ? Boolean(v) : v}
         if (spec.tag) {
           node.directive=vModelDynamic
           node.value=cell.value
