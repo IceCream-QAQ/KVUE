@@ -1,23 +1,26 @@
 # KVUE × Element Plus
 
-独立的 Kotlin/JS 2.5.0 示例，使用本地 Maven 仓库中的 KVUE 和 KVUI，以及 npm 中的 Element Plus 2.14.7。依赖版本默认读取 [gradle/kvue.version](../../gradle/kvue.version)，当前为 `0.0.1`。
+该示例使用 Kotlin/JS 2.5.0、[Maven Central 上的 KVUE 0.0.1](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1) 和 npm 上的 Element Plus 2.14.7。KVUE 与 KVUI 的版本默认读取 [gradle/kvue.version](../../gradle/kvue.version)。
 
-首次使用，在仓库根目录以 JDK 21 运行，准备工作区内的开发依赖仓库：
+## 运行正式版
 
-```powershell
-.\gradlew.bat --init-script tools/publish-demo.gradle publishAllPublicationsToKvueDemoRepository :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+使用 JDK 21，在新检出的 KVUE 仓库根目录直接运行。首次构建会自动下载依赖，无需 GitHub 令牌。
+
+```bash
+./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
-然后在本目录运行：
+Windows PowerShell 下将 `./gradlew` 换为 `.\gradlew.bat`。
 
-```powershell
-.\gradlew.bat jsBrowserDevelopmentRun --continuous
-```
+打开 [localhost:5173](http://127.0.0.1:5173)。页面包含输入、开关、计数器、进度条，以及通过 props 和事件连接的原生 Kotlin 子组件。
 
-打开 http://127.0.0.1:5173。页面包含输入、开关、计数器、进度条，以及通过 props 和事件连接的原生 Kotlin 子组件。
+在仓库根目录执行 `./gradlew -p examples/element-plus-demo jsBrowserDistribution` 可生成生产构建，产物位于 `examples/element-plus-demo/build/dist/js/productionExecutable`。
 
-生产构建同样在本目录运行 `./gradlew.bat jsBrowserDistribution`，产物位于
-`build/dist/js/productionExecutable`。仓库根项目汇总各模块检查，网页运行和打包统一使用本示例。
+## 测试本地修改
+
+示例优先读取仓库内的 `.gradle/kvue-demo-repository`。要验证自己的改动，先[打包本地依赖](../../docs/guide/start.md#测试开发版本)，再运行示例。验证 Central 正式版时，请使用没有同版本本地产物的目录。
+
+## 在 IDEA 中开发
 
 用装有 KVUE 插件的 IDEA 2026.1 至 2026.3 打开本目录并完成 Gradle 同步。可以检查以下功能。
 

@@ -166,7 +166,7 @@ npm("element-plus", "2.14.7")
 `source` 可指向 JS 或 TS 源码，`declarations` 与 `source` 互斥。目前选择一个分析入口，不自动合并两者有冲突的接口。
 指定 `source` 只改变分析来源，生成的 `@JsModule` 仍使用 `module`。
 
-在消费应用目录中运行，例如已按 README 准备好本地依赖的 `examples/element-plus-demo`：
+在应用目录中执行以下任务。例如，[Element Plus 示例](./guide/start.md#本地运行示例)可以直接从 Maven Central 获取 KVUE 正式版。
 
 ```powershell
 .\gradlew.bat generateKvueJsComponents

@@ -11,7 +11,7 @@ Use IntelliJ IDEA 2026.1 through 2026.3 with Kotlin K2 and the bundled Gradle pl
 | Template | Choose **基础界面（KVUI）** for HTML elements or **Element Plus** for imported Vue components. |
 | JDK | Select JDK 21 or newer. You can add a JDK through IDEA's SDK chooser. |
 | KVUE version | Defaults to the IDEA plugin version. The runtime, KVUI, KSP processor and compiler plugin use the same release. |
-| Repository (**依赖仓库**) | For 0.0.1, change the release default from Maven Central to GitHub Packages or a local Maven repository. Snapshot builds default to GitHub Packages. |
+| Repository (**依赖仓库**) | Choose **Maven Central** for release `0.0.1`. Snapshot builds default to GitHub Packages. |
 
 Both templates have an editable name, a counter and a reset button. The Element Plus template also sets up `ElInput`, `ElButton`, `ElCard`, the npm dependency, CSS imports and component analysis.
 
@@ -19,13 +19,19 @@ The plugin includes the templates and Gradle wrapper. Creating files needs no te
 
 ## Choose a repository
 
+### Maven Central
+
+Select **Maven Central** for KVUE `0.0.1`. The wizard adds `mavenCentral()` to the plugin and dependency repository lists. No GitHub token or local build is needed.
+
+If you installed a snapshot of the IDEA plugin, set **KVUE 版本** to `0.0.1` and **依赖仓库** to **Maven Central** to use the release.
+
 ### Local Maven repository
 
-[Build the local artifacts](./guide/start.md#run-the-demo-locally) and select `.gradle/kvue-demo-repository` inside the checkout. The wizard uses a file repository without GitHub credentials. Gradle still downloads other dependencies from Maven Central, the Gradle Plugin Portal and npm.
+To try your own changes, [build the local artifacts](./guide/start.md#test-development-builds) and select `.gradle/kvue-demo-repository` inside the checkout. The wizard uses a file repository without GitHub credentials. Gradle still downloads other dependencies from Maven Central, the Gradle Plugin Portal and npm.
 
 ### GitHub Packages
 
-Set these properties in your **user-level** `~/.gradle/gradle.properties` before syncing.
+For a development snapshot such as `0.0.1-SNAPSHOT`, choose **GitHub Packages** and set the matching version. Set these properties in your **user-level** `~/.gradle/gradle.properties` before syncing.
 
 ```properties
 kvue.github.user=YOUR_GITHUB_USERNAME
@@ -33,10 +39,6 @@ kvue.github.token=YOUR_CLASSIC_PAT_WITH_READ_PACKAGES
 ```
 
 Alternatively, set `GITHUB_ACTOR` and `GITHUB_TOKEN` before starting IDEA. Explicit Gradle properties take precedence. Use a classic personal access token with `read:packages`. Keep the token out of project files. The wizard neither creates nor stores it.
-
-### Maven Central
-
-For a version already available on Central, choose this option to add `mavenCentral()` to plugin and dependency resolution. Check availability if you change the version manually.
 
 ## Run the application
 

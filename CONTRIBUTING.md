@@ -50,7 +50,7 @@
 ./gradlew '-Pkvue.exposeGeneratedSources=false' check :kvue-gradle-plugin:check
 ```
 
-如果调整了发布依赖或 Kotlin 兼容性，先完成[本地打包](README.md#运行交互示例)，再用 Node.js 运行 `node tools/kotlin-compatibility/verify.cjs`。也可以在命令后追加单个版本号，例如 `2.5.0`。这组测试会编译并运行独立应用，同时核对无效代码的报错位置。
+如果调整了发布依赖或 Kotlin 兼容性，先在仓库根目录[打包本地开发版本](docs/guide/start.md#测试开发版本)，再用 Node.js 运行 `node tools/kotlin-compatibility/verify.cjs`。也可以在命令后追加单个版本号，例如 `2.5.0`。这组测试会编译并运行独立应用，同时核对无效代码的报错位置。
 
 ### IDEA 插件
 

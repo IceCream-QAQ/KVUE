@@ -138,7 +138,7 @@ By default, TypeScript looks for declarations first and falls back to the JavaSc
 
 Paths are relative to the configuration file. If Gradle installs packages under `build/js/node_modules`, adjust the example to `./build/js/node_modules/...`. Choose only one of `source` and `declarations`. Both change the analysis input. The runtime `@JsModule` still imports from `module`.
 
-Run these tasks inside the consuming application, for example `examples/element-plus-demo` after [building local dependencies](./guide/start.md#run-the-demo-locally).
+Run these tasks inside the consuming application, for example [the Element Plus demo](./guide/start.md#run-the-demo-locally).
 
 ```bash
 ./gradlew generateKvueJsComponents

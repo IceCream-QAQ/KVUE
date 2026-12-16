@@ -17,37 +17,22 @@ Each module selects one Kotlin/JS target. An unrecognized compiler version stops
 
 ## Choose a repository
 
-For version **0.0.1**, use a local Maven repository or GitHub Packages. The Gradle Plugin Portal alone cannot resolve this release.
+### Maven Central
 
-### Local build
-
-Clone [KVUE](https://github.com/IceCream-QAQ/KVUE) and run the following from the repository root. This writes the plugin marker, implementation and matching libraries to `.gradle/kvue-demo-repository` in the checkout. It requires no publishing credentials.
-
-```bash
-./gradlew --init-script tools/publish-demo.gradle \
-  -Pkvue.exposeGeneratedSources=true \
-  publishAllPublicationsToKvueDemoRepository \
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
-```
-
-To try the included app immediately, run `./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous` and open [localhost:5173](http://127.0.0.1:5173).
-
-For a separate project, replace both instances of `/path/to/KVUE` below with the absolute path to your checkout. Gradle resolves plugins and application dependencies through separate repository lists.
+[KVUE 0.0.1](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-gradle-plugin/0.0.1) is available on Maven Central. No GitHub credentials or local publication are needed. Gradle resolves the [plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.1) separately from project dependencies. Include `mavenCentral()` in both repository lists. Keep `gradlePluginPortal()` for other plugins.
 
 **`settings.gradle.kts`**
 
 ```kotlin
 pluginManagement {
     repositories {
-        maven { url = uri("/path/to/KVUE/.gradle/kvue-demo-repository") }
-        gradlePluginPortal()
         mavenCentral()
+        gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
     repositories {
-        maven { url = uri("/path/to/KVUE/.gradle/kvue-demo-repository") }
         mavenCentral()
     }
 }
@@ -55,22 +40,7 @@ dependencyResolutionManagement {
 rootProject.name = "kvue-greeting"
 ```
 
-### GitHub Packages
-
-The `master` workflow publishes development builds with a `-SNAPSHOT` suffix. To use one, set the plugin version below to the published snapshot, for example `0.0.1-SNAPSHOT`. The KVUI dependency follows that version automatically.
-
-Set `GITHUB_ACTOR` to your GitHub username and `GITHUB_TOKEN` to a classic personal access token with `read:packages` access. Keep the token outside the repository. Replace the local `maven { … }` entry in **both** lists above with this block.
-
-```kotlin
-maven {
-    url = uri("https://maven.pkg.github.com/icecream-qaq/kvue")
-    credentials {
-        username = providers.environmentVariable("GITHUB_ACTOR").orNull
-        password = providers.environmentVariable("GITHUB_TOKEN").orNull
-    }
-    content { includeGroup("com.icecreamqaq.kvue") }
-}
-```
+If your module declares its own dependency repositories, include `mavenCentral()` there as well.
 
 ## Add the plugin to a project
 
@@ -136,6 +106,43 @@ fun main() {
 ```
 
 Run `./gradlew compileKotlinJs` to generate `GreetingVue` with KSP and compile the component. Then run `./gradlew jsBrowserDevelopmentRun --continuous` and open the URL Gradle prints. Type your name in the input to update the greeting. For a production bundle, run `./gradlew jsBrowserDistribution`.
+
+## Development builds
+
+### GitHub Packages
+
+The `master` workflow publishes snapshots to GitHub Packages. To test one, change the KVUE plugin version to the published snapshot, such as `0.0.1-SNAPSHOT`. The KVUI dependency above follows that version automatically.
+
+Set `GITHUB_ACTOR` to your GitHub username and `GITHUB_TOKEN` to a classic personal access token with `read:packages` access. Keep the token outside the repository. Add this block to both repository lists in `settings.gradle.kts` for snapshots only.
+
+```kotlin
+maven {
+    url = uri("https://maven.pkg.github.com/icecream-qaq/kvue")
+    credentials {
+        username = providers.environmentVariable("GITHUB_ACTOR").orNull
+        password = providers.environmentVariable("GITHUB_TOKEN").orNull
+    }
+    content { includeGroup("com.icecreamqaq.kvue") }
+    mavenContent { snapshotsOnly() }
+}
+```
+
+### Local build
+
+To test changes from a KVUE checkout, run these tasks at its root.
+
+```bash
+./gradlew --init-script tools/publish-demo.gradle \
+  -Pkvue.exposeGeneratedSources=true \
+  publishAllPublicationsToKvueDemoRepository \
+  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+```
+
+The [Element Plus demo](../examples/element-plus-demo/) checks `.gradle/kvue-demo-repository` before Maven Central. For a separate application, add the following entry **before** `mavenCentral()` in both repository lists and substitute the absolute path to your checkout.
+
+```kotlin
+maven { url = uri("/path/to/KVUE/.gradle/kvue-demo-repository") }
+```
 
 ## Configure generation
 

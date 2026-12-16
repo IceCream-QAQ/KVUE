@@ -51,35 +51,29 @@ class Greeting : Component() {
 
 ## 快速开始
 
-已有 Kotlin/JS 项目可以直接看[接入步骤](docs/guide/start.md#在已有工程里使用)，也可以在 [IntelliJ IDEA 中创建项目](docs/new-project.md)。
+**[KVUE 0.0.1 已发布到 Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)**，无需 GitHub 令牌或本地打包。
 
-> [!NOTE]
-> [`0.0.1`](gradle/kvue.version) 可通过 GitHub Packages 或本地 Maven 仓库使用。Maven 组名和 Gradle 插件 ID 使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入保留 `com.IceCreamQAQ.KVUE`。
+- **已有 Kotlin/JS 工程**，在插件和普通依赖的仓库列表中都加入 `mavenCentral()`，再按[接入步骤](docs/guide/start.md#在已有工程里使用)启用 KVUE。
+- **新建 IDEA 工程**，在[项目向导](docs/new-project.md)中选择版本 `0.0.1` 和 **Maven Central**。
+
+Maven 组名和 Gradle 插件 ID 使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入保留 `com.IceCreamQAQ.KVUE`。
 
 ### 运行交互示例
 
-准备好 **JDK 21**，将 `JAVA_HOME` 指向它。以下命令会把当前源码打包到仓库内的 `.gradle/kvue-demo-repository`，然后启动示例。无需配置 GitHub 令牌。
+将 `JAVA_HOME` 指向 **JDK 21**，检出正式版并启动 Element Plus 示例。
 
 ```bash
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 cd KVUE
-./gradlew --init-script tools/publish-demo.gradle \
-  -Pkvue.exposeGeneratedSources=true \
-  publishAllPublicationsToKvueDemoRepository \
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 ./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
 <details>
-<summary>Windows · PowerShell</summary>
+<summary>Windows PowerShell</summary>
 
 ```powershell
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 Set-Location KVUE
-.\gradlew.bat --init-script tools/publish-demo.gradle `
-  '-Pkvue.exposeGeneratedSources=true' `
-  publishAllPublicationsToKvueDemoRepository `
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 .\gradlew.bat -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 

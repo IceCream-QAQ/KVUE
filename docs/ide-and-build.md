@@ -83,7 +83,7 @@ Playground 在绑定改写前检查编辑器中的原始代码。两种模式都
 
 ## Gradle 插件做了什么
 
-插件 ID 为 `com.icecreamqaq.kvue`，当前版本为 `0.0.1`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
+KVUE `0.0.1` 已发布到 Maven Central。先在[插件和普通依赖的仓库列表](./guide/start.md#在已有工程里使用)中加入 `mavenCentral()`，再启用 `com.icecreamqaq.kvue`。应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。
 KVUE 插件不会替应用选择或应用这两个插件。
 
 ```kotlin
@@ -123,14 +123,14 @@ npm 准备 → generateKvueJsComponents → KSP → Kotlin/JS 编译 → 打包
 编译器插件默认启用；仅在不使用绑定语法的特殊构建中才需要 `compilerPluginEnabled.set(false)`。
 `testComponentsFile` 可单独配置测试用第三方库。一个应用模块当前选择一个 JS 目标。
 
-KVUE `0.0.1` 可通过 GitHub Packages 获取，具体配置见[在已有工程里使用](./guide/start.md#在已有工程里使用)。需要跨仓库试用时，也可发布到本机 Maven：
+若要跨仓库测试本地源码，可以在 KVUE 仓库根目录运行以下命令。
 
 ```powershell
 .\gradlew.bat publishToMavenLocal
 .\gradlew.bat -p kvue-gradle-plugin publishToMavenLocal
 ```
 
-消费方分别在 `pluginManagement.repositories` 和普通 `repositories` 中添加 `mavenLocal()`。
+仅在测试本地构建时，才需要在插件和普通依赖的仓库列表中把 `mavenLocal()` 放在 `mavenCentral()` 之前。
 插件包包含 JS 分析脚本，消费方无需复制本仓库的 `tools` 目录。
 
 需要标准 DOM 元素时，在消费方 `jsMain` 中添加
@@ -275,14 +275,14 @@ Gradle 集成为可选依赖：通过 `GradleExecutionHelperExtension.configureS
 
 - 同步时按子项目检查 `com.icecreamqaq.kvue`。对于当前 JS 目标的 main 和启用了 KSP 的 test，分别读取处理器依赖图中 `kvue-ksp` 实际选中的 `kvue-codegen-core`。例如，依赖替换可以让它与 Gradle 插件的版本不同。
 - Kotlin 组件和导入的第三方组件使用对应版本的生成器生成编辑器声明。K2 负责解析符号、类型、可见性和源码位置。`kvue-codegen-core` 将这些数据交给 `kvue-diagnostics-core`，由后者决定是否提示、提示内容和严重级别。
-- 看到 `0.0.1 adapter` 表示正在通过兼容适配器使用旧版项目生成器。看到 `bundled generator` 时，编辑器使用插件自带的生成器。可以检查同步结果、源目录归属及 JAR 是否存在。协议不兼容时需要更新 IDEA 插件。
+- Maven Central 上的 `0.0.1` 已包含声明生成和诊断接口。看到 `0.0.1 adapter` 表示解析到了缺少新版接口的早期构建，可检查本地仓库的优先级。看到 `bundled generator` 时，编辑器使用插件自带的生成器。可以检查同步结果、源目录归属及 JAR 是否存在。协议不兼容时需要更新 IDEA 插件。
 
 ### 如何确认当前使用的诊断规则
 
 | 分析状态 | 编辑器使用的规则 |
 | --- | --- |
 | `project diagnostics v1` | 使用项目规则。`v1` 表示接口版本，独立诊断包的实际版本显示在 `kvue-diagnostics-core` 后面。 |
-| `bundled diagnostics` | 使用 IDEA 插件内置的 core。已有的 `0.0.1` 缺少诊断接口，仍然可以使用原版声明生成器。 |
+| `bundled diagnostics` | 使用 IDEA 插件内置的规则。项目生成器缺少诊断接口时，仍可继续生成声明。 |
 | `IR off` | 关闭与编译器插件对应的绑定、JS 取值范围、插槽和可选属性提示。组件声明校验仍然有效。 |
 
 例如，未提供默认值的可选属性会在 `property<String>()` 上显示提示。如果组件声明本身有问题，例如 `@Emit` 的类型不符合要求，可以在分析状态中查看原因。编辑器会跳过该组件的声明，其他组件仍可补全和导航。
@@ -357,7 +357,7 @@ node tools/js-components/generate.cjs --analyze --config tools/js-components/fix
 - `gradlew :kvue-runtime:jsBrowserTest`：组件实例、props/emits、插槽延迟执行、构造上下文及具名 / 可空绑定。
 - `gradlew :kvui:check`：原生 DOM 和表单测试，以及标签声明与 `kvui/tools/generate.cjs` 的一致性检查。
 - `gradlew :js-component-importer:check`：Node 中的 TS/JS 静态分析测试、浏览器中的外部组件行为和真实 Element Plus 绑定；所有夹具归入 `tools/js-components/fixtures`。
-- `examples/element-plus-demo` 目录 `gradlew jsBrowserDistribution`：使用本地发布的依赖构建独立演示应用，验证主源码 KSP、全部 Element Plus 组件导入和生产打包。首次运行先按示例 README 准备本地仓库。
+- 在仓库根目录运行 `./gradlew -p examples/element-plus-demo jsBrowserDistribution`，验证 KSP、Element Plus 组件导入和生产打包。示例优先读取本地开发仓库，找不到对应版本时会从 Maven Central 下载。
 - 根项目的 `check` 对三种编译器 API 分别执行绑定、属性与插槽测试，覆盖写回类型、参数求值顺序、接收对象求值、访问权限与错误诊断。
 - `gradlew -p kvue-gradle-plugin test validatePlugins`：测试将插件发布到 `build/test-repository`，由独立消费项目加载，检查依赖、源码目录、任务顺序和缺失插件提示；还验证配置优先级、同一 daemon 的环境变化、配置缓存复用、两种 KSP 源目录 API、其他生成器及处理器的接线、切换模式和删除产物。
 - `gradlew -p kvue-idea test buildPlugin verifyIdeaCompatibility` 在四个 IDE 环境验证补全、导航、K2 诊断、未保存编辑、真实 KLIB、向导和 Gradle 环境透传。测试还检查 263 仅提供诊断标识符时错误的高亮位置。

@@ -78,7 +78,7 @@ To add support for another compiler, check [Kotlin's Gradle compatibility ranges
 
 ## Gradle plugin
 
-Apply Kotlin Multiplatform and the official KSP plugin explicitly alongside `com.icecreamqaq.kvue`. Configure the [plugin and dependency repositories](./guide/start.md#add-kvue-to-an-existing-project) first.
+KVUE `0.0.1` is available on Maven Central. Apply Kotlin Multiplatform and the official KSP plugin explicitly alongside `com.icecreamqaq.kvue`. Configure the [plugin and dependency repositories](./guide/start.md#add-kvue-to-an-existing-project) first.
 
 ```kotlin
 plugins {
@@ -116,14 +116,16 @@ Use `addRuntimeDependency` or `addProcessorDependency` to manage either dependen
 
 The compiler plugin is enabled by default. Only set `compilerPluginEnabled.set(false)` for builds that can omit its transformations. `testComponentsFile` configures imports for tests separately. Each module currently selects one JS target.
 
-For 0.0.1, use [GitHub Packages or a local build](./guide/start.md). To publish to your own Maven local repository, run the following in the checkout.
+To test local changes in another project, run these commands from your KVUE checkout. Skip this step for the release on Maven Central.
 
 ```bash
 ./gradlew publishToMavenLocal
 ./gradlew -p kvue-gradle-plugin publishToMavenLocal
 ```
 
-Then add `mavenLocal()` to both plugin and dependency repositories. The plugin includes the JS importer. To use HTML elements, add `implementation("com.icecreamqaq.kvue:kvui:0.0.1")` to `jsMain`. The precompiled KVUI functions use the same `@VBind` contract as generated components.
+For local testing only, put `mavenLocal()` before `mavenCentral()` in both repository lists.
+
+The plugin includes the JS importer. To use HTML elements, add `implementation("com.icecreamqaq.kvue:kvui:0.0.1")` to `jsMain`. The precompiled KVUI functions use the same `@VBind` contract as generated components.
 
 ## How bindings compile
 
@@ -244,10 +246,10 @@ IDEA inspects each subproject with the KVUE plugin. For the main JS target and K
 
 | Status | Meaning |
 | --- | --- |
-| `0.0.1 adapter` | The editor uses the older project generator through a compatibility adapter. |
+| `0.0.1 adapter` | An early build lacks the generator interface. The Maven Central release of `0.0.1` includes it. Check repository order if you see this status. |
 | `bundled generator` | The IDE uses the bundled generator. Check the sync result, source roots, JAR and protocol version. |
 | `project diagnostics v1` | The project's rules are active. `v1` identifies the interface. See `kvue-diagnostics-core` for the artifact version. |
-| `bundled diagnostics` | The IDE supplies the rules, including for older 0.0.1 generators without a diagnostics interface. |
+| `bundled diagnostics` | The IDE supplies the rules when the project lacks a compatible diagnostics interface. Maven Central’s `0.0.1` includes that interface. |
 | `IR off` | Binding, JavaScript value, slot and optional prop checks tied to IR are disabled. Declaration checks remain active. |
 
 For example, an optional prop without a default gets a diagnostic on `property<String>()`. An invalid `@Emit` can prevent generation for that component while other components retain navigation and completion. Analysis status explains failures and fallbacks. Updating project dependencies and syncing picks up rule changes. A rule that needs new K2 information may require an IDEA plugin update.

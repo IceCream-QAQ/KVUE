@@ -1,7 +1,7 @@
 # KVUI
 
 KVUE 的标准 HTML 元素封装。独立 Kotlin/JS 模块，Maven 坐标为 `com.icecreamqaq.kvue:kvui:0.0.1`，Kotlin 包名为 `com.IceCreamQAQ.KVUE.kvui`。
-首次试用尚未公开发布的版本时，请使用仓库根目录说明中的本地 Maven 仓库。
+[KVUI 0.0.1 已发布到 Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.1)。在插件和普通依赖的仓库列表中都加入 `mavenCentral()`，详见[接入指南](../docs/guide/start.md#在已有工程里使用)。
 
 ## 接入
 

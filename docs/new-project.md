@@ -21,15 +21,15 @@
 
 ## 选择依赖仓库
 
-KVUE `0.0.1` 已在 GitHub Packages 发布，暂时无法从 Maven Central 获取。请在向导中改选 **GitHub Packages**，或先[打包本地依赖](../README.md#运行交互示例)再选 **本地 Maven 仓库**。
-
 ### Maven Central
 
-使用已发布的正式版或候选版时，选择 Maven Central 即可，无需配置 GitHub 凭据。向导会在插件解析和普通依赖解析中都加入 `mavenCentral()`。如果手动修改了 KVUE 版本，请确认所选仓库中已有该版本。
+使用 KVUE `0.0.1` 正式版时，选择 **Maven Central**。向导会在插件和普通依赖的仓库列表中都加入 `mavenCentral()`，无需 GitHub 令牌或本地打包。
+
+如果安装的是带 `-SNAPSHOT` 后缀的 IDEA 插件，请同时将 **KVUE 版本** 改为 `0.0.1`，并将 **依赖仓库** 改为 **Maven Central**。
 
 ### GitHub Packages
 
-同步前，在用户目录下的 `~/.gradle/gradle.properties` 配置：
+测试 `master` 分支的开发快照时，选择 **GitHub Packages**，并填写对应的快照版本（例如 `0.0.1-SNAPSHOT`）。同步前，在用户目录下的 `~/.gradle/gradle.properties` 配置：
 
 ```properties
 kvue.github.user=你的GitHub用户名
@@ -42,7 +42,7 @@ kvue.github.token=有read:packages权限的传统类型个人访问令牌
 
 ### 本地 Maven 仓库
 
-开发 KVUE 本身时，可以先按照 [README 的本地发布步骤](../README.md#运行交互示例) 发布各模块，再在向导中选择本仓库的 `.gradle/kvue-demo-repository` 目录。
+开发 KVUE 本身时，可以先按照 [本地打包步骤](./guide/start.md#测试开发版本) 发布各模块，再在向导中选择本仓库的 `.gradle/kvue-demo-repository` 目录。
 
 本地模式直接生成文件仓库地址，不要求 GitHub 凭据。Maven Central、Gradle 插件仓库和 npm 中的其他依赖仍需下载。
 
@@ -79,7 +79,7 @@ IDEA 中的 Element Plus 声明分析需要可通过 `node` 命令运行的 Node
 Use IntelliJ IDEA 2026.1–2026.3 with Kotlin K2 and the bundled Gradle plugin enabled.
 
 1. Install the KVUE plugin. Choose **New Project → KVUE** and select a JDK version of 21 or later.
-2. Select **基础界面（KVUI）** for the basic starter or **Element Plus** for imported UI components. For version 0.0.1, change **依赖仓库** to GitHub Packages or a local Maven repository.
+2. Select **基础界面（KVUI）** for the basic starter or **Element Plus** for imported UI components. For the stable release, set **KVUE 版本** to `0.0.1` and **依赖仓库** to **Maven Central**. No GitHub credentials are needed.
 3. Wait for Gradle sync. Open `App.kt` to edit the component and `Main.kt` to see where Vue mounts it.
 4. Run **KVUE 开发服务器** and open [the local development server](http://127.0.0.1:5173). Run **KVUE 生产打包** to build a production bundle.
 

@@ -1,6 +1,6 @@
 # KVUI HTML elements
 
-KVUI provides typed HTML elements for Kotlin/JS. The Maven coordinate is `com.icecreamqaq.kvue:kvui:0.0.1` and the Kotlin package is `com.IceCreamQAQ.KVUE.kvui`. Start by [configuring a repository](../guide/start.md#add-kvue-to-an-existing-project).
+KVUI provides typed HTML elements for Kotlin/JS. The [Maven Central coordinate](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.1) is `com.icecreamqaq.kvue:kvui:0.0.1` and the Kotlin package is `com.IceCreamQAQ.KVUE.kvui`. Start by [configuring a repository](../guide/start.md#add-kvue-to-an-existing-project).
 
 ## Add KVUI
 

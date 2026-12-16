@@ -1,96 +1,62 @@
 # Quick start
 
-KVUE lets you build Vue 3 applications in Kotlin/JS. Try the [interactive examples](../examples.md), run the Element Plus app from source or add KVUE to your own project.
-
-::: tip Getting version 0.0.1
-Use **GitHub Packages** or a **local Maven repository** for KVUE 0.0.1. This version is not available from Maven Central. In the IDEA wizard, change the default repository to one of these two options.
-:::
+[KVUE 0.0.1 is available from Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1). You can use the release without a GitHub token or a local publication. Try the [interactive examples](../examples.md), [create an app in IntelliJ IDEA](#create-an-app-in-intellij-idea) or [add KVUE to an existing project](#add-kvue-to-an-existing-project).
 
 Set `JAVA_HOME` to **JDK 21**. The repository includes the Gradle wrapper. To analyze JavaScript components in IntelliJ IDEA, make sure the IDE can also run `node`.
 
 ## Run the demo locally
 
-Build the KVUE libraries and Gradle plugin into `.gradle/kvue-demo-repository` inside the checkout. The demo uses this directory, so you can run it without GitHub credentials.
+Check out the `v0.0.1` tag and run the Element Plus app from the repository root. Gradle downloads KVUE, KVUI and the required npm packages on the first build.
 
 ::: code-group
 
 ```bash [macOS / Linux]
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 cd KVUE
-./gradlew --init-script tools/publish-demo.gradle \
-  -Pkvue.exposeGeneratedSources=true \
-  publishAllPublicationsToKvueDemoRepository \
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 ./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
 ```powershell [Windows]
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 Set-Location KVUE
-.\gradlew.bat --init-script tools/publish-demo.gradle `
-  '-Pkvue.exposeGeneratedSources=true' `
-  publishAllPublicationsToKvueDemoRepository `
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 .\gradlew.bat -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
 :::
 
-Open [localhost:5173](http://127.0.0.1:5173). Change some text in `examples/element-plus-demo/src/jsMain/kotlin/demo/Playground.kt` and save the file. Gradle rebuilds the [demo app](https://github.com/IceCream-QAQ/KVUE/tree/master/examples/element-plus-demo) automatically.
+Open [localhost:5173](http://127.0.0.1:5173). Change some text in [Playground.kt](https://github.com/IceCream-QAQ/KVUE/blob/v0.0.1/examples/element-plus-demo/src/jsMain/kotlin/demo/Playground.kt) and save it. Gradle rebuilds the demo automatically.
 
 ## Create an app in IntelliJ IDEA
 
-1. Open [KVUE builds on GitHub Actions](https://github.com/IceCream-QAQ/KVUE/actions/workflows/ci.yml). From a successful build, download the `kvue-idea-<commit>` artifact.
-2. Extract the outer archive. Under **Settings → Plugins → Install Plugin from Disk**, select the inner `kvue-idea-<version>.zip`. Branch builds use a snapshot version such as `0.0.1-SNAPSHOT`.
-3. Choose **New Project → KVUE** and the KVUI template. For the local demo build, select its `.gradle/kvue-demo-repository` directory and version `0.0.1`. To use a snapshot from GitHub Packages, select the matching snapshot version and configure the credentials below.
+1. Download the `kvue-idea-<commit>` artifact from the [GitHub Actions build for `v0.0.1`](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478). If the artifact has expired, [build the IDEA plugin](../ide-and-build.md#idea-compatibility) from that tag.
+2. Extract the outer archive. Under **Settings → Plugins → Install Plugin from Disk**, select the inner `kvue-idea-0.0.1.zip`.
+3. Choose **New Project → KVUE** and the KVUI template. Select version `0.0.1` and **Maven Central**. These are the defaults in the release plugin.
 4. Wait for Gradle sync, run **KVUE 开发服务器** (the development server) and edit `App.kt`.
 
 The plugin supports IntelliJ IDEA 2026.1 through 2026.3 with Kotlin K2 and the bundled Gradle plugin. See [Create an IDEA project](../new-project.md) for template and repository options.
 
 ## Add KVUE to an existing project
 
-For GitHub Packages, set `GITHUB_ACTOR` to your GitHub username and `GITHUB_TOKEN` to a classic personal access token with `read:packages` permission. Keep both in your shell or IDE environment. Never commit the token.
-
-Gradle resolves plugins and ordinary dependencies separately. Add the repository to both lists in `settings.gradle.kts`. If your project declares dependency repositories in the module build script, put the second repository there.
+Gradle resolves plugins and ordinary dependencies separately. Include `mavenCentral()` in both repository lists in `settings.gradle.kts` so Gradle can find the [KVUE plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.1) and the libraries. Keep `gradlePluginPortal()` for other plugins.
 
 ```kotlin [settings.gradle.kts]
 pluginManagement {
     repositories {
-        maven {
-            url = uri("https://maven.pkg.github.com/icecream-qaq/kvue")
-            credentials {
-                username = providers.environmentVariable("GITHUB_ACTOR").orNull
-                password = providers.environmentVariable("GITHUB_TOKEN").orNull
-            }
-            content { includeGroup("com.icecreamqaq.kvue") }
-        }
-        gradlePluginPortal()
         mavenCentral()
+        gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
     repositories {
-        maven {
-            url = uri("https://maven.pkg.github.com/icecream-qaq/kvue")
-            credentials {
-                username = providers.environmentVariable("GITHUB_ACTOR").orNull
-                password = providers.environmentVariable("GITHUB_TOKEN").orNull
-            }
-            content { includeGroup("com.icecreamqaq.kvue") }
-        }
         mavenCentral()
     }
 }
 ```
 
-For a local build, replace **both** `maven { … }` blocks with the following entry. Adjust the path to your checkout and keep the other repositories.
+If your module declares dependency repositories in `build.gradle.kts`, include `mavenCentral()` there as well.
 
-```kotlin
-maven { url = uri("/path/to/KVUE/.gradle/kvue-demo-repository") }
-```
-
-Apply the Kotlin Multiplatform, KSP and KVUE plugins. Add KVUI for typed HTML elements. KVUE supplies the runtime, processor and compiler plugin automatically.
+Apply the Kotlin Multiplatform, KSP and KVUE plugins. KVUE supplies the runtime, processor and compiler plugin automatically. The example adds [KVUI](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.1) for typed HTML elements. `kvue.version.get()` keeps it on the same version as the plugin.
 
 ```kotlin [build.gradle.kts]
 plugins {
@@ -111,3 +77,17 @@ kotlin {
 ```
 
 Now [write and mount your first component](./components.md). If your app already uses a different Kotlin version, check the [compatibility table](../ide-and-build.md#kotlin-compatibility) before changing it.
+
+## Test development builds
+
+- **GitHub Packages** hosts development snapshots with a `-SNAPSHOT` suffix. See the [Gradle plugin guide](https://github.com/IceCream-QAQ/KVUE/blob/master/kvue-gradle-plugin/README.md#github-packages) for repository and credential settings.
+- **Local Maven repository** lets you test your own changes. After you run the following command from the KVUE checkout, the demo prefers matching artifacts in `.gradle/kvue-demo-repository` over Maven Central.
+
+```bash
+./gradlew --init-script tools/publish-demo.gradle \
+  -Pkvue.exposeGeneratedSources=true \
+  publishAllPublicationsToKvueDemoRepository \
+  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+```
+
+Use a fresh checkout to test the published version again.

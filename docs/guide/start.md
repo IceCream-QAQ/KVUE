@@ -1,16 +1,12 @@
 # 快速开始
 
-KVUE 让你用 Kotlin/JS 写 Vue 3 组件。先在[交互示例](../examples.md)里点一下计数器，或者按下方步骤在自己的机器上运行同样的组件。
-
-::: tip 0.0.1 的获取方式
-当前可以使用 **GitHub Packages** 或**本地 Maven 仓库**。此版本尚未在 Maven Central 上线。使用 IDEA 向导时，请将默认的 Maven Central 改为上面两种来源之一。
-:::
+[KVUE 0.0.1 已发布到 Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)。正式版无需 GitHub 令牌，也无需先在本地打包。想先看看效果，可以试试[交互示例](../examples.md)。
 
 ## 选择起点
 
 | 你想做什么 | 建议入口 |
 | --- | --- |
-| 不配置 GitHub 读取令牌，先看看效果 | [本地运行示例](#本地运行示例) |
+| 体验包含输入框、开关和对话框的应用 | [本地运行示例](#本地运行示例) |
 | 在 IDEA 中创建新应用 | [用项目向导创建应用](#用项目向导创建应用) |
 | 给 Kotlin/JS 工程接入 KVUE | [在已有工程里使用](#在已有工程里使用) |
 
@@ -18,83 +14,57 @@ KVUE 让你用 Kotlin/JS 写 Vue 3 组件。先在[交互示例](../examples.md)
 
 ## 本地运行示例
 
-先把 KVUE 的运行库和插件打包到仓库自己的 `.gradle/kvue-demo-repository`。这一步只写本地文件，无需配置发布凭据。
+从 `v0.0.1` 标签检出示例，在仓库根目录运行以下命令。首次构建时，Gradle 会下载 KVUE、KVUI 和示例所需的 npm 依赖。
 
 ::: code-group
 
 ```bash [macOS / Linux]
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 cd KVUE
-./gradlew --init-script tools/publish-demo.gradle \
-  -Pkvue.exposeGeneratedSources=true \
-  publishAllPublicationsToKvueDemoRepository \
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
-cd examples/element-plus-demo
-./gradlew jsBrowserDevelopmentRun --continuous
+./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
 ```powershell [Windows]
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 Set-Location KVUE
-.\gradlew.bat --init-script tools/publish-demo.gradle '-Pkvue.exposeGeneratedSources=true' `
-  publishAllPublicationsToKvueDemoRepository `
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
-Set-Location examples/element-plus-demo
-.\gradlew.bat jsBrowserDevelopmentRun --continuous
+.\gradlew.bat -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
 :::
 
-打开 [localhost:5173](http://127.0.0.1:5173)。修改 `src/jsMain/kotlin/demo/Playground.kt` 中的一段文字并保存，等待 Gradle 重新构建。你也可以[直接阅读示例代码](https://github.com/IceCream-QAQ/KVUE/tree/master/examples/element-plus-demo)。
+打开 [localhost:5173](http://127.0.0.1:5173)。修改 [Playground.kt](https://github.com/IceCream-QAQ/KVUE/blob/v0.0.1/examples/element-plus-demo/src/jsMain/kotlin/demo/Playground.kt) 中的一段文字并保存，等待 Gradle 自动重新构建。
 
 ## 用项目向导创建应用
 
-1. 打开 [KVUE 的 GitHub Actions](https://github.com/IceCream-QAQ/KVUE/actions/workflows/ci.yml)，选择对应版本的一次成功构建，下载 `kvue-idea-<提交号>` 附件。
-2. 解开外层压缩包。在 IDEA 的插件设置中选择 **Install Plugin from Disk**，安装里面的 `kvue-idea-<版本>.zip`。分支测试包的版本带有 `-SNAPSHOT`，例如 `0.0.1-SNAPSHOT`。
-3. 选择 **新建项目 → KVUE**，先试用 KVUI 模板。已完成上一步本地打包时，仓库目录选 `KVUE/.gradle/kvue-demo-repository`，版本选本地构建的 `0.0.1`。使用 GitHub Packages 测试包时，选择对应的快照版本并按下方说明配置读取凭据。
+1. 从 [`v0.0.1` 的 GitHub Actions 构建](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478)下载 `kvue-idea-<提交号>` 附件。若附件已过期，可以从该标签[构建 IDEA 插件](../ide-and-build.md#idea-插件兼容性)。
+2. 解开外层压缩包。在 IDEA 的插件设置中选择 **Install Plugin from Disk**，安装里面的 `kvue-idea-0.0.1.zip`。
+3. 选择 **新建项目 → KVUE** 和 KVUI 模板，将 **KVUE 版本** 设为 `0.0.1`，**依赖仓库** 选择 **Maven Central**。正式版插件默认使用这组设置。
 4. 等待 Gradle 同步，运行 **KVUE 开发服务器**。打开 `App.kt`，试着修改问候语。
 
 需要 IntelliJ IDEA 2026.1 至 2026.3、Kotlin K2 及内置 Gradle 插件。详细选项见[新建工程指南](../new-project.md)。
 
 ## 在已有工程里使用
 
-如果选择 GitHub Packages，在当前终端或 IDE 的启动环境中配置 `GITHUB_ACTOR` 和 `GITHUB_TOKEN`。令牌使用带 `read:packages` 权限的 classic PAT，别把它写进项目文件。
-
-在 `settings.gradle.kts` 的两个仓库列表中都加入 KVUE 的仓库。第一个解析插件，第二个解析组件库及编译器依赖。如果项目在 `build.gradle.kts` 中单独管理仓库，请将普通依赖仓库配置放在实际生效的位置。
+Gradle 分开解析插件和普通依赖。在 `settings.gradle.kts` 的两个仓库列表中都加入 `mavenCentral()`，让 Gradle 能找到 [KVUE 插件标记](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.1)和运行库。保留 `gradlePluginPortal()` 以解析其他插件。
 
 ```kotlin [settings.gradle.kts]
 pluginManagement {
     repositories {
-        maven {
-            url = uri("https://maven.pkg.github.com/icecream-qaq/kvue")
-            credentials {
-                username = providers.environmentVariable("GITHUB_ACTOR").orNull
-                password = providers.environmentVariable("GITHUB_TOKEN").orNull
-            }
-            content { includeGroup("com.icecreamqaq.kvue") }
-        }
-        gradlePluginPortal()
         mavenCentral()
+        gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
     repositories {
-        maven {
-            url = uri("https://maven.pkg.github.com/icecream-qaq/kvue")
-            credentials {
-                username = providers.environmentVariable("GITHUB_ACTOR").orNull
-                password = providers.environmentVariable("GITHUB_TOKEN").orNull
-            }
-            content { includeGroup("com.icecreamqaq.kvue") }
-        }
         mavenCentral()
     }
 }
 ```
 
-使用本地仓库时，将两个 `maven { … }` 分别替换为指向本地目录的 `maven { url = uri("/path/to/KVUE/.gradle/kvue-demo-repository") }`，保留其他仓库。
+如果模块在 `build.gradle.kts` 中自行声明了依赖仓库，也请在该模块的 `repositories` 中加入 `mavenCentral()`。
 
-在 `build.gradle.kts` 中启用 Kotlin Multiplatform、KSP 和 KVUE，再添加标准元素库 KVUI。KVUE 插件会自动添加运行库、处理器和与 Kotlin 版本匹配的编译器插件。
+在 `build.gradle.kts` 中启用 Kotlin Multiplatform、KSP 和 KVUE。KVUE 会自动添加运行库、处理器和匹配的编译器插件。示例显式添加 [KVUI](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.1)，通过 `kvue.version.get()` 跟随 KVUE 插件版本。
 
 ```kotlin [build.gradle.kts]
 plugins {
@@ -109,9 +79,23 @@ kotlin {
         binaries.executable()
     }
     sourceSets.jsMain.dependencies {
-        implementation("com.icecreamqaq.kvue:kvui:0.0.1")
+        implementation("com.icecreamqaq.kvue:kvui:${kvue.version.get()}")
     }
 }
 ```
 
-下一步[编写并挂载第一个组件](./components.md)。已有工程可以先查看 [Kotlin 兼容性](../ide-and-build.md#kotlin-兼容性)，无需为示例强制升级 Kotlin。
+下一步[编写并挂载第一个组件](./components.md)。已有工程可以先查看 [Kotlin 兼容性](../ide-and-build.md#kotlin-兼容性)。
+
+## 测试开发版本
+
+- **GitHub Packages** 提供带 `-SNAPSHOT` 后缀的开发快照。仓库和读取凭据的配置见 [Gradle 插件指南](https://github.com/IceCream-QAQ/KVUE/blob/master/kvue-gradle-plugin/README.md#github-packages)。
+- **本地 Maven 仓库** 适合测试自己修改的源码。在 KVUE 仓库根目录执行下方命令后，示例会优先使用 `.gradle/kvue-demo-repository` 里的同版本产物。
+
+```bash
+./gradlew --init-script tools/publish-demo.gradle \
+  -Pkvue.exposeGeneratedSources=true \
+  publishAllPublicationsToKvueDemoRepository \
+  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+```
+
+若想重新验证 Central 上的正式版，可以在新检出的目录中运行示例。

@@ -47,15 +47,11 @@ Kotlin Symbol Processing (KSP) generates `GreetingVue`. To mount it, call `creat
 
 ## Run the demo
 
-Set `JAVA_HOME` to a **JDK 21** installation. The following commands build KVUE from source into `.gradle/kvue-demo-repository` inside the checkout, then start the Element Plus app. No GitHub token is needed.
+Set `JAVA_HOME` to **JDK 21** and check out the release. Gradle downloads [KVUE 0.0.1 from Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1) without GitHub credentials or a local build.
 
 ```bash
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 cd KVUE
-./gradlew --init-script tools/publish-demo.gradle \
-  -Pkvue.exposeGeneratedSources=true \
-  publishAllPublicationsToKvueDemoRepository \
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 ./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
@@ -63,12 +59,8 @@ cd KVUE
 <summary>Windows PowerShell</summary>
 
 ```powershell
-git clone https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 Set-Location KVUE
-.\gradlew.bat --init-script tools/publish-demo.gradle `
-  '-Pkvue.exposeGeneratedSources=true' `
-  publishAllPublicationsToKvueDemoRepository `
-  :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 .\gradlew.bat -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
 
@@ -78,7 +70,7 @@ Open [localhost:5173](http://127.0.0.1:5173). Toggle the switch, focus the input
 
 ## Use KVUE in your own project
 
-Get [`0.0.1`](gradle/kvue.version) from **GitHub Packages** or build it locally as shown above. See the [Gradle plugin guide](kvue-gradle-plugin/README.md) for the repositories, plugins and dependencies, or [create a project in IntelliJ IDEA](docs/en/new-project.md). The plugin ID and Maven group use lowercase `com.icecreamqaq.kvue`. Kotlin imports use `com.IceCreamQAQ.KVUE`.
+For release `0.0.1`, add `mavenCentral()` to both plugin and dependency repositories. See the [Gradle plugin guide](kvue-gradle-plugin/README.md) for the repositories, plugins and dependencies, or [create a project in IntelliJ IDEA](docs/en/new-project.md). The plugin ID and Maven group use lowercase `com.icecreamqaq.kvue`. Kotlin imports use `com.IceCreamQAQ.KVUE`.
 
 | Topic | What you can do |
 | --- | --- |
