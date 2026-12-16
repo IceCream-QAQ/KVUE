@@ -9,7 +9,9 @@ import { withBase } from 'vitepress'
 
 # API reference
 
-Maven coordinates start with `com.icecreamqaq.kvue`. Kotlin imports start with `com.IceCreamQAQ.KVUE`. Use the tables to find an API by task, or open the generated Dokka reference for signatures and overloads.
+Maven coordinates start with `com.icecreamqaq.kvue`.\
+Kotlin imports start with `com.IceCreamQAQ.KVUE`.\
+Use the tables to find an API by task, or open the generated Dokka reference for signatures and overloads.
 
 <div class="kv-reference">
   <a :href="withBase('/dokka/kvue-runtime/index.html')" target="_blank" rel="noopener"><strong>kvue-runtime</strong><span>Components, reactivity and Vue interop</span></a>

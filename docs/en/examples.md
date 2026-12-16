@@ -9,13 +9,18 @@ import LiveDemo from '../.vitepress/theme/LiveDemo.vue'
 
 # Interactive examples
 
-The examples run code compiled with Kotlin/JS, KSP and the KVUE compiler plugin. The copy button includes the package and imports. Use the reset button next to each result to create a fresh instance.
+The examples run code compiled with Kotlin/JS, KSP and the KVUE compiler plugin.\
+The copy button includes the package and imports.\
+Use the reset button next to each result to create a fresh instance.
 
-These examples share their Kotlin source with the [Playground (in Chinese)](../playground.md), so some labels inside the running components are in Chinese. Open the Playground to edit the code.
+These examples share their Kotlin source with the [Playground (in Chinese)](../playground.md), so some labels inside the running components are in Chinese.\
+Open the Playground to edit the code.
 
 ## Counter
 
-Click **+** or **−**. The event handler changes `count`, a writable property delegated to `ref`. The number between the buttons updates immediately.
+Click **+** or **−**.\
+The event handler changes `count`, a writable property delegated to `ref`.\
+The number between the buttons updates immediately.
 
 <LiveDemo :names="['Counter']" />
 
@@ -23,7 +28,8 @@ Click **+** or **−**. The event handler changes `count`, a writable property d
 
 ## Two-way binding
 
-Replace “Kotlin” with your name. The input uses `vModel` to update `name`, and the greeting reads the same property.
+Replace “Kotlin” with your name.\
+The input uses `vModel` to update `name`, and the greeting reads the same property.
 
 <LiveDemo :names="['Greeting']" />
 
@@ -31,7 +37,8 @@ Replace “Kotlin” with your name. The input uses `vModel` to update `name`, a
 
 ## Computed values
 
-Each cup costs ¥12. Change the quantity to recalculate the total with `computed`. The minus button becomes disabled when you reach one cup.
+Each cup costs ¥12. Change the quantity to recalculate the total with `computed`.\
+The minus button becomes disabled when you reach one cup.
 
 <LiveDemo :names="['Cart']" />
 
@@ -39,7 +46,9 @@ Each cup costs ¥12. Change the quantity to recalculate the total with `computed
 
 ## Filter a list
 
-Type `k` or `vue` to filter the topics. The computed list depends on `query`. A stable `key` identifies each item. Clear the input to restore the full list.
+Type `k` or `vue` to filter the topics.\
+The computed list depends on `query`. A stable `key` identifies each item.\
+Clear the input to restore the full list.
 
 <LiveDemo :names="['FilterList']" />
 
@@ -47,4 +56,4 @@ Type `k` or `vue` to filter the topics. The computed list depends on `query`. A 
 
 ## Run a complete app
 
-[Run the Element Plus demo locally](./guide/start.md#run-the-demo-locally) to try imported components, dialogs and component instance references.
+[Run the Element Plus demo locally](https://github.com/IceCream-QAQ/KVUE/blob/master/README.en.md#run-the-demo) to try imported components, dialogs and component instance references.

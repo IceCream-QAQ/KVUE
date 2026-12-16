@@ -9,7 +9,8 @@ import { withBase } from 'vitepress'
 
 # API 索引
 
-Maven 坐标使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入从 `com.IceCreamQAQ.KVUE` 开始。下表按开发任务组织，完整签名和重载见对应模块的 Dokka 文档。
+Maven 坐标使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入从 `com.IceCreamQAQ.KVUE` 开始。\
+下表按开发任务组织，完整签名和重载见对应模块的 Dokka 文档。
 
 <div class="kv-reference">
   <a :href="withBase('/dokka/kvue-runtime/index.html')" target="_blank" rel="noopener"><strong>kvue-runtime</strong><span>组件、响应式与 Vue 互操作</span></a>

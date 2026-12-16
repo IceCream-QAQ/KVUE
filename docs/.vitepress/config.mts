@@ -145,9 +145,7 @@ export default defineConfig({
           for (const t of block.children || []) {
             if (t.type !== 'link_open') continue
             const href = t.attrGet('href') || ''
-            if (href.startsWith('../README.md#')) {
-              t.attrSet('href', '/guide/start.md#本地运行示例')
-            } else if (href.startsWith('../docs/')) {
+            if (href.startsWith('../docs/')) {
               t.attrSet('href', '/' + href.slice(8))
             } else if (href.startsWith('../') && !state.env.relativePath?.includes('/')) {
               // Only top-level pages leave the docs tree with a single "../".

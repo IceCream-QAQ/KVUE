@@ -18,7 +18,9 @@ Windows PowerShell 下将 `./gradlew` 换为 `.\gradlew.bat`。
 
 ## 测试本地修改
 
-示例优先读取仓库内的 `.gradle/kvue-demo-repository`。要验证自己的改动，先[打包本地依赖](../../docs/guide/start.md#测试开发版本)，再去掉上述命令中的 `-PkvueVersion=0.0.1`，让示例跟随仓库版本。验证 Central 正式版时，请使用没有同版本本地产物的目录。
+示例优先读取仓库内的 `.gradle/kvue-demo-repository`。\
+要验证自己的改动，先[打包本地依赖](../../kvue-gradle-plugin/README.md#local-build)，再去掉上述命令中的 `-PkvueVersion=0.0.1`，让示例跟随仓库版本。\
+验证 Central 正式版时，请使用没有同版本本地产物的目录。
 
 ## 在 IDEA 中开发
 

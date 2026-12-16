@@ -17,10 +17,12 @@ class ElementDemo : Component() {
             ElInput(vModel = name, placeholder = "输入名字", clearable = true)
             ElSwitch(vModel = enabled)
             if (enabled) p { text("你好，$name！") }
-            ElButton(type = "primary", onClick = { count++ }) {
-                text("点击了 $count 次")
+            div {
+                ElButton(type = "primary", onClick = { count++ }) {
+                    text("点击了 $count 次")
+                }
+                ElButton(onClick = { count = 0 }) { text("重置") }
             }
-            ElButton(onClick = { count = 0 }) { text("重置") }
         }
     }
 }
