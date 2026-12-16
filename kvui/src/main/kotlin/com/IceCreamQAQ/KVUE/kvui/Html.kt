@@ -8,6 +8,7 @@ import com.IceCreamQAQ.KVUE.omittedBinding
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import com.IceCreamQAQ.KVUE.vdom.RenderGroup
 import com.IceCreamQAQ.KVUE.vdom.knode.ElementNode
+import com.IceCreamQAQ.KVUE.vdom.knode.StringKNode
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.FocusEvent
 import org.w3c.dom.events.KeyboardEvent
@@ -41,10 +42,10 @@ private fun ElementNode.commonProperties(
     if (onBlur != null) property("onBlur", onBlur)
 }
 
-/** Renders a native `<a>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "href", "target", "rel", "download", "hreflang", "type", "", "key")
+/** Renders a native `<a>` element with plain text. */
 fun RenderGroup.a(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -62,8 +63,43 @@ fun RenderGroup.a(
     download: String? = null,
     hrefLang: String? = null,
     type: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("a", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (href != null) node.property("href", href)
+    if (target != null) node.property("target", target)
+    if (rel != null) node.property("rel", rel)
+    if (download != null) node.property("download", download)
+    if (hrefLang != null) node.property("hreflang", hrefLang)
+    if (type != null) node.property("type", type)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<a>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "href", "target", "rel", "download", "hreflang", "type", "key", "id")
+fun RenderGroup.a(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    href: String? = null,
+    target: String? = null,
+    rel: String? = null,
+    download: String? = null,
+    hrefLang: String? = null,
+    type: String? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("a", attributes)
@@ -77,10 +113,10 @@ fun RenderGroup.a(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<abbr>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<abbr>` element with plain text. */
 fun RenderGroup.abbr(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -92,8 +128,31 @@ fun RenderGroup.abbr(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("abbr", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<abbr>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.abbr(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("abbr", attributes)
@@ -101,10 +160,10 @@ fun RenderGroup.abbr(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<address>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<address>` element with plain text. */
 fun RenderGroup.address(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -116,8 +175,31 @@ fun RenderGroup.address(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("address", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<address>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.address(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("address", attributes)
@@ -253,10 +335,10 @@ fun RenderGroup.audio(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<b>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<b>` element with plain text. */
 fun RenderGroup.b(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -268,8 +350,31 @@ fun RenderGroup.b(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("b", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<b>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.b(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("b", attributes)
@@ -303,10 +408,10 @@ fun RenderGroup.base(
     return addHtmlElement(node, key, null)
 }
 
-/** Renders a native `<bdi>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<bdi>` element with plain text. */
 fun RenderGroup.bdi(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -318,8 +423,31 @@ fun RenderGroup.bdi(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("bdi", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<bdi>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.bdi(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("bdi", attributes)
@@ -327,10 +455,10 @@ fun RenderGroup.bdi(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<bdo>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<bdo>` element with plain text. */
 fun RenderGroup.bdo(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -342,8 +470,31 @@ fun RenderGroup.bdo(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("bdo", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<bdo>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.bdo(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("bdo", attributes)
@@ -351,10 +502,10 @@ fun RenderGroup.bdo(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<blockquote>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "", "key")
+/** Renders a native `<blockquote>` element with plain text. */
 fun RenderGroup.blockquote(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -367,8 +518,33 @@ fun RenderGroup.blockquote(
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
     cite: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("blockquote", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<blockquote>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "key", "id")
+fun RenderGroup.blockquote(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    cite: String? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("blockquote", attributes)
@@ -423,10 +599,10 @@ fun RenderGroup.br(
     return addHtmlElement(node, key, null)
 }
 
-/** Renders a native `<button>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "type", "name", "value", "form", "disabled", "autofocus", "", "key")
+/** Renders a native `<button>` element with plain text. */
 fun RenderGroup.button(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -444,8 +620,43 @@ fun RenderGroup.button(
     form: String? = null,
     disabled: Boolean? = null,
     autoFocus: Boolean? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("button", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (type != null) node.property("type", type)
+    if (name != null) node.property("name", name)
+    if (value != null) node.property("value", value)
+    if (form != null) node.property("form", form)
+    if (disabled != null) node.property("disabled", disabled)
+    if (autoFocus != null) node.property("autofocus", autoFocus)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<button>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "type", "name", "value", "form", "disabled", "autofocus", "key", "id")
+fun RenderGroup.button(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    type: String? = null,
+    name: String? = null,
+    value: String? = null,
+    form: String? = null,
+    disabled: Boolean? = null,
+    autoFocus: Boolean? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("button", attributes)
@@ -487,10 +698,10 @@ fun RenderGroup.canvas(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<caption>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<caption>` element with plain text. */
 fun RenderGroup.caption(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -502,8 +713,31 @@ fun RenderGroup.caption(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("caption", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<caption>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.caption(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("caption", attributes)
@@ -511,10 +745,10 @@ fun RenderGroup.caption(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<cite>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<cite>` element with plain text. */
 fun RenderGroup.cite(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -526,8 +760,31 @@ fun RenderGroup.cite(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("cite", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<cite>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.cite(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("cite", attributes)
@@ -535,10 +792,10 @@ fun RenderGroup.cite(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<code>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<code>` element with plain text. */
 fun RenderGroup.code(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -550,8 +807,31 @@ fun RenderGroup.code(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("code", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<code>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.code(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("code", attributes)
@@ -609,10 +889,10 @@ fun RenderGroup.colgroup(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<data>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "", "key")
+/** Renders a native `<data>` element with plain text. */
 fun RenderGroup.data(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -625,8 +905,33 @@ fun RenderGroup.data(
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
     value: Any? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("data", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<data>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "key", "id")
+fun RenderGroup.data(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    value: Any? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("data", attributes)
@@ -659,10 +964,10 @@ fun RenderGroup.datalist(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<dd>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<dd>` element with plain text. */
 fun RenderGroup.dd(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -674,8 +979,31 @@ fun RenderGroup.dd(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("dd", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<dd>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.dd(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("dd", attributes)
@@ -683,10 +1011,10 @@ fun RenderGroup.dd(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<del>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "datetime", "", "key")
+/** Renders a native `<del>` element with plain text. */
 fun RenderGroup.del(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -700,8 +1028,35 @@ fun RenderGroup.del(
     onBlur: ((FocusEvent) -> Unit)? = null,
     cite: String? = null,
     dateTime: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("del", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    if (dateTime != null) node.property("datetime", dateTime)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<del>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "datetime", "key", "id")
+fun RenderGroup.del(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    cite: String? = null,
+    dateTime: String? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("del", attributes)
@@ -741,10 +1096,10 @@ fun RenderGroup.details(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<dfn>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<dfn>` element with plain text. */
 fun RenderGroup.dfn(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -756,8 +1111,31 @@ fun RenderGroup.dfn(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("dfn", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<dfn>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.dfn(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("dfn", attributes)
@@ -795,10 +1173,10 @@ fun RenderGroup.dialog(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<div>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<div>` element with plain text. */
 fun RenderGroup.div(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -810,8 +1188,31 @@ fun RenderGroup.div(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("div", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<div>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.div(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("div", attributes)
@@ -843,10 +1244,10 @@ fun RenderGroup.dl(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<dt>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<dt>` element with plain text. */
 fun RenderGroup.dt(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -858,8 +1259,31 @@ fun RenderGroup.dt(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("dt", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<dt>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.dt(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("dt", attributes)
@@ -867,10 +1291,10 @@ fun RenderGroup.dt(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<em>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<em>` element with plain text. */
 fun RenderGroup.em(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -882,8 +1306,31 @@ fun RenderGroup.em(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("em", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<em>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.em(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("em", attributes)
@@ -951,10 +1398,10 @@ fun RenderGroup.fieldset(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<figcaption>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<figcaption>` element with plain text. */
 fun RenderGroup.figcaption(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -966,8 +1413,31 @@ fun RenderGroup.figcaption(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("figcaption", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<figcaption>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.figcaption(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("figcaption", attributes)
@@ -1065,10 +1535,10 @@ fun RenderGroup.form(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<h1>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<h1>` element with plain text. */
 fun RenderGroup.h1(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1080,8 +1550,31 @@ fun RenderGroup.h1(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("h1", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<h1>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.h1(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("h1", attributes)
@@ -1089,10 +1582,10 @@ fun RenderGroup.h1(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<h2>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<h2>` element with plain text. */
 fun RenderGroup.h2(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1104,8 +1597,31 @@ fun RenderGroup.h2(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("h2", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<h2>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.h2(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("h2", attributes)
@@ -1113,10 +1629,10 @@ fun RenderGroup.h2(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<h3>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<h3>` element with plain text. */
 fun RenderGroup.h3(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1128,8 +1644,31 @@ fun RenderGroup.h3(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("h3", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<h3>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.h3(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("h3", attributes)
@@ -1137,10 +1676,10 @@ fun RenderGroup.h3(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<h4>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<h4>` element with plain text. */
 fun RenderGroup.h4(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1152,8 +1691,31 @@ fun RenderGroup.h4(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("h4", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<h4>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.h4(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("h4", attributes)
@@ -1161,10 +1723,10 @@ fun RenderGroup.h4(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<h5>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<h5>` element with plain text. */
 fun RenderGroup.h5(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1176,8 +1738,31 @@ fun RenderGroup.h5(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("h5", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<h5>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.h5(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("h5", attributes)
@@ -1185,10 +1770,10 @@ fun RenderGroup.h5(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<h6>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<h6>` element with plain text. */
 fun RenderGroup.h6(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1200,8 +1785,31 @@ fun RenderGroup.h6(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("h6", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<h6>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.h6(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("h6", attributes)
@@ -1331,10 +1939,10 @@ fun RenderGroup.html(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<i>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<i>` element with plain text. */
 fun RenderGroup.i(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1346,8 +1954,31 @@ fun RenderGroup.i(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("i", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<i>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.i(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("i", attributes)
@@ -1526,10 +2157,10 @@ fun RenderGroup.input(
     return addHtmlElement(node, key, null)
 }
 
-/** Renders a native `<ins>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "datetime", "", "key")
+/** Renders a native `<ins>` element with plain text. */
 fun RenderGroup.ins(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1543,21 +2174,20 @@ fun RenderGroup.ins(
     onBlur: ((FocusEvent) -> Unit)? = null,
     cite: String? = null,
     dateTime: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
-    content: RenderFun? = null,
+    id: String? = null,
 ): ElementNode {
     val node = htmlElement("ins", attributes)
     node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
     if (cite != null) node.property("cite", cite)
     if (dateTime != null) node.property("datetime", dateTime)
-    return addHtmlElement(node, key, content)
+    return addHtmlElement(node, key, StringKNode(content))
 }
 
-/** Renders a native `<kbd>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
-fun RenderGroup.kbd(
-    id: String? = null,
+/** Renders a native `<ins>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "datetime", "key", "id")
+fun RenderGroup.ins(
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1569,8 +2199,59 @@ fun RenderGroup.kbd(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
+    cite: String? = null,
+    dateTime: String? = null,
     key: Any? = null,
+    id: String? = null,
+    content: RenderFun? = null,
+): ElementNode {
+    val node = htmlElement("ins", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    if (dateTime != null) node.property("datetime", dateTime)
+    return addHtmlElement(node, key, content)
+}
+
+/** Renders a native `<kbd>` element with plain text. */
+fun RenderGroup.kbd(
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("kbd", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<kbd>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.kbd(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("kbd", attributes)
@@ -1578,10 +2259,10 @@ fun RenderGroup.kbd(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<label>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "for", "", "key")
+/** Renders a native `<label>` element with plain text. */
 fun RenderGroup.label(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1594,20 +2275,19 @@ fun RenderGroup.label(
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
     htmlFor: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
-    content: RenderFun? = null,
+    id: String? = null,
 ): ElementNode {
     val node = htmlElement("label", attributes)
     node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
     if (htmlFor != null) node.property("for", htmlFor)
-    return addHtmlElement(node, key, content)
+    return addHtmlElement(node, key, StringKNode(content))
 }
 
-/** Renders a native `<legend>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
-fun RenderGroup.legend(
-    id: String? = null,
+/** Renders a native `<label>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "for", "key", "id")
+fun RenderGroup.label(
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1619,8 +2299,57 @@ fun RenderGroup.legend(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
+    htmlFor: String? = null,
     key: Any? = null,
+    id: String? = null,
+    content: RenderFun? = null,
+): ElementNode {
+    val node = htmlElement("label", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (htmlFor != null) node.property("for", htmlFor)
+    return addHtmlElement(node, key, content)
+}
+
+/** Renders a native `<legend>` element with plain text. */
+fun RenderGroup.legend(
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("legend", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<legend>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.legend(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("legend", attributes)
@@ -1628,10 +2357,10 @@ fun RenderGroup.legend(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<li>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "", "key")
+/** Renders a native `<li>` element with plain text. */
 fun RenderGroup.li(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1644,8 +2373,33 @@ fun RenderGroup.li(
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
     value: Int? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("li", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<li>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "key", "id")
+fun RenderGroup.li(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    value: Int? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("li", attributes)
@@ -1740,10 +2494,10 @@ fun RenderGroup.map(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<mark>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<mark>` element with plain text. */
 fun RenderGroup.mark(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -1755,8 +2509,31 @@ fun RenderGroup.mark(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("mark", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<mark>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.mark(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("mark", attributes)
@@ -1996,10 +2773,10 @@ fun RenderGroup.optgroup(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<option>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "label", "disabled", "selected", "", "key")
+/** Renders a native `<option>` element with plain text. */
 fun RenderGroup.option(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2015,8 +2792,39 @@ fun RenderGroup.option(
     label: String? = null,
     disabled: Boolean? = null,
     selected: Boolean? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("option", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (value != null) node.property("value", value)
+    if (label != null) node.property("label", label)
+    if (disabled != null) node.property("disabled", disabled)
+    if (selected != null) node.property("selected", selected)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<option>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "value", "label", "disabled", "selected", "key", "id")
+fun RenderGroup.option(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    value: Any? = null,
+    label: String? = null,
+    disabled: Boolean? = null,
+    selected: Boolean? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("option", attributes)
@@ -2028,10 +2836,10 @@ fun RenderGroup.option(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<output>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "for", "name", "form", "", "key")
+/** Renders a native `<output>` element with plain text. */
 fun RenderGroup.output(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2046,22 +2854,21 @@ fun RenderGroup.output(
     htmlFor: String? = null,
     name: String? = null,
     form: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
-    content: RenderFun? = null,
+    id: String? = null,
 ): ElementNode {
     val node = htmlElement("output", attributes)
     node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
     if (htmlFor != null) node.property("for", htmlFor)
     if (name != null) node.property("name", name)
     if (form != null) node.property("form", form)
-    return addHtmlElement(node, key, content)
+    return addHtmlElement(node, key, StringKNode(content))
 }
 
-/** Renders a native `<p>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
-fun RenderGroup.p(
-    id: String? = null,
+/** Renders a native `<output>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "for", "name", "form", "key", "id")
+fun RenderGroup.output(
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2073,8 +2880,61 @@ fun RenderGroup.p(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
+    htmlFor: String? = null,
+    name: String? = null,
+    form: String? = null,
     key: Any? = null,
+    id: String? = null,
+    content: RenderFun? = null,
+): ElementNode {
+    val node = htmlElement("output", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (htmlFor != null) node.property("for", htmlFor)
+    if (name != null) node.property("name", name)
+    if (form != null) node.property("form", form)
+    return addHtmlElement(node, key, content)
+}
+
+/** Renders a native `<p>` element with plain text. */
+fun RenderGroup.p(
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("p", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<p>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.p(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("p", attributes)
@@ -2106,10 +2966,10 @@ fun RenderGroup.picture(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<pre>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<pre>` element with plain text. */
 fun RenderGroup.pre(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2121,8 +2981,31 @@ fun RenderGroup.pre(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("pre", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<pre>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.pre(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("pre", attributes)
@@ -2158,10 +3041,10 @@ fun RenderGroup.progress(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<q>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "", "key")
+/** Renders a native `<q>` element with plain text. */
 fun RenderGroup.q(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2174,8 +3057,33 @@ fun RenderGroup.q(
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
     cite: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("q", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (cite != null) node.property("cite", cite)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<q>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "cite", "key", "id")
+fun RenderGroup.q(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    cite: String? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("q", attributes)
@@ -2184,10 +3092,10 @@ fun RenderGroup.q(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<rp>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<rp>` element with plain text. */
 fun RenderGroup.rp(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2199,8 +3107,31 @@ fun RenderGroup.rp(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("rp", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<rp>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.rp(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("rp", attributes)
@@ -2208,10 +3139,10 @@ fun RenderGroup.rp(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<rt>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<rt>` element with plain text. */
 fun RenderGroup.rt(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2223,8 +3154,31 @@ fun RenderGroup.rt(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("rt", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<rt>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.rt(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("rt", attributes)
@@ -2232,10 +3186,10 @@ fun RenderGroup.rt(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<ruby>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<ruby>` element with plain text. */
 fun RenderGroup.ruby(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2247,8 +3201,31 @@ fun RenderGroup.ruby(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("ruby", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<ruby>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.ruby(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("ruby", attributes)
@@ -2256,10 +3233,10 @@ fun RenderGroup.ruby(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<s>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<s>` element with plain text. */
 fun RenderGroup.s(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2271,8 +3248,31 @@ fun RenderGroup.s(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("s", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<s>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.s(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("s", attributes)
@@ -2280,10 +3280,10 @@ fun RenderGroup.s(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<samp>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<samp>` element with plain text. */
 fun RenderGroup.samp(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2295,8 +3295,31 @@ fun RenderGroup.samp(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("samp", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<samp>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.samp(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("samp", attributes)
@@ -2442,10 +3465,10 @@ fun RenderGroup.select(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<small>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<small>` element with plain text. */
 fun RenderGroup.small(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2457,8 +3480,31 @@ fun RenderGroup.small(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("small", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<small>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.small(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("small", attributes)
@@ -2502,10 +3548,10 @@ fun RenderGroup.source(
     return addHtmlElement(node, key, null)
 }
 
-/** Renders a native `<span>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<span>` element with plain text. */
 fun RenderGroup.span(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2517,8 +3563,31 @@ fun RenderGroup.span(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("span", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<span>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.span(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("span", attributes)
@@ -2526,10 +3595,10 @@ fun RenderGroup.span(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<strong>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<strong>` element with plain text. */
 fun RenderGroup.strong(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2541,8 +3610,31 @@ fun RenderGroup.strong(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("strong", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<strong>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.strong(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("strong", attributes)
@@ -2578,10 +3670,10 @@ fun RenderGroup.style(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<sub>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<sub>` element with plain text. */
 fun RenderGroup.sub(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2593,8 +3685,31 @@ fun RenderGroup.sub(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("sub", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<sub>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.sub(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("sub", attributes)
@@ -2602,10 +3717,10 @@ fun RenderGroup.sub(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<summary>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<summary>` element with plain text. */
 fun RenderGroup.summary(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2617,8 +3732,31 @@ fun RenderGroup.summary(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("summary", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<summary>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.summary(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("summary", attributes)
@@ -2626,10 +3764,10 @@ fun RenderGroup.summary(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<sup>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<sup>` element with plain text. */
 fun RenderGroup.sup(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2641,8 +3779,31 @@ fun RenderGroup.sup(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("sup", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<sup>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.sup(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("sup", attributes)
@@ -2698,10 +3859,10 @@ fun RenderGroup.tbody(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<td>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "colspan", "rowspan", "headers", "", "key")
+/** Renders a native `<td>` element with plain text. */
 fun RenderGroup.td(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2716,8 +3877,37 @@ fun RenderGroup.td(
     colSpan: Int? = null,
     rowSpan: Int? = null,
     headers: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("td", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (colSpan != null) node.property("colspan", colSpan)
+    if (rowSpan != null) node.property("rowspan", rowSpan)
+    if (headers != null) node.property("headers", headers)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<td>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "colspan", "rowspan", "headers", "key", "id")
+fun RenderGroup.td(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    colSpan: Int? = null,
+    rowSpan: Int? = null,
+    headers: String? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("td", attributes)
@@ -2839,10 +4029,10 @@ fun RenderGroup.tfoot(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<th>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "colspan", "rowspan", "headers", "scope", "abbr", "", "key")
+/** Renders a native `<th>` element with plain text. */
 fun RenderGroup.th(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2859,8 +4049,41 @@ fun RenderGroup.th(
     headers: String? = null,
     scope: String? = null,
     abbr: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("th", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (colSpan != null) node.property("colspan", colSpan)
+    if (rowSpan != null) node.property("rowspan", rowSpan)
+    if (headers != null) node.property("headers", headers)
+    if (scope != null) node.property("scope", scope)
+    if (abbr != null) node.property("abbr", abbr)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<th>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "colspan", "rowspan", "headers", "scope", "abbr", "key", "id")
+fun RenderGroup.th(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    colSpan: Int? = null,
+    rowSpan: Int? = null,
+    headers: String? = null,
+    scope: String? = null,
+    abbr: String? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("th", attributes)
@@ -2897,10 +4120,10 @@ fun RenderGroup.thead(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<time>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "datetime", "", "key")
+/** Renders a native `<time>` element with plain text. */
 fun RenderGroup.time(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2913,20 +4136,19 @@ fun RenderGroup.time(
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
     dateTime: String? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
-    content: RenderFun? = null,
+    id: String? = null,
 ): ElementNode {
     val node = htmlElement("time", attributes)
     node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
     if (dateTime != null) node.property("datetime", dateTime)
-    return addHtmlElement(node, key, content)
+    return addHtmlElement(node, key, StringKNode(content))
 }
 
-/** Renders a native `<title>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
-fun RenderGroup.title(
-    id: String? = null,
+/** Renders a native `<time>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "datetime", "key", "id")
+fun RenderGroup.time(
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -2938,8 +4160,57 @@ fun RenderGroup.title(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
+    dateTime: String? = null,
     key: Any? = null,
+    id: String? = null,
+    content: RenderFun? = null,
+): ElementNode {
+    val node = htmlElement("time", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    if (dateTime != null) node.property("datetime", dateTime)
+    return addHtmlElement(node, key, content)
+}
+
+/** Renders a native `<title>` element with plain text. */
+fun RenderGroup.title(
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("title", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<title>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.title(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("title", attributes)
@@ -3003,10 +4274,10 @@ fun RenderGroup.track(
     return addHtmlElement(node, key, null)
 }
 
-/** Renders a native `<u>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<u>` element with plain text. */
 fun RenderGroup.u(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -3018,8 +4289,31 @@ fun RenderGroup.u(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("u", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<u>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.u(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("u", attributes)
@@ -3051,10 +4345,10 @@ fun RenderGroup.ul(
     return addHtmlElement(node, key, content)
 }
 
-/** Renders a native `<var>` element. */
-@NativeTextTag("id", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "", "key")
+/** Renders a native `<var>` element with plain text. */
 fun RenderGroup.`var`(
-    id: String? = null,
+    content: String,
+    attributes: Map<String, Any?> = emptyMap(),
     className: String? = null,
     style: String? = null,
     title: String? = null,
@@ -3066,8 +4360,31 @@ fun RenderGroup.`var`(
     onKeyUp: ((KeyboardEvent) -> Unit)? = null,
     onFocus: ((FocusEvent) -> Unit)? = null,
     onBlur: ((FocusEvent) -> Unit)? = null,
-    attributes: Map<String, Any?> = emptyMap(),
     key: Any? = null,
+    id: String? = null,
+): ElementNode {
+    val node = htmlElement("var", attributes)
+    node.commonProperties(id, className, style, title, hidden, role, tabIndex, onClick, onKeyDown, onKeyUp, onFocus, onBlur)
+    return addHtmlElement(node, key, StringKNode(content))
+}
+
+/** Renders a native `<var>` element. */
+@NativeTextTag("", "class", "style", "title", "hidden", "role", "tabindex", "onClick", "onKeyDown", "onKeyUp", "onFocus", "onBlur", "key", "id")
+fun RenderGroup.`var`(
+    attributes: Map<String, Any?> = emptyMap(),
+    className: String? = null,
+    style: String? = null,
+    title: String? = null,
+    hidden: Boolean? = null,
+    role: String? = null,
+    tabIndex: Int? = null,
+    onClick: ((MouseEvent) -> Unit)? = null,
+    onKeyDown: ((KeyboardEvent) -> Unit)? = null,
+    onKeyUp: ((KeyboardEvent) -> Unit)? = null,
+    onFocus: ((FocusEvent) -> Unit)? = null,
+    onBlur: ((FocusEvent) -> Unit)? = null,
+    key: Any? = null,
+    id: String? = null,
     content: RenderFun? = null,
 ): ElementNode {
     val node = htmlElement("var", attributes)

@@ -12,13 +12,23 @@ span strong style sub summary sup table tbody td template textarea tfoot th thea
 u ul var video wbr`.split(/\s+/);
 const voidTags = new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
 const modelTags = new Set(['input', 'textarea', 'select']);
+// Only tags whose usual content can be plain text get a String overload.
+const textTags = new Set(`a abbr address b bdi bdo blockquote button caption cite code data dd del dfn div dt
+em figcaption h1 h2 h3 h4 h5 h6 i ins kbd label legend li mark option output p pre q rp rt ruby s samp
+small span strong sub summary sup td th time title u var`.split(/\s+/));
+for (const tag of textTags) {
+  if (!tags.includes(tag) || voidTags.has(tag) || modelTags.has(tag)) throw new Error(`Invalid text tag: ${tag}`);
+}
 const prop = (name, type = 'String', wire = name.toLowerCase()) => ({ name, type, wire });
 const stringProps = (...names) => names.map(name => prop(name));
 const booleanProps = (...names) => names.map(name => prop(name, 'Boolean'));
 const intProps = (...names) => names.map(name => prop(name, 'Int'));
 const event = (name, type = 'Event') => prop(name, `((${type}) -> Unit)`, name);
+const id = prop('id');
+const attributes = { name: 'attributes', type: 'Map<String, Any?>', defaultValue: 'emptyMap()', wire: '' };
+const key = prop('key', 'Any');
 const common = [
-  prop('id'), prop('className', 'String', 'class'), prop('style'), prop('title'), prop('hidden', 'Boolean'),
+  id, prop('className', 'String', 'class'), prop('style'), prop('title'), prop('hidden', 'Boolean'),
   prop('role'), prop('tabIndex', 'Int', 'tabindex'), event('onClick', 'MouseEvent'),
   event('onKeyDown', 'KeyboardEvent'), event('onKeyUp', 'KeyboardEvent'), event('onFocus', 'FocusEvent'), event('onBlur', 'FocusEvent'),
 ];
@@ -77,13 +87,20 @@ function writeProperty({ name, wire }) {
   return `    if (${name} != null) property("${wire}", ${name})`;
 }
 
-function declaration(tag) {
+function declaration(tag, text = false) {
   const hasContent = !voidTags.has(tag) && tag !== 'textarea';
   const props = [...common, ...(extras[tag] || [])];
   const names = props.map(p => p.name);
   if (new Set(names).size !== names.length) throw new Error(`Duplicate parameter in ${tag}`);
-  const parameters = props.map(p => `    ${p.name}: ${p.type}? = null,`);
-  if (modelTags.has(tag)) parameters.push(
+  // The block overload must not interpret a leading String as id. End the
+  // text overload with id rather than key: Any? (which can accept a lambda).
+  const ordered = textTags.has(tag)
+    ? [attributes, ...props.filter(p => p !== id), key, id]
+    : [...props, attributes, key];
+  const parameters = ordered.map(p => p.defaultValue
+    ? `    ${p.name}: ${p.type} = ${p.defaultValue},`
+    : `    ${p.name}: ${p.type}? = null,`);
+  if (modelTags.has(tag)) parameters.splice(ordered.indexOf(attributes), 0,
     '    modelValue: OptionalProp<Any?> = OptionalProp.Omitted,',
     '    onUpdateModelValue: ((Any?) -> Unit)? = null,',
     '    @VBind(prop = "modelValue", event = "onUpdateModelValue", nativeDom = true)',
@@ -92,8 +109,8 @@ function declaration(tag) {
     '    vModel: Any? = omittedBinding(),',
     '    modelModifiers: ModelModifiers = ModelModifiers(),',
   );
-  parameters.push('    attributes: Map<String, Any?> = emptyMap(),', '    key: Any? = null,');
-  if (hasContent) parameters.push('    content: RenderFun? = null,');
+  if (text) parameters.unshift('    content: String,');
+  else if (hasContent) parameters.push('    content: RenderFun? = null,');
   const functionName = ['object', 'var'].includes(tag) ? `\`${tag}\`` : tag;
   const body = [
     ...(modelTags.has(tag) ? ['    checkBindingArguments(bindModelValue, vModel)'] : []),
@@ -103,12 +120,13 @@ function declaration(tag) {
     ...(modelTags.has(tag) ? [
       `    node.bindDomModel(modelValue, onUpdateModelValue, modelModifiers${tag === 'input' ? ', inputType = type ?: attributes["type"]' : ''})`,
     ] : []),
-    `    return addHtmlElement(node, key, ${hasContent ? 'content' : 'null'})`,
+    `    return addHtmlElement(node, key, ${text ? 'StringKNode(content)' : hasContent ? 'content' : 'null'})`,
   ];
   // The attributes map needs normal merging, so it has no directly writable JS key.
-  const keys = [...props.map(p => p.wire), '', 'key'];
-  const marker = hasContent && !modelTags.has(tag) ? `@NativeTextTag(${keys.map(k => JSON.stringify(k)).join(', ')})\n` : '';
-  return `/** Renders a native \`<${tag}>\` element${hasContent ? '' : ' without child content'}. */\n${marker}fun RenderGroup.${functionName}(\n${parameters.join('\n')}\n): ElementNode {\n${body.join('\n')}\n}`;
+  const keys = ordered.map(p => p.wire);
+  const marker = hasContent && !text && !modelTags.has(tag) ? `@NativeTextTag(${keys.map(k => JSON.stringify(k)).join(', ')})\n` : '';
+  const description = text ? ' with plain text' : hasContent ? '' : ' without child content';
+  return `/** Renders a native \`<${tag}>\` element${description}. */\n${marker}fun RenderGroup.${functionName}(\n${parameters.join('\n')}\n): ElementNode {\n${body.join('\n')}\n}`;
 }
 
 const result = `// Generated by kvui/tools/generate.cjs. Edit the generator, then run it with Node.js.
@@ -121,6 +139,7 @@ import com.IceCreamQAQ.KVUE.omittedBinding
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import com.IceCreamQAQ.KVUE.vdom.RenderGroup
 import com.IceCreamQAQ.KVUE.vdom.knode.ElementNode
+import com.IceCreamQAQ.KVUE.vdom.knode.StringKNode
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.FocusEvent
 import org.w3c.dom.events.KeyboardEvent
@@ -132,7 +151,7 @@ ${common.map(p => `    ${p.name}: ${p.type}?,`).join('\n')}
 ${common.map(writeProperty).join('\n')}
 }
 
-${tags.map(declaration).join('\n\n')}
+${tags.flatMap(tag => textTags.has(tag) ? [declaration(tag, true), declaration(tag)] : [declaration(tag)]).join('\n\n')}
 `;
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8').replace(/\r\n/g, '\n') !== result) {
@@ -142,5 +161,5 @@ if (process.argv.includes('--check')) {
 } else {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, result);
-  console.log(`Generated ${tags.length} HTML tag functions in kvui/Html.kt`);
+  console.log(`Generated ${tags.length} HTML tags and ${textTags.size} String overloads in kvui/Html.kt`);
 }

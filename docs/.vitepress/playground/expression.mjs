@@ -2,7 +2,7 @@
 // remain UTF-16 offsets so the same tokens can drive textarea diagnostics.
 export function tokenize(source, editing = false) {
   if (!editing && source.length > 16384) throw Error('示例源码最多 16384 个字符')
-  const token = /\s+|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"""[\s\S]*?(?:"""|$)|'(?:[^'\\\n]|\\.)*(?:'|(?=\n|$))|"(?:[^"\\\n]|\\.)*("|\\?(?=\n|$))|[A-Za-z_]\w*|\d+(?:\.\d+)?|\+\+|--|->|\.\.|&&|\|\||[+\-*/%=<>!]=|\S/gyu
+  const token = /\s+|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"""[\s\S]*?(?:"""|$)|'(?:[^'\\\n]|\\.)*(?:'|(?=\n|$))|"(?:[^"\\\n]|\\.)*("|\\?(?=\n|$))|`[A-Za-z_]\w*`|[A-Za-z_]\w*|\d+(?:\.\d+)?|\+\+|--|->|\.\.|&&|\|\||[+\-*/%=<>!]=|\S/gyu
   const tokens = []
   for (const match of source.matchAll(token)) {
     const value = match[0]

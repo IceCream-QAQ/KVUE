@@ -38,10 +38,13 @@ class Greeting : Component() {
 
     override val body = RenderFun {
         input(vModel = name, placeholder = "输入名字")
-        span { text("你好，$name！") }
+        span(content = "你好，$name！")
     }
 }
 ```
+
+Playground 使用 KVUI `0.0.2` 的[文本简写](kvui/README.md#直接传入文本)，也可以写成 `span("你好，$name！")`。\
+使用 `0.0.1` 时，请写成 `span { text("你好，$name！") }`。升级时请留意 [ID 参数变更](CHANGELOG.md)。
 
 试着把输入框里的 `Kotlin` 改成自己的名字。`vModel` 将输入写回 `name`，Vue 的 `ref` 让问候语随之更新。再把 `var` 改成 `val`，编辑器会标出无法写回的绑定。
 

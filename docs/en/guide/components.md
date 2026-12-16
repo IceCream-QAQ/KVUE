@@ -17,6 +17,17 @@ This is the source of the example above, including its imports.
 
 <<< ../../examples/src/jsMain/kotlin/Counter.kt
 
+The counter uses the [text shorthand](../api/kvui.md#pass-text-directly) in KVUI `0.0.2`.\
+If you use `0.0.1` from the quick start, replace the counter's `body` with this version.
+
+```kotlin
+override val body = RenderFun {
+    button(onClick = { count-- }) { text("−") }
+    span { text("$count") }
+    button(onClick = { count++ }) { text("+") }
+}
+```
+
 `ref(0)` stores the initial value.\
 Kotlin's `by` delegation lets you read and assign `count` like any other property.\
 Each mounted counter has its own state.\

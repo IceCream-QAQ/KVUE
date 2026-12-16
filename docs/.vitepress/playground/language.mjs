@@ -1,6 +1,6 @@
 import { labels, members, tokenize } from './expression.mjs'
 
-import { catalog, infoFor, nativeVoid, aliases } from './layout.mjs'
+import { catalog, infoFor, aliases } from './layout.mjs'
 
 const keywords = new Set('by class val var private public internal protected override fun return if else when for in is as true false null object import package this'.split(' '))
 const tags = new Set([...Object.keys(catalog),'text','slot'])
@@ -13,7 +13,6 @@ const help = {
   vModel: ['vModel = variable', '绑定到可写变量。非空 Boolean 目标按 JavaScript 的 Boolean(value) 规则写回。'],
   onClick: ['onClick = { … }', '点击时更新状态，例如 count += 2。'],
   input: ['input(vModel, placeholder)', '输入框的内容会写回绑定的状态。'],
-  button: ['button(disabled, onClick) { … }', '可以调整按钮的禁用条件、点击行为和文字。'],
   text: ['text(value: String)', '显示文字，支持字符串模板。'],
   listOf: ['listOf(vararg items: String)', '创建列表，可在 for 或 filter 中使用。'],
   disabled: ['disabled: Boolean', '为 true 时禁用按钮。'],
@@ -36,6 +35,11 @@ export function symbolInfo(word, bindings = []) {
   if (Object.hasOwn(help,word)) return help[word]
   const spec=infoFor(word)
   if (!spec) return null
+  if (spec.textContent) {
+    const fields=word==='button'?'…, onClick = …':'…, id = …'
+    return [word+'(content: String, '+fields+')  /  '+word+'(…) { … }',
+      'KVUI · <'+word+'> 的首个字符串是正文。用 id = "intro" 指定 ID，嵌套内容请改用尾随代码块。']
+  }
   const fields=Object.keys(spec.props).filter(k=>!['key','className','style'].includes(k)).slice(0,6)
   return [word+'('+fields.join(', ')+')',spec.component?'Element Plus · '+spec.component:'KVUI · <'+spec.tag+'>']
 }
@@ -105,7 +109,7 @@ export function colorize(code) {
       else if (keywords.has(value)) kind = 'kw'
       else if (/^\d+$/.test(value)) kind = 'number'
       else if (properties.has(value)) kind = 'field'
-      else if (tags.has(value)) kind = 'fn'
+      else if (tags.has(value) || (value.startsWith('`') && infoFor(value))) kind = 'fn'
       else if (/^[A-Z]/.test(value)) kind = 'type'
       else if (next === '=' && /^[a-zA-Z_]/.test(value)) kind = 'param'
       else if (value === 'ref' || value === 'computed') kind = 'state'
@@ -175,9 +179,36 @@ function owners(tokens) {
 }
 const common = ['div','span','text','p','button','input','h1','h2','strong','ul','li','ElButton','ElCard','ElInput','ElTag','ElSwitch','ElRow','ElCol','ElSelect','ElOption']
 const widgets = [...new Set([...common,...Object.keys(catalog)])]
-const quick = { text:'text("")', button:'button(onClick = {  }) { text("按钮") }', ElButton:'ElButton(type = "primary") { text("按钮") }',
+const quick = { text:'text("")', button:'button("按钮", onClick = {  })', ElButton:'ElButton(type = "primary") { text("按钮") }',
   ElCard:'ElCard(header = "标题") { text("内容") }', ElTag:'ElTag { text("标签") }', ElDivider:'ElDivider()',
   ElAlert:'ElAlert(title = "提示", type = "info")' }
+
+// Inspect only this call's arguments, including a trailing block to the right
+// of the caret. Commas inside strings, calls and event handlers don't count.
+function tagArguments(code,open,editingAt) {
+  const used=new Set()
+  const tokens=tokenize(code.slice(open+1),true).filter(t=>!/^\/[/*]/.test(t.value))
+  let depth=0, start=true, first=true
+  for (const [i,t] of tokens.entries()) {
+    const v=t.value
+    if (!depth && v===')') {
+      if (tokens[i+1]?.value==='{') used.add('content')
+      break
+    }
+    if (!depth && v===',') { start=true; first=false; continue }
+    if (start) {
+      if (open+1+t.at!==editingAt) {
+        if (tokens[i+1]?.value==='=') used.add(v)
+        else if (first) used.add('content')
+      }
+      start=false
+    }
+    if (['(','{','['].includes(v)) depth++
+    if ([')','}',']'].includes(v) && --depth<0) break
+  }
+  return used
+}
+
 export function suggestions(code,at,manual=false) {
   const tokens = tokenize(code.slice(0,at),true)
   const last=tokens.at(-1)
@@ -218,9 +249,16 @@ export function suggestions(code,at,manual=false) {
     }
   } else if (manual || fragment || interpolation) {
     if(!interpolation && owner?.token==='(' && spec && /(?:^|,)\s*$/.test(before)) {
-      const priority=['vModel','type','placeholder','onClick','disabled','title','header','className','style']
+      const used=spec.textContent ? tagArguments(code,owner.at,start) : null
+      if (used && !used.has('content')) {
+        if (!before.trim() && !/^\s*=/.test(code.slice(end))) {
+          for (const arg of args) if (arg.type==='text') add(arg.name,'String','variable')
+        }
+        add('content','String','variable',/^\s*=/.test(code.slice(end))?'content':'content = ""')
+      }
+      const priority=['vModel','type','placeholder','onClick','disabled','id','title','header','className','style']
       for(const key of [...new Set([...priority,...Object.keys(spec.props)])]) {
-        if(!Object.hasOwn(spec.props,key) || new RegExp('\\b'+key+'\\s*=').test(before)) continue
+        if(!Object.hasOwn(spec.props,key) || (used ? used.has(key) : new RegExp('\\b'+key+'\\s*=').test(before))) continue
         const type=spec.props[key]
         const suffix=/^\s*=/.test(code.slice(end))?'':type==='Callback'?' = {  }':type==='String'?' = ""':' = '
         add(key,type,'variable',key+suffix)
@@ -228,24 +266,37 @@ export function suggestions(code,at,manual=false) {
     } else {
       const action=owner?.token==='{' && /^on[A-Z]/.test(owner.name) && !before.trim()
       const model=/\b(?:vModel|bindModelValue)\s*=\s*$/.test(before)
+      const writingText=spec?.textContent && !interpolation && /\bcontent\s*=\s*$/.test(before)
       for(const b of args) {
         if ((model || (action && !before.trim())) && !b.mutable) continue
+        if (writingText && !['text','unknown','fn'].includes(b.type)) continue
         if (owner?.name === 'text' && b.type === 'items' && !interpolation) continue
         add(b.name,labels[b.type],b.type==='fn'?'method':'variable',b.type==='fn'?b.name+'()':b.name)
         if(action && b.type==='number' && !/^\s*(?:\+\+|--|[+\-*/]?=)/.test(code.slice(end))) {
           for(const op of ['++','--',' += 1',' -= 1']) add(b.name+op,'更新状态','snippet')
         }
       }
-      if(!model && !interpolation && !action) {
+      if(!model && !interpolation && !action && !writingText) {
         if(owner?.token==='(' || /=\s*$/.test(before)) for(const bool of ['true','false']) add(bool,'Boolean','keyword')
         if(owner?.token!=='(' && !/=\s*$/.test(before)) {
+          const inCall=/^\s*[(\{]/.test(code.slice(end))
           for(const name of widgets) {
             const def=infoFor(name)
+            if (def?.textContent) {
+              const tag=name==='var'?'`var`':name
+              if (inCall) add(name,'KVUI','method',tag)
+              else {
+                add(name,'KVUI · String','method',quick[name]??tag+'("")')
+                add(name,'KVUI · RenderFun','method',tag+' {  }')
+              }
+              continue
+            }
             const content=def?.component ? 'Element Plus':'KVUI'
-            let insert=quick[name]??(nativeVoid.has(def?.tag) || def?.component && !def.slots?.includes('default') ? name+'()' : name+' {  }')
+            const hasBody=def?.tag ? def.blockContent : def?.slots?.includes('default')
+            let insert=quick[name]??(hasBody ? name+' {  }' : name+'()')
             const modelArg=args.find(a=>a.mutable && a.type===(name==='ElSwitch'?'flag':'text'))
             if(['input','ElInput','ElSwitch'].includes(name) && modelArg) insert=name+'(vModel = '+modelArg.name+')'
-            if(/^\s*[(\{]/.test(code.slice(end))) insert=name
+            if(inCall) insert=name
             add(name,content,'method',insert)
           }
           for(const kw of ['if','for','val','var','ref','computed','RenderFun','slot']) add(kw,'Kotlin','keyword')

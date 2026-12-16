@@ -19,6 +19,43 @@ private external val document: dynamic
 
 class DomTest {
     @Test
+    fun directTextIsAnArgumentAndKeepsTheReturnedElementMutable() {
+        var message = "first"
+        val nodes = RenderFun {
+            p(message, id = "intro", attributes = mapOf("id" to "fallback")).property("title", "kept")
+            span(content = message, className = "caption", key = 0)
+            div(id = "empty")
+            div("")
+            td("cell", colSpan = 2)
+            p { text(message) }
+            message = "later"
+        }.buildVNodes()
+        val intro = nodes[0].asDynamic()
+        assertEquals("first", intro.children as String)
+        assertEquals("intro", intro.props.id as String)
+        assertEquals("kept", intro.props.title as String)
+        val caption = nodes[1].asDynamic()
+        assertEquals("first", caption.children as String)
+        assertEquals("caption", caption.props["class"] as String)
+        assertEquals(0, caption.key as Int)
+        assertNull(caption.props.id)
+        assertNull(nodes[2].asDynamic().children)
+        assertEquals("", nodes[3].asDynamic().children[0].children as String)
+        assertEquals(2, nodes[4].asDynamic().props.colspan as Int)
+        assertEquals("later", nodes[5].asDynamic().children as String)
+    }
+
+    @Test
+    fun appendedContentFollowsTheOriginalText() {
+        val nodes = RenderFun {
+            div("first").slot("default") { text("second") }
+        }.buildVNodes()
+        val children = nodes.single().asDynamic().children
+        assertEquals("first", children[0].children as String)
+        assertEquals("second", children[1].children as String)
+    }
+
+    @Test
     fun textLeafPropertiesKeepWireNamesFalsyValuesKeysAndMapPrecedence() {
         val nodes = RenderFun {
             label(className = "", hidden = false, tabIndex = 0, htmlFor = "field", key = 0) { text("name") }

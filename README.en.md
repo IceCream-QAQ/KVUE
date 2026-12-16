@@ -34,10 +34,13 @@ class Greeting : Component() {
 
     override val body = RenderFun {
         input(vModel = name, placeholder = "Your name")
-        span { text("Hello, $name!") }
+        span(content = "Hello, $name!")
     }
 }
 ```
+
+The Playground uses the [text shorthand](docs/en/api/kvui.md#pass-text-directly) in KVUI `0.0.2`. You can also write `span("Hello, $name!")`.\
+With `0.0.1`, use `span { text("Hello, $name!") }`. When upgrading, pass the element ID by name, as in `span(id = "greeting")`.
 
 Typing in the input writes to `name`. The greeting updates because the render function reads that same reactive property. Change `var` to `val` and the compiler will flag the binding because it can no longer write to its target.
 

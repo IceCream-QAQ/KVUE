@@ -13,22 +13,22 @@ class DomStructureHost : Component() {
 
     override val body = RenderFun {
         main(id = "dom-root", className = "page", style = "color: rgb(10, 20, 30)") {
-            h1 { text("<b>plain text</b>") }
+            h1("<b>plain text</b>")
             div(id = "attributes", className = if (changed) "after" else "before", hidden = changed,
                 title = if (changed) null else "hint", attributes = mapOf("data-probe" to "custom", "aria-label" to "accessible", "class" to "fallback"))
-            label(htmlFor = "plain-input") { text("Name") }
+            label(content = "Name", htmlFor = "plain-input")
             input(id = "plain-input", value = "uncontrolled", disabled = changed, readOnly = false)
-            button(id = "change-dom", type = "button", onClick = { event ->
+            button("Change", id = "change-dom", type = "button", onClick = { event ->
                 eventLog = event.type
                 changed = !changed
-            }) { text("Change") }
+            })
             form(id = "dom-form", onSubmit = { event -> event.preventDefault(); eventLog = event.type }) {
                 button(type = "submit") { text("Submit") }
             }
             p(id = "dom-event") { text(eventLog) }
             ul {
                 for (item in if (changed) listOf("b", "a") else listOf("a", "b")) {
-                    li(key = item, attributes = mapOf("data-key" to item)) { text(item) }
+                    li(item, key = item, attributes = mapOf("data-key" to item))
                 }
             }
             img(id = "dom-image", alt = "description", width = 24, height = 16)
@@ -45,7 +45,7 @@ class DomTextLeafHost : Component() {
     private var label by ref("<plain>")
 
     override val body = RenderFun {
-        span { text(label) }
+        span(label)
         button(title = "toggle", onClick = { label = if (label.isEmpty()) "<plain>" else "" }) {
             text(label)
         }
@@ -103,7 +103,7 @@ class DomChoiceHost : Component() {
         input(id = "check-a", type = "checkbox", value = "a", vModel = checks)
         input(id = "check-b", type = "checkbox", value = "b", vModel = checks)
         select(id = "single-select", vModel = single) {
-            option(value = "first") { text("First") }
+            option("First", value = "first")
             option(value = "second") { text("Second") }
         }
         select(id = "multi-select", multiple = true, bindModelValue = multi) {

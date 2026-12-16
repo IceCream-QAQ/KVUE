@@ -44,6 +44,7 @@ Use the tables to find an API by task, or open the generated Dokka reference for
 | API | Use it to |
 | --- | --- |
 | [`div`, `input`, `button`, `text`](./kvui.md#render-html) | Create HTML elements and text nodes. |
+| [`p("Body")`, `span(content = ...)`](./kvui.md#pass-text-directly) | Pass text directly in 0.0.2 and later. Set the element ID with `id =`. |
 | [`css`, `style`](./runtime.md#events-styles-and-component-references) | Chain class names and inline styles. |
 | [`vModel`, `bindModelValue`](./kvui.md#native-form-bindings) | Bind form values and apply modifiers. |
 | [`Fragment`, `show`, `directive`](../directives-and-builtins.md) | Group nodes, toggle visibility and apply directives. |

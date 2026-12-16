@@ -43,6 +43,7 @@ Maven 坐标使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入从 `com.IceCr
 | 接口 | 用途 |
 | --- | --- |
 | [`div`、`input`、`button`、`text`](./kvui.md#写法) | 使用类型化 HTML 标签及文本节点 |
+| [`p("正文")`、`span(content = ...)`](./kvui.md#直接传入文本) | 从 0.0.2 起直接传入文本，使用 `id =` 指定元素 ID |
 | [`css`、`style`](./runtime.md#链式事件、样式与组件实例) | 链式设置样式和事件 |
 | [`vModel`、`bindModelValue`](./kvui.md#原生表单双向绑定) | 处理表单读写和修饰符 |
 | [`Fragment`、`show`、`directive`](../directives-and-builtins.md) | 控制多根结构、显示和指令 |

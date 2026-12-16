@@ -11,6 +11,9 @@ import LiveDemo from './.vitepress/theme/LiveDemo.vue'
 
 想修改代码？在 [Playground](./playground.md) 里调整初始值、按钮步长或计算公式，直接预览效果。
 
+这些示例使用 KVUI `0.0.2` 的[文本简写](./api/kvui.md#直接传入文本)。\
+复制到 `0.0.1` 工程时，将 `span("$count")` 写成 `span { text("$count") }`，按钮等标签同理。
+
 示例由 Kotlin/JS、KSP 和 KVUE 编译器插件一起构建。\
 下方代码省略了包名和导入，复制按钮会保留完整的 `.kt` 文件。\
 点击运行结果右侧的重置按钮，可以重新创建组件实例。

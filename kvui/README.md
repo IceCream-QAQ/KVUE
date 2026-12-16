@@ -1,16 +1,18 @@
 # KVUI
 
 KVUE 的标准 HTML 元素封装。\
-独立 Kotlin/JS 模块，Maven 坐标为 `com.icecreamqaq.kvue:kvui:0.0.1`，Kotlin 包名为 `com.IceCreamQAQ.KVUE.kvui`。\
+独立 Kotlin/JS 模块，Maven 坐标为 `com.icecreamqaq.kvue:kvui`，Kotlin 包名为 `com.IceCreamQAQ.KVUE.kvui`。\
 详见[接入指南](../docs/guide/start.md#在已有工程里使用)。
 
 ## 接入
+
+使用 KVUE Gradle 插件时，让 KVUI 跟随插件版本。
 
 ```kotlin
 kotlin {
     sourceSets {
         jsMain.dependencies {
-            implementation("com.icecreamqaq.kvue:kvui:0.0.1")
+            implementation("com.icecreamqaq.kvue:kvui:${kvue.version.get()}")
         }
     }
 }
@@ -21,6 +23,31 @@ KVUI 传递依赖 `kvue-runtime` 和 Kotlin DOM API。\
 `vModel` / `bindModelValue` 需要应用已有的 `com.icecreamqaq.kvue` Gradle 插件，使用与组件绑定相同的编译期展开和 IDEA 检查。
 
 ## 写法
+
+### 直接传入文本
+
+从 `0.0.2` 开始，`p`、`span`、`div`、`button`、`h1`–`h6`、`li`、`td` 等常用标签可以直接接收字符串。\
+把正文放在第一位，或用 `content =` 指定。其他属性建议使用具名参数。
+
+```kotlin
+p("你好，$name！", id = "greeting")
+span(content = "共 $count 条")
+button("加一", onClick = { count++ })
+div(className = "summary") {
+    text("总计 ")
+    strong("¥$total")
+}
+```
+
+同一标签只能选一种内容写法。需要混排文字和子元素时，用尾随代码块，在其中调用 `text(...)`。\
+直接传入的字符串在调用标签时求值，`p { text(name) }` 在构建子节点时读取 `name`。\
+两种写法都按纯文本显示 HTML 标记。空字符串会保留一个空文本节点，`p()` 则没有子节点。
+
+**从 0.0.1 升级**时，请将表示 ID 的 `div("container")` 改为 `div(id = "container")`。\
+在 `0.0.1` 中显示正文仍需使用 `div { text("正文") }`。\
+这项简写只适用于支持文本重载的 KVUI 标签，第三方组件仍按各自的接口传入内容。
+
+### 组合表单控件
 
 ```kotlin
 import com.IceCreamQAQ.KVUE.Component
@@ -35,21 +62,19 @@ class Editor : Component() {
 
     override val body = RenderFun {
         div(className = "editor", attributes = mapOf("data-testid" to "editor")) {
-            label(htmlFor = "name") { text("名字") }
+            label("名字", htmlFor = "name")
             input(id = "name", vModel = name, placeholder = "请输入")
             label {
                 input(type = "checkbox", bindModelValue = enabled)
                 text("允许保存")
             }
-            button(type = "button", disabled = !enabled, onClick = { name = "KVUI" }) {
-                text("保存：$name")
-            }
+            button("保存：$name", type = "button", disabled = !enabled, onClick = { name = "KVUI" })
         }
     }
 }
 ```
 
-目前包含 111 个 HTML 标签函数：布局和文本、列表、表格、表单、图片、音视频、文档元数据等。\
+目前覆盖 111 个 HTML 标签，其中 54 个提供字符串重载。\
 例如 `div`、`span`、`p`、`h1`–`h6`、`main`、`section`、`ul`、`li`、`table`、`tr`、`td`、`input`、`button`、`textarea`、`select`、`option`、`img`。\
 与 Kotlin 关键字同名的标签写作 `` `object` `` 和 `` `var` ``。\
 完整声明见 [Html.kt](src/main/kotlin/com/IceCreamQAQ/KVUE/kvui/Html.kt)。
@@ -126,8 +151,8 @@ element("my-widget", attributes = mapOf("caption" to "Hello")) {
 ```kotlin
 input(vModel = name, modelModifiers = ModelModifiers(lazy = true, trim = true))
 select(vModel = selected, multiple = true) {
-    option(value = "kotlin") { text("Kotlin") }
-    option(value = "vue") { text("Vue") }
+    option("Kotlin", value = "kotlin")
+    option("Vue", value = "vue")
 }
 ```
 

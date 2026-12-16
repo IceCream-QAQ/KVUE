@@ -16,8 +16,8 @@ class FilterList : Component() {
     override val body = RenderFun {
         input(vModel = query, placeholder = "输入关键词")
         ul {
-            for (topic in matches) li(key = topic) { text(topic) }
-            if (matches.isEmpty()) li { text("没有匹配项") }
+            for (topic in matches) li(topic, key = topic)
+            if (matches.isEmpty()) li("没有匹配项")
         }
     }
 }

@@ -17,6 +17,17 @@ import LiveDemo from '../.vitepress/theme/LiveDemo.vue'
 
 <<< ../examples/src/jsMain/kotlin/Counter.kt
 
+上面的计数器使用 KVUI `0.0.2` 的[文本简写](../api/kvui.md#直接传入文本)。\
+如果使用快速开始中的 `0.0.1`，请把计数器的 `body` 换成下面的写法。
+
+```kotlin
+override val body = RenderFun {
+    button(onClick = { count-- }) { text("−") }
+    span { text("$count") }
+    button(onClick = { count++ }) { text("+") }
+}
+```
+
 `ref(0)` 保存初始值，`by` 让你像读写普通 Kotlin 属性一样操作它。\
 每个被挂载的组件都有独立状态。\
 渲染时读取 `count` 会让 Vue 跟踪依赖，所以无需自己刷新 DOM。

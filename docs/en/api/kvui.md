@@ -1,26 +1,53 @@
 # KVUI HTML elements
 
 KVUI provides typed HTML elements for Kotlin/JS.\
-The module's Maven coordinates are `com.icecreamqaq.kvue:kvui:0.0.1` and its Kotlin package is `com.IceCreamQAQ.KVUE.kvui`.\
+The module's Maven coordinates are `com.icecreamqaq.kvue:kvui` and its Kotlin package is `com.IceCreamQAQ.KVUE.kvui`.\
 For setup instructions, see [Add KVUE to an existing project](../guide/start.md#add-kvue-to-an-existing-project).
 
 ## Add KVUI
+
+Use the KVUE Gradle plugin's version for the KVUI dependency.
 
 ```kotlin
 kotlin {
     sourceSets {
         jsMain.dependencies {
-            implementation("com.icecreamqaq.kvue:kvui:0.0.1")
+            implementation("com.icecreamqaq.kvue:kvui:${kvue.version.get()}")
         }
     }
 }
 ```
 
 KVUI brings in `kvue-runtime` and the Kotlin DOM API.\
-The tag functions ship as compiled Kotlin extensions, so your IDE can resolve, complete and navigate to them without running KSP first.\
+The tag functions ship as compiled Kotlin extensions, so your IDE supports code completion and navigation without waiting for KSP to generate declarations.\
 Apply the `com.icecreamqaq.kvue` Gradle plugin for `vModel` and `bindModelValue` to enable the same compiler transformations and IDE checks as component bindings.
 
 ## Render HTML
+
+### Pass text directly
+
+Starting with `0.0.2`, common tags such as `p`, `span`, `div`, `button`, `h1`–`h6`, `li` and `td` accept a string directly.\
+Pass the text first or use `content =`. Use named arguments for other attributes.
+
+```kotlin
+p("Hello, $name!", id = "greeting")
+span(content = "$count items")
+button("Add one", onClick = { count++ })
+div(className = "summary") {
+    text("Total ")
+    strong("¥$total")
+}
+```
+
+Choose one form of content per tag. To mix text and child elements, use a trailing block and call `text(...)` inside it.\
+A string argument is evaluated when you call the tag. In `p { text(name) }`, the block reads `name` when KVUI builds the children.\
+Both forms display markup as plain text. An empty string creates an empty text node, while `p()` has no children.
+
+**Upgrading from 0.0.1**? Change `div("container")` to `div(id = "container")` if you meant to set the ID.\
+On `0.0.1`, use `div { text("Body") }` to display text.\
+The shorthand applies only to KVUI tags with a string overload. Third-party components keep their own content APIs.
+
+### Combine form controls
 
 ```kotlin
 import com.IceCreamQAQ.KVUE.Component
@@ -35,21 +62,19 @@ class Editor : Component() {
 
     override val body = RenderFun {
         div(className = "editor", attributes = mapOf("data-testid" to "editor")) {
-            label(htmlFor = "name") { text("Name") }
+            label("Name", htmlFor = "name")
             input(id = "name", vModel = name, placeholder = "Enter your name")
             label {
                 input(type = "checkbox", bindModelValue = enabled)
                 text("Allow saving")
             }
-            button(type = "button", disabled = !enabled, onClick = { name = "KVUI" }) {
-                text("Save $name")
-            }
+            button("Save $name", type = "button", disabled = !enabled, onClick = { name = "KVUI" })
         }
     }
 }
 ```
 
-KVUI provides 111 HTML tag functions covering layout, text, lists, tables, forms, media and document metadata.\
+KVUI covers 111 HTML tags, 54 of which have a string overload.\
 Examples include `div`, `span`, `p`, `h1`–`h6`, `main`, `section`, `ul`, `li`, `table`, `tr`, `td`, `input`, `button`, `textarea`, `select`, `option` and `img`.\
 Use Kotlin backticks for tags whose names are keywords, such as `` `object` `` and `` `var` ``.\
 See [Html.kt](https://github.com/IceCream-QAQ/KVUE/blob/master/kvui/src/main/kotlin/com/IceCreamQAQ/KVUE/kvui/Html.kt) for the full list.
@@ -108,8 +133,8 @@ File inputs do not support model bindings. Read files in `onChange`.
 ```kotlin
 input(vModel = name, modelModifiers = ModelModifiers(lazy = true, trim = true))
 select(vModel = selected, multiple = true) {
-    option(value = "kotlin") { text("Kotlin") }
-    option(value = "vue") { text("Vue") }
+    option("Kotlin", value = "kotlin")
+    option("Vue", value = "vue")
 }
 ```
 

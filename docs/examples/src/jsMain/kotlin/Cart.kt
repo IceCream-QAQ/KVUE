@@ -11,9 +11,9 @@ class Cart : Component() {
     private val total by computed { quantity * 12 }
 
     override val body = RenderFun {
-        button(disabled = quantity == 1, onClick = { quantity-- }) { text("−") }
-        span { text("$quantity 杯") }
-        button(onClick = { quantity++ }) { text("+") }
-        strong { text("合计 ¥$total") }
+        button("−", disabled = quantity == 1, onClick = { quantity-- })
+        span("$quantity 杯")
+        button("+", onClick = { quantity++ })
+        strong("合计 ¥$total")
     }
 }

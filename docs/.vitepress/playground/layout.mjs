@@ -3,8 +3,10 @@ import catalog from '../../examples/build/playground/catalog.mjs'
 
 export {catalog}
 export const names = ['Counter','Greeting','Cart','FilterList','ElementDemo']
-export const nativeVoid = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '))
-export const infoFor = name => Object.hasOwn(catalog,name) ? catalog[name] : null
+export const infoFor = name => {
+  const key=name?.startsWith('`') ? name.slice(1,-1) : name
+  return Object.hasOwn(catalog,key) ? catalog[key] : null
+}
 export const aliases = { Int:'number', Double:'number', String:'text', Boolean:'flag', List:'items' }
 
 // Boundaries come from the user's current file, never a starter template.

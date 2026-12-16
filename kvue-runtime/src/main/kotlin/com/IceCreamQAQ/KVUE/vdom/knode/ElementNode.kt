@@ -17,6 +17,7 @@ private fun List<SlotBlock>.renderSlot(props: Any?): Array<VNode> =
     if (size == 1) first()(props) else flatMap { it(props).asList() }.toTypedArray()
 
 private fun SlotContent<SlotScope>.nativeChildren(): dynamic {
+    if (this is StringKNode) return nativeTextChildren(str)
     val scope = SlotScope(null)
     with(this) { scope.invoke() }
     val child = scope.singleChild

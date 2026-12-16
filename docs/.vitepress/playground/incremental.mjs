@@ -2,7 +2,7 @@
 // is constructed from user input. The K2 worker handles general Kotlin files.
 import { shallowRef, computed, vModelDynamic } from 'vue'
 import { Parser, expr, diagnostic, limited, local } from './expression.mjs'
-import { aliases, infoFor, nativeVoid, splitProgram } from './layout.mjs'
+import { aliases, infoFor, splitProgram } from './layout.mjs'
 
 const updates = new Map([
   ['++',x=>x+1], ['--',x=>x-1], ['=',(_,y)=>y],
@@ -170,21 +170,40 @@ class Compiler extends Parser {
 
   node() {
     const t=this.token()
-    const name=this.name()
+    const name=this.word()?.startsWith('`') ? this.tokens[this.at++].value : this.name()
     const spec=infoFor(name)
     if(!spec) this.fail('未识别的组件 '+name+'，可尝试 K2 编译',t,true)
     const bindings=[]
     const used=new Set()
-    let model, booleanModel=false
+    let model, child, booleanModel=false
     const hasArgs=this.take('(')
     if(hasArgs) {
       while(!this.take(')')) {
         const token=this.token()
-        const key=this.name()
-        this.require('=')
+        const named=this.word(1)==='='
+        if (!named && (used.size || !spec.textContent)) {
+          if (spec.component) this.advanced(token)
+          this.fail('请使用具名参数，例如 id = "intro"',token)
+        }
+        const key=named ? this.name() : 'content'
+        if (named) this.require('=')
         if(used.has(key)) this.fail('重复的参数 '+key,token)
         used.add(key)
-        if(key==='vModel'||key==='bindModelValue') {
+        if (spec.tag && key==='content') {
+          if (!spec.blockContent) this.fail(name+' 不能包含子节点',token)
+          if (named && this.take('{')) {
+            child=this.block(true,'}')
+          } else if (!(named && this.take('null'))) {
+            if (!spec.textContent) this.fail(name+' 不支持直接传入文本，请使用内容块',token)
+            const start=this.token()
+            const value=this.expect(this.expression(),'text',start)
+            bindings.push([key,env=>{
+              const text=value.read(env)
+              if (typeof text!=='string') this.fail('文本内容需要 String',start)
+              return text
+            }])
+          }
+        } else if(key==='vModel'||key==='bindModelValue') {
           if (model || used.has('modelValue') || used.has('onUpdateModelValue')) this.fail('不能重复绑定 modelValue',token)
           if (!spec.props.vModel) this.advanced(token)
           const target=this.token()
@@ -212,15 +231,20 @@ class Compiler extends Parser {
     }
     const hasBody=this.take('{')
     if(!hasArgs && !hasBody) this.fail(name+' 后需要 () 或 { … }',t)
-    if(hasBody && nativeVoid.has(spec.tag)) this.fail(name+' 不能包含子节点',t)
-    const child=hasBody ? this.block(true,'}') : null
+    if(hasBody && spec.tag && !spec.blockContent) this.fail(name+' 不能包含子节点',t)
+    if (hasBody && spec.tag && used.has('content')) this.fail('不能同时提供 content 和尾随内容块',this.token(-1))
+    if (hasBody) child=this.block(true,'}')
     if(this.word()==='.') this.advanced()
     return (env,out,ctx)=>{
       const type=spec.tag ?? ctx.components[spec.component]
       if(!type) throw Error('组件没有加载成功 '+name)
       const props=Object.create(null)
-      for(const [key,read] of bindings) props[key]=read(env)
-      const content=child ? thisNodes(child,env,ctx) : output()
+      const content=output()
+      for(const [key,read] of bindings) {
+        if (spec.tag && key==='content') content.children.push(read(env))
+        else props[key]=read(env)
+      }
+      if (child) child(env,content,ctx)
       if(content.children.length) content.slots.default=()=>content.children
       const node={type,props,slots:content.slots}
       if(model) {

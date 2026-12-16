@@ -9,6 +9,9 @@ import LiveDemo from '../.vitepress/theme/LiveDemo.vue'
 
 # Interactive examples
 
+These examples use the [text shorthand](./api/kvui.md#pass-text-directly) in KVUI `0.0.2`.\
+For a `0.0.1` project, replace `span("$count")` with `span { text("$count") }` and use the same block syntax for buttons and other tags.
+
 The examples run code compiled with Kotlin/JS, KSP and the KVUE compiler plugin.\
 The copy button includes the package and imports.\
 Use the reset button next to each result to create a fresh instance.

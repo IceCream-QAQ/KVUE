@@ -1,0 +1,29 @@
+# 更新日志
+
+## 0.0.2（未发布）
+
+### 破坏性变更
+
+KVUI 的 54 个 HTML 标签新增 `content: String` 重载。**首个位置传入的字符串现在是正文，原先表示元素 ID。**\
+例如，`div("container")` 在升级后仍能编译，但会显示文字 `container`。依赖该 ID 的样式和选择器将失效。
+
+| 意图 | 0.0.1 | 0.0.2 |
+| --- | --- | --- |
+| 设置 ID | `div("container")` | `div(id = "container")` |
+| 设置 ID 并渲染子节点 | `div("root") { … }` | `div(id = "root") { … }` |
+| 显示纯文本 | `p { text("你好") }` | `p("你好")` 或 `p(content = "你好")` |
+| 文本按钮 | `button(onClick = { save() }) { text("保存") }` | `button("保存", onClick = { save() })` |
+
+这些标签的属性参数顺序也有调整。升级前请将按位置传入的属性改成具名参数，并重新编译依赖 KVUI 的模块。\
+原有尾随代码块仍然可用。字符串内容与代码块不能同时提供。字符串参数在调用时求值，代码块在构建子节点时执行。
+
+受影响的标签如下。
+
+- `div`、`span`、`p`、`h1`–`h6`、`address`、`blockquote`、`pre`、`title`
+- `a`、`button`、`label`、`legend`、`option`、`output`、`summary`
+- `li`、`dt`、`dd`、`caption`、`td`、`th`、`figcaption`
+- `abbr`、`b`、`bdi`、`bdo`、`cite`、`code`、`data`、`del`、`dfn`、`em`、`i`、`ins`、`kbd`、`mark`、`q`、`rp`、`rt`、`ruby`、`s`、`samp`、`small`、`strong`、`sub`、`sup`、`time`、`u`、`var`
+
+### Playground
+
+JavaScript 模拟编译和浏览器内 Kotlin K2 编译均支持文本简写。编辑器提供两种重载的补全和参数提示。

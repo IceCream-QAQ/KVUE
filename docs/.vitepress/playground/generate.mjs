@@ -65,20 +65,25 @@ function generateCatalog() {
   for (const [,name,params,body] of native.matchAll(/fun RenderGroup\.`?(\w+)`?\(([\s\S]*?)\n\): ElementNode \{([\s\S]*?)\n\}/g)) {
     const tag = body.match(/htmlElement\("([^"]+)"/)?.[1] ?? name
     if (['script','style','iframe','embed','object','base','link','meta','formaction'].includes(tag)) continue
-    const props = {}, wire = {className:'class'}
+    // Merge the String and RenderFun overloads into one tag. Text goes to
+    // children, never to an HTML attribute or an Element Plus prop.
+    const entry = entries[name] ??= {tag, props:{}, wire:{className:'class',tabIndex:'tabindex'}, bindings:{}}
+    const {props,wire,bindings} = entry
     for (const [,key,type] of params.matchAll(/(?:^|\n)\s*(?:@VBind\([^\n]*?\)\s+)?`?(\w+)`?: ([^\n]+)/g)) {
-      if (key === 'content') continue
+      if (key === 'content') {
+        if (type.startsWith('String,')) entry.textContent = true
+        if (type.startsWith('RenderFun')) entry.blockContent = true
+        continue
+      }
       props[key] = /^on[A-Z]/.test(key) ? 'Callback' : type.split(/[?, =]/)[0]
     }
-    for (const [,attr,key] of body.matchAll(/"([\w-]+)" to `?(\w+)`?/g)) if (attr!==key) wire[key]=attr
-    const bindings = {}
+    for (const [,attr,key] of body.matchAll(/node\.property\("([\w-]+)", (\w+)\)/g)) if (attr!==key) wire[key]=attr
     if (['input','select','textarea'].includes(tag)) {
       props.vModel = props.bindModelValue = 'Binding'
       bindings.vModel = bindings.bindModelValue = {prop:'modelValue',event:'onUpdateModelValue',nativeDom:true,type:'Any?'}
     }
-    entries[name] = {tag, props, wire, bindings}
   }
-  if (!entries.div || !entries.ElButton || !entries.ElInput) throw Error('Missing KVUI or Element Plus declarations')
+  if (!entries.div?.textContent || !entries.div.blockContent || !entries.ElButton || !entries.ElInput) throw Error('Missing KVUI or Element Plus declarations')
   write(join(out,'catalog.mjs'), 'export default '+JSON.stringify(entries)+'\n')
   console.log('Playground components', components.length, 'KVUI tags', Object.keys(entries).length-components.length)
 }

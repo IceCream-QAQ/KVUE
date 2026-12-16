@@ -309,7 +309,7 @@ function keys(event) {
       <div v-if="menu" ref="popup" :style="position" class="ke-popup" :class="{'ke-doc': menu.info}"
         :id="menu.rows?'ke-suggestions':undefined" :role="menu.rows?'listbox':'tooltip'" @mousedown.prevent>
         <template v-if="menu.rows">
-          <div v-for="(row,i) in menu.rows" :id="'ke-item-'+i" :key="row.label" role="option" :aria-selected="i===selected"
+          <div v-for="(row,i) in menu.rows" :id="'ke-item-'+i" :key="row.kind + ':' + row.insert" role="option" :aria-selected="i===selected"
             @pointermove="selected=i" @click="accept(i)">
             <i :class="row.kind">{{ {method:'m',variable:'v',snippet:'s',keyword:'k'}[row.kind] }}</i>
             <span>{{ row.label }}</span><small>{{ row.result }}</small>

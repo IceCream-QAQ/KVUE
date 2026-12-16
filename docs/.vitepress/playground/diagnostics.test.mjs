@@ -110,6 +110,20 @@ test('shipped examples and switch completion stay valid in both modes',()=>{
     /onUpdateModelValue = \{ value -> it = bindingBooleanValue\(value\) \}/)
 })
 
+test('native text and block conflicts are reported before either compiler runs',()=>{
+  for(const mode of modes) {
+    for(const source of ['p("hello") { text("again") }','button(content = "ok", onClick = {}) {}',
+      'div("text", content = "again")','val name = "x"\nspan(name) {}']) {
+      const [error]=check(source,mode)
+      assert.match(error.message,/content/,source)
+      assert.ok(['{','content'].includes(source.slice(error.offset,error.offset+error.length)))
+    }
+    assert.deepEqual(check('div(id = "root") { span(content = "ok") }',mode),[])
+  }
+  assert.deepEqual(check('div(mapOf("title" to "a")) { p("ok") }','k2'),[])
+  assert.deepEqual(check('fun p(s: String, block: () -> Unit) {}\np("ok") {}','k2'),[])
+})
+
 test('required props and typed branches use catalog facts without guessing positional arguments',()=>{
   assert.deepEqual(codes('ElOption(label = "Missing value")'),['REQUIRED_PROP'])
   assert.deepEqual(codes('ElOption(value = 3)'),[])

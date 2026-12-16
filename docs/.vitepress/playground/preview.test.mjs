@@ -21,6 +21,55 @@ for (const name of names.filter(name=>name!=='ElementDemo')) {
   })
 }
 
+test('KVUI text overloads use text children and never leak content into DOM properties',async()=>{
+  const compile=createSession()
+  for (const name of ['div','p','span','h1','h6','strong','button','a','label','li','td','th','option','summary']) {
+    assert.equal(catalog[name].textContent,true,name)
+  }
+  for (const [name,spec] of Object.entries(catalog)) {
+    if (!spec.textContent) continue
+    const tag=name==='var'?'`var`':name
+    const result=compile(tag+'("first", id = "msg")\n'+tag+'(content = "")').program.render()
+    assert.equal(result[0].type,name)
+    assert.equal(result[0].props.id,'msg')
+    assert.equal(Object.hasOwn(result[0].props,'content'),false)
+    assert.deepEqual(result[0].slots.default(),['first'])
+    assert.deepEqual(result[1].slots.default(),[''])
+  }
+  const src=`div(id = "root") {
+    label("Name", htmlFor = "name")
+    span(className = "label", content = "<b>hello</b>")
+    p(content = { strong("nested") })
+  }`
+  assert.equal(await render(compile(src)),
+    '<div id="root"><label for="name">Name</label><span class="label">&lt;b&gt;hello&lt;/b&gt;</span><p><strong>nested</strong></p></div>')
+  assert.ok(kotlinSource(src).code.includes(src))
+  for (const tag of ['input','textarea','select','img','br','ul','ElButton']) {
+    assert.ok(!catalog[tag].textContent,tag)
+    assert.throws(()=>compile(tag+'("hello")'))
+  }
+  for (const invalid of ['div(2)','p("x") { text("y") }','p("x", content = "y")',
+    'span(content = "x", content = "y")','p("x", "id")','img(content = "x")',
+    'textarea { text("x") }','input(content = { text("x") })']) {
+    assert.throws(()=>compile(invalid),/第 1 行/,invalid)
+  }
+})
+
+test('switching between a String and nested children preserves reactive state',async()=>{
+  const compile=createSession()
+  const plan=compile(counter)
+  plan.program.render()[2].props.onClick()
+  const changed=compile(body(counter,'p(content = "count $count")'))
+  assert.equal(changed.reuse,true)
+  assert.equal(await render(changed),'<p>count 1</p>')
+  const nested=compile(body(counter,'p { strong(count.toString()) }'))
+  assert.equal(nested.env,plan.env)
+  assert.equal(await render(nested),'<p><strong>1</strong></p>')
+  const greeting=compile(source('Greeting'))
+  greeting.program.render()[0].props['onUpdate:modelValue']('KVUI')
+  assert.match(await render(greeting),/<span>你好，KVUI！<\/span>/)
+})
+
 test('adding, nesting, reordering, and dropping nodes reuses the live state',async()=>{
   const compile=createSession()
   const initial=compile(counter,ep)
@@ -134,7 +183,7 @@ test('explicit model callbacks receive the unconverted payload',()=>{
 
 test('changes to a filtered list and string interpolation update via vModel',async()=>{
   const compile=createSession()
-  const code=source('FilterList').replace('"Kotlin", "Vue", "KVUE", "KVUI"', '"ab", "A", "b"').replace('text(topic)','text(topic.uppercase())')
+  const code=source('FilterList').replace('"Kotlin", "Vue", "KVUE", "KVUI"', '"ab", "A", "b"').replace('li(topic,','li(topic.uppercase(),')
   const plan=compile(code)
   plan.program.render()[0].props['onUpdate:modelValue']('a')
   assert.match(await render(plan),/<li>AB<\/li><li>A<\/li>/)

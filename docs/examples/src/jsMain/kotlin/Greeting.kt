@@ -11,6 +11,6 @@ class Greeting : Component() {
 
     override val body = RenderFun {
         input(vModel = name, placeholder = "输入名字")
-        span { text("你好，$name！") }
+        span(content = "你好，$name！")
     }
 }

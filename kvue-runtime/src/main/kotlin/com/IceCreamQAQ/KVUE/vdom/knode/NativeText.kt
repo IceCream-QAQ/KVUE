@@ -5,6 +5,10 @@ import com.IceCreamQAQ.KVUE.vue.VNode
 import com.IceCreamQAQ.KVUE.vue.createTextVNode
 import com.IceCreamQAQ.KVUE.vue.createVNode
 
+// Vue skips an empty string on mount. Preserve the explicit Text node produced by text("").
+internal fun nativeTextChildren(value: String): dynamic =
+    if (value.isEmpty()) arrayOf(createTextVNode(value)) else value
+
 /** Compiler entry point for a supplied, statically named KVUI parameter. */
 @PublishedApi
 internal fun textElementProp(props: Any?, name: String, value: Any?): Any? {
@@ -28,9 +32,7 @@ private class TextElement(
     private var built = false
 
     override fun buildVNode(): VNode {
-        val value = read()
-        // Vue skips an empty string on mount. Preserve the explicit Text node produced by text("").
-        val children: dynamic = if (value.isEmpty()) arrayOf(createTextVNode(value)) else value
+        val children = nativeTextChildren(read())
         val attributes: dynamic = when {
             props == null -> js("({})")
             built -> js("Object.assign")(js("({})"), props)

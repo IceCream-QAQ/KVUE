@@ -13,7 +13,7 @@ import './playground.css'
 import KotlinEditor from './KotlinEditor.vue'
 
 const hints = {
-  Counter: ['计数器', '先点加号，再试试把数字换成 Element Plus 标签。', [['span { text("$count") }','ElTag(type = "success") { text("计数 $count") }']]],
+  Counter: ['计数器', '先点加号，再试试把数字换成 Element Plus 标签。', [['span("$count")','ElTag(type = "success") { text("计数 $count") }']]],
   ElementDemo: ['Element Plus', '默认关闭问候语，并在开关下方加入分隔线。', [['enabled by ref(true)', 'enabled by ref(false)'], ['if (enabled) p', 'ElDivider()\n            if (enabled) p']]],
   Scratch: ['空白', '直接在 RenderFun 里写代码，输入 El 调出组件补全。', [['        // 在这里写界面','        ElCard(header = "Hello") {\n            ElTag(type = "success") { text("KVUE") }\n        }']]],
   Greeting: ['双向绑定', '修改问候语，输入的名字会自动转成大写显示。', [['"Kotlin"', '"Kvue"'], ['"你好，$name！"', '"Hello, ${name.uppercase()}!"']]],
@@ -234,7 +234,9 @@ onUnmounted(() => { ++serial; runner?.dispose(); clearTimeout(copyTimer) })
         <button aria-label="关闭说明" @click="guide?.close()"><X :size="18"/></button>
       </header>
       <p>修改 Kotlin 表达式，按 <kbd>Ctrl + Space</kbd> 补全，按 <kbd>Ctrl / ⌘ + Enter</kbd> 预览。源码留在浏览器中。</p>
-      <p>可自由增删和嵌套 KVUI 与 Element Plus 组件，也可以只写 <code>RenderFun { … }</code>。例如输入 <code>ElButton(type = "primary") { text("确定") }</code>。支持状态、事件、双向绑定、条件和列表。</p>
+      <p>可自由增删和嵌套组件，也可以只写 <code>RenderFun { … }</code>。<br>
+        KVUI 常用标签可以写成 <code>p("你好")</code> 或 <code>span(content = "你好")</code>，元素 ID 请写成 <code>id = "intro"</code>。<br>
+        嵌套标签用 <code>div { strong("你好") }</code>，Element Plus 组件仍用 <code>ElButton(type = "primary") { text("确定") }</code>。</p>
       <p>左侧的 JavaScript 模拟编译支持部分 Kotlin 语法，运算结果可能与 Kotlin 不同。只改渲染树时会保留当前状态，修改声明或点击还原会重新初始化。</p>
       <p v-if="hasCompiler">选择右侧的 Kotlin K2，浏览器会立即编译当前代码。首次使用需下载约 32 MB 的编译器和标准库。切换示例会保留所选模式，刷新页面后恢复为 JavaScript。请只运行你信任的代码。</p>
       <p v-else>独立 HTML 包含快速预览和 Element Plus。如需 K2 编译，请打开文档站。</p>

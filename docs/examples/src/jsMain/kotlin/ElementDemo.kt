@@ -16,7 +16,7 @@ class ElementDemo : Component() {
         ElCard(header = "Element Plus", shadow = "never") {
             ElInput(vModel = name, placeholder = "输入名字", clearable = true)
             ElSwitch(vModel = enabled)
-            if (enabled) p { text("你好，$name！") }
+            if (enabled) p("你好，$name！")
             div {
                 ElButton(type = "primary", onClick = { count++ }) {
                     text("点击了 $count 次")

@@ -176,6 +176,21 @@ export function kvueIssues(code) {
     const supplied=[], args=[], anchors=[tokens[index]]
     let positional=false
     const parts=word(index+1)==='('?ranges(index+1):[]
+    if (spec.textContent && parts.length) {
+      const [start,end]=parts[0]
+      // A positional Map is also legal in the block overload. Only claim
+      // the first argument for text if its type is known.
+      const first=word(start)
+      const stringArg=word(start+1)!=='=' && end===start+1 &&
+        (first.startsWith('"') || lookup(first)?.type==='String')
+      const named=parts.find(([i])=>word(i)==='content' && word(i+1)==='=')
+      const body=pairs.get(index+1)+1
+      const conflict=stringArg && named ? named[0] : (stringArg || named) && word(body)==='{' ? body : null
+      if (conflict!=null) {
+        const anchor=tokens[conflict]
+        issues.push(diagnostic(code,anchor.at,'文本和内容块只能提供一次，请勿重复传入 content',anchor.value.length))
+      }
+    }
     for(const [start,end] of parts) {
       if(word(start+1)!=='=') { positional=true; continue }
       if(start+2>=end) return

@@ -10,8 +10,8 @@ class Counter : Component() {
     private var count by ref(0)
 
     override val body = RenderFun {
-        button(onClick = { count-- }) { text("−") }
-        span { text("$count") }
-        button(onClick = { count++ }) { text("+") }
+        button("−", onClick = { count-- })
+        span("$count")
+        button("+", onClick = { count++ })
     }
 }
