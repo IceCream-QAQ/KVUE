@@ -55,4 +55,18 @@ class DiagnosticsTest {
         assertEquals("BINDING_READ_ONLY", check(binding.copy(isVal = true)).single().code)
         assertEquals("BINDING_SIGNATURE", check(binding.copy(hasEventValue = false)).single().code)
     }
+
+    @Test fun booleanWriteBackDoesNotBypassOtherBindingChecks() {
+        val model = BindingFacts("modelValue", "onUpdateModelValue", false, false, true, "enabled",
+            false, true, false, false, booleanTarget = true)
+        fun check(binding: BindingFacts, domain: List<String> = emptyList()) =
+            CallDiagnostics.call(listOf("vModel"), emptyList(), listOf(CallArgument(
+                1, "vModel", domain, listOf(DomainValue("kotlin.Boolean")), binding
+            ))).map { it.code }
+        assertTrue(check(model, listOf("boolean", "string")).isEmpty())
+        assertEquals(listOf("JS_DOMAIN"), check(model, listOf("number", "string")))
+        assertEquals(listOf("BINDING_EVENT"), check(model.copy(prop = "visible")))
+        assertEquals(listOf("BINDING_SETTER"), check(model.copy(setterVisible = false)))
+        assertEquals(listOf("BINDING_READ_ONLY"), check(model.copy(isVal = true)))
+    }
 }

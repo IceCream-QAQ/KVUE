@@ -78,6 +78,38 @@ class BindingCompilerTest {
         assertEquals("OK", result.run())
     }
 
+    @Test fun booleanModelsConvertOnlyTheUpdateAndPreserveTheReceiver() {
+        val result = compile("""
+            class State { var enabled by Delegate(true) }
+            val state = State()
+            var reads = 0
+            fun receiver(): State { reads++; return state }
+            fun runTest(): String {
+                BroadInput(vModel = receiver().enabled)
+                check(reads == 1 && broadRead == true)
+                broadUpdate!!(0)
+                check(!state.enabled)
+                broadUpdate!!("false")
+                check(state.enabled && reads == 1)
+                var local by Delegate(false)
+                BroadInput(bindModelValue = local)
+                check(broadRead == false)
+                broadUpdate!!(2)
+                check(local)
+                broadUpdate!!("")
+                check(!local)
+                VariadicInput(vModel = local)
+                restUpdate!!(arrayOf(1, false))
+                check(local)
+                restUpdate!!(arrayOf(null, true))
+                check(!local)
+                return "OK"
+            }
+        """)
+        assertEquals(ExitCode.OK, result.exit, result.messages)
+        assertEquals("OK", result.run())
+    }
+
     @Test fun checksJsDomainsBeforeValuesAreWidenedAndChecksEveryBranch() {
         val declarations = """
             fun input(@JsDomain("string", "number") value: Any,
@@ -138,7 +170,10 @@ class BindingCompilerTest {
             "var value = \"x\"; Input(bindModelValue = value, vModel = value)" to "only one binding alias",
             "var count = 1; WrongUpdate(vModel = count)" to "cannot be assigned",
             "var text = \"x\"; BroadInput(vModel = text)" to "cannot be assigned",
-            "var flag = true; VariadicInput(vModel = flag)" to "cannot be assigned",
+            "var text = \"x\"; VariadicInput(vModel = text)" to "cannot be assigned",
+            "var flag: Boolean? = null; BroadInput(vModel = flag)" to "cannot be assigned",
+            "val flag = true; BroadInput(vModel = flag)" to "read-only",
+            "var flag = true; BroadInput(vModel = flag, onUpdateModelValue = {})" to "cannot be combined",
             "RequiredInput()" to "Required prop",
         )) {
             val result = compile("""
@@ -254,6 +289,8 @@ class BindingCompilerTest {
             }
             fun <T> provided(value: T): OptionalProp<T> = OptionalProp.Value(value)
             fun bindingUpdateValue(arguments: Array<Any?>): Any? = arguments.first()
+            // Stand-in for the JS runtime helper. Browser tests exercise JS coercion itself.
+            fun bindingBooleanValue(value: Any?): Boolean = value != null && value != false && value != 0 && value != ""
         """.trimIndent()) }
         val sample = dir.resolve("Sample.kt").apply { writeText("""
             import com.IceCreamQAQ.KVUE.annotation.*
@@ -262,6 +299,7 @@ class BindingCompilerTest {
             var nullableRead: String? = null
             var nullableUpdate: ((String?) -> Unit)? = null
             var boolUpdate: ((Boolean) -> Unit)? = null
+            var broadRead: Any? = null
             var broadUpdate: ((Any) -> Unit)? = null
             var restUpdate: ((Array<Any?>) -> Unit)? = null
             class Delegate<T>(var value: T) {
@@ -278,7 +316,11 @@ class BindingCompilerTest {
             fun NamedInput(visible: Boolean = false, onUpdateVisible: ((Boolean) -> Unit)? = null,
                 @VBind("visible", "onUpdateVisible") bindVisible: Boolean = false) { boolUpdate = onUpdateVisible }
             fun BroadInput(modelValue: Any? = null, onUpdateModelValue: ((Any) -> Unit)? = null,
-                @VBind("modelValue", "onUpdateModelValue") vModel: Any? = null) { broadUpdate = onUpdateModelValue }
+                @VBind("modelValue", "onUpdateModelValue") bindModelValue: Any? = null,
+                @VBind("modelValue", "onUpdateModelValue") vModel: Any? = null) {
+                broadRead = modelValue
+                broadUpdate = onUpdateModelValue
+            }
             fun VariadicInput(modelValue: Any? = null, onUpdateModelValue: ((Array<Any?>) -> Unit)? = null,
                 @VBind("modelValue", "onUpdateModelValue", variadic = true) vModel: Any? = null) { restUpdate = onUpdateModelValue }
             fun WrongUpdate(modelValue: Int = 0, onUpdateModelValue: ((String) -> Unit)? = null,

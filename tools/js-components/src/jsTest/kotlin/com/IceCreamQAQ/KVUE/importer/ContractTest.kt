@@ -1,8 +1,10 @@
 package com.IceCreamQAQ.KVUE.importer
 
 import com.IceCreamQAQ.KVUE.importer.fixtures.controls.*
+import com.IceCreamQAQ.KVUE.importer.fixtures.elementplus.ElSwitch
 import com.IceCreamQAQ.KVUE.kvui.text
 import com.IceCreamQAQ.KVUE.provided
+import com.IceCreamQAQ.KVUE.ref
 import com.IceCreamQAQ.KVUE.vdom.RenderGroup
 import com.IceCreamQAQ.KVUE.vue.VNode
 import com.IceCreamQAQ.KVUE.vue.createApp
@@ -23,6 +25,33 @@ private fun mount(node: VNode, test: (dynamic) -> Unit) {
 }
 
 class ContractTest {
+    @Test fun switchConvertsUpdatesToBooleanOnlyForBooleanModels() {
+        val group = RenderGroup()
+        val state = ref(true)
+        var enabled by state
+        val model = group.ElSwitch(vModel = enabled).buildVNode().asDynamic().props
+        assertEquals(true, model.modelValue)
+        val update = model["onUpdate:modelValue"]
+        for (value in arrayOf<Any?>(false, 0, -0.0, Double.NaN, "", null, js("undefined"))) {
+            enabled = true
+            update(value)
+            assertEquals(false, state.value)
+        }
+        for (value in arrayOf<Any>(true, 1, -1, "0", "false", js("({})"), js("[]"))) {
+            enabled = false
+            update(value)
+            assertEquals(true, state.value)
+        }
+        val alias = group.ElSwitch(bindModelValue = state.value).buildVNode().asDynamic().props
+        alias["onUpdate:modelValue"](0)
+        assertFalse(enabled)
+        var original: Any? = null
+        val manual = group.ElSwitch(modelValue = enabled, onUpdateModelValue = { original = it })
+        manual.buildVNode().asDynamic().props["onUpdate:modelValue"]("false")
+        assertEquals("false", original)
+        assertFalse(enabled)
+    }
+
     @Test fun intersectionRowsKeepTypeArgumentsAndDistinctJsKeys() {
         val first = MergedPickerRow(value = "a", label = "Alpha", ariaLabel2 = provided(""), ariaLabel = "camel")
         assertEquals("", first.ariaLabel2)

@@ -15,10 +15,7 @@ class ElementDemo : Component() {
     override val body = RenderFun {
         ElCard(header = "Element Plus", shadow = "never") {
             ElInput(vModel = name, placeholder = "输入名字", clearable = true)
-            ElSwitch(
-                modelValue = enabled,
-                onUpdateModelValue = { if (it is Boolean) enabled = it },
-            )
+            ElSwitch(vModel = enabled)
             if (enabled) p { text("你好，$name！") }
             ElButton(type = "primary", onClick = { count++ }) {
                 text("点击了 $count 次")

@@ -149,7 +149,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, .kv-flow:focus-visib
   letter-spacing: -.045em;
   font-weight: 800;
 }
-.kv-intro h1 span { font-size: 1.07em; font-weight: 800; letter-spacing: -.065em; }
+.kv-intro h1 span {
+  font-size: 1.07em;
+  font-weight: 800;
+  letter-spacing: -.065em;
+  /* Keep the last glyph inside the gradient without changing the line width. */
+  padding-inline-end: .065em;
+  margin-inline-end: -.065em;
+}
 .kv-landing:lang(en) h1 { font-size: clamp(2.1rem, 4.15vw, 3.65rem); }
 .kv-landing:lang(en) .kv-intro p { max-width: 44ch; }
 @media (max-width: 930px) {

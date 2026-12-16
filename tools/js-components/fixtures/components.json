@@ -39,7 +39,7 @@
     {
       "module": "element-plus",
       "package": "com.IceCreamQAQ.KVUE.importer.fixtures.elementplus",
-      "exports": ["ElButton", "ElInput", "ElTable", "ElTableColumn"]
+      "exports": ["ElButton", "ElInput", "ElSwitch", "ElTable", "ElTableColumn"]
     }
   ]
 }

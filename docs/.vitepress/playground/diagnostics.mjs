@@ -168,6 +168,7 @@ export function kvueIssues(code) {
     const qualified=word(end-2)==='.' && identifier.test(word(end-1)??'') && word(end-3)!=='?'
     return {...binding,reference:(simple && !['true','false','null'].includes(name))||qualified,
       variable:local?name:null,isVal:local?.isVal??null,setterVisible:null,
+      booleanTarget:local?.type==='Boolean',
       acceptsEvent:assignable(binding.type,local?.type), acceptsNullableAny:assignable('Any?',local?.type)}
   }
 

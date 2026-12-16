@@ -26,11 +26,11 @@ object EditorFacts {
     fun binding(prop: String, event: String, variadic: Boolean, nativeDom: Boolean, reference: Boolean,
                 variable: String?, isVal: Boolean?, setterVisible: Boolean?,
                 acceptsEvent: Boolean?, acceptsNullableAny: Boolean?,
-                hasProp: Boolean? = null, hasEventValue: Boolean? = null): DiagnosticData =
+                hasProp: Boolean? = null, hasEventValue: Boolean? = null, booleanTarget: Boolean = false): DiagnosticData =
         linkedMapOf("prop" to prop, "event" to event, "variadic" to variadic, "nativeDom" to nativeDom,
             "reference" to reference, "variable" to variable, "isVal" to isVal, "setterVisible" to setterVisible,
             "acceptsEvent" to acceptsEvent, "acceptsNullableAny" to acceptsNullableAny,
-            "hasProp" to hasProp, "hasEventValue" to hasEventValue)
+            "hasProp" to hasProp, "hasEventValue" to hasEventValue, "booleanTarget" to booleanTarget)
 
     fun slot(ownerIsSlot: Boolean, enclosingResolved: Boolean?, parameterType: String?, resultType: String?,
              directStatement: Boolean, capturesLocal: Boolean): DiagnosticData =
@@ -60,7 +60,7 @@ internal fun bindingDiagnostics(call: DiagnosticData) = CallDiagnostics.call(
             BindingFacts(text("prop"), text("event"), flag("variadic"), flag("nativeDom"), flag("reference"),
                 get("variable") as String?, get("isVal") as Boolean?, get("setterVisible") as Boolean?,
                 get("acceptsEvent") as Boolean?, get("acceptsNullableAny") as Boolean?,
-                get("hasProp") as Boolean?, get("hasEventValue") as Boolean?)
+                get("hasProp") as Boolean?, get("hasEventValue") as Boolean?, get("booleanTarget") == true)
         }
         CallArgument(argument["anchor"] as Int, argument.text("name"), argument.strings("domain"),
             argument.parts("values").map {

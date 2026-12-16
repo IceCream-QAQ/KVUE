@@ -37,6 +37,10 @@ private class BindingTransformer(
     private val insertions = mutableMapOf<IrVariable, MutableList<IrVariable>>()
     private val typeSystem = IrTypeSystemContextImpl(context.irBuiltIns)
     private val localDelegates = mutableMapOf<org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol, IrLocalDelegatedProperty>()
+    // Keep the original checks when compiling against a runtime predating Boolean conversion.
+    private val booleanUpdate by lazy {
+        context.referenceFunctions(CallableId(FqName("com.IceCreamQAQ.KVUE"), Name.identifier("bindingBooleanValue"))).singleOrNull()
+    }
 
     override fun visitLocalDelegatedProperty(declaration: IrLocalDelegatedProperty): IrStatement {
         localDelegates[declaration.getter.symbol] = declaration
@@ -66,7 +70,7 @@ private class BindingTransformer(
     private class Binding(
         val parameter: IrValueParameter, val prop: IrValueParameter, val event: IrValueParameter,
         val functionType: IrSimpleType, val eventArguments: List<IrType>, val variadic: Boolean,
-        val target: WriteTarget,
+        val target: WriteTarget, val booleanModel: Boolean,
     )
 
     private class WriteTarget(
@@ -138,13 +142,15 @@ private class BindingTransformer(
                 val types = eventParameters.mapNotNull { p -> p.typeOrNull }
                 val hasValue = types.isNotEmpty() && types.size == eventParameters.size
                 val target = writeTarget(argument)
-                if (prop != null && event != null && function != null && hasValue) {
-                    bindings[parameter] = Binding(parameter, prop, event, function, types, variadic, target)
-                }
                 val type = target.expression.type
-                BindingFacts(propName, eventName, variadic, nativeDom, target.name != null, target.name, target.isVal,
+                val facts = BindingFacts(propName, eventName, variadic, nativeDom, target.name != null, target.name, target.isVal,
                     target.setterVisible, types.firstOrNull()?.isSubtypeOf(type, typeSystem),
-                    context.irBuiltIns.anyNType.isSubtypeOf(type, typeSystem), prop != null, hasValue)
+                    context.irBuiltIns.anyNType.isSubtypeOf(type, typeSystem), prop != null, hasValue,
+                    booleanTarget = type.isBoolean() && booleanUpdate != null)
+                if (prop != null && event != null && function != null && hasValue) {
+                    bindings[parameter] = Binding(parameter, prop, event, function, types, variadic, target, facts.booleanModel)
+                }
+                facts
             }
             anchors += argument
             callArguments += CallArgument(anchors.lastIndex, name, options, if (domain == null) emptyList() else values(argument), facts)
@@ -277,7 +283,11 @@ private class BindingTransformer(
                 val firstValue = this@BindingTransformer.context.referenceFunctions(CallableId(FqName("com.IceCreamQAQ.KVUE"), Name.identifier("bindingUpdateValue"))).single()
                 value = irCall(firstValue).apply { arguments[0] = value }
             }
-            if (!eventType.isSubtypeOf(targetType, typeSystem)) value = irAs(value, targetType)
+            if (binding.booleanModel && !eventType.isBoolean()) {
+                value = irCall(checkNotNull(booleanUpdate)).apply { arguments[0] = value }
+            } else if (!eventType.isSubtypeOf(targetType, typeSystem)) {
+                value = irAs(value, targetType)
+            }
             +write(builder, value)
         }
         return IrFunctionExpressionImpl(argument.startOffset, argument.endOffset, binding.functionType, function, IrStatementOrigin.LAMBDA)

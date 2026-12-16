@@ -170,15 +170,15 @@ ElInput(modelValue = provided(text), onUpdateModelValue = { text = it })
 - 必需受控属性是否由直接值或绑定提供。未配对的必需属性仍由 Kotlin 普通必需参数检查。
 - 生成的 `bindXxx` / `vModel` 是否与已有参数重名；此类组件声明会在生成时报告冲突。
 
-update 事件至少需要一个值参数。仅第一个值用于写回。编译器会先代入调用点的泛型实参，再检查事件返回的每个可能值能否写入目标。来自第三方组件的 `Any` 或 `Any?` 事件无法直接绑定到更窄的变量，不定参事件的首个值按 `Any?` 检查。KVUI 的原生表单由 Vue 的 DOM 指令决定写回值，使用单独的 `nativeDom` 标记。
+update 事件至少需要一个值参数。仅第一个值用于写回。编译器先代入调用点的泛型实参，再检查事件值能否赋给目标。不定参事件的首个值按 `Any?` 检查。KVUI 的原生表单由 Vue 的 DOM 指令决定写回值，使用单独的 `nativeDom` 标记。
 
-例如 Element Plus 的开关允许自定义字符串、数字和布尔值。只需要布尔状态时，可将读取和更新分开，明确处理接收的值。
+对于 `vModel` 和 `bindModelValue`，若目标是非空 `Boolean`，编译器会把需要转换的更新值交给 `bindingBooleanValue`，按 JavaScript 真值规则写回。其他组件绑定仍然不能把 `Any` 或 `Any?` 直接赋给更窄的类型。详见 [Boolean 写回规则](./guide/binding.md#boolean-写回规则)。
 
 ```kotlin
-ElSwitch(
-    modelValue = enabled,
-    onUpdateModelValue = { if (it is Boolean) enabled = it },
-)
+// var enabled by ref(true)
+ElSwitch(vModel = enabled)
+// 展开后
+ElSwitch(modelValue = enabled, onUpdateModelValue = { enabled = bindingBooleanValue(it) })
 ```
 
 常量、`val`、普通函数结果、属性引用、索引表达式与安全调用不能作为绑定目标。可以把需要的读写逻辑包装为带 getter/setter 的 Kotlin `var` 属性。
