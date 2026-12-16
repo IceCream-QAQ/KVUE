@@ -24,7 +24,7 @@ Kotlin 兼容性矩阵最多同时运行两个版本。Gradle 从 Maven Central 
 
 ## 测试包版本
 
-非标签构建通过 [快照版本脚本](../tools/snapshot-version.sh) 为 [仓库版本](../gradle/kvue.version) 添加一次 `-SNAPSHOT` 后缀。例如，`0.0.1` 和 `0.0.1-SNAPSHOT` 均生成 `0.0.1-SNAPSHOT`。GitHub Actions 将同一版本传给检查、Maven 打包、消费工程、IDEA 插件和 GitHub Packages 发布作业。Gradle 插件标记也指向这个快照版本。
+非标签构建通过 [快照版本脚本](../tools/snapshot-version.sh) 为 [仓库版本](../gradle/kvue.version) 添加一次 `-SNAPSHOT` 后缀。例如，`0.0.2` 和 `0.0.2-SNAPSHOT` 均生成 `0.0.2-SNAPSHOT`。GitHub Actions 将同一版本传给检查、Maven 打包、消费工程、IDEA 插件和 GitHub Packages 发布作业。Gradle 插件标记也指向这个快照版本。
 
 本地默认版本保持不变。要在本地复现测试包构建，可在仓库根目录运行 `export ORG_GRADLE_PROJECT_kvueVersion="$(bash tools/snapshot-version.sh)"`，然后执行下方的本地打包和消费工程验证。完成后运行 `unset ORG_GRADLE_PROJECT_kvueVersion`。
 
@@ -88,7 +88,7 @@ gh secret set MAVEN_CENTRAL_PASSWORD --env maven-central
 
 ### 版本和触发方式
 
-[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.1`。推送 `v0.0.1` 或 `v0.0.1-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。发布正式版本后，可以把仓库版本更新为下一个开发版本，测试流水线会自动补齐后缀。
+[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.2`。推送 `v0.0.2` 或 `v0.0.2-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。发布正式版本后，可以把仓库版本更新为下一个开发版本，测试流水线会自动补齐后缀。
 
 [`v0.0.1` 发布流水线](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478)已将正式版发布到 [Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)。下一次发布请使用尚未发布的新版本号。下面以 `0.0.2` 为例，在已通过检查的提交上执行。
 
@@ -187,7 +187,7 @@ dependencyResolutionManagement {
 }
 ```
 
-使用测试包时，在 `build.gradle.kts` 中使用 `id("com.icecreamqaq.kvue") version "0.0.1-SNAPSHOT"` 和 `implementation("com.icecreamqaq.kvue:kvui:0.0.1-SNAPSHOT")`。完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
+使用测试包时，在 `build.gradle.kts` 中使用 `id("com.icecreamqaq.kvue") version "0.0.2-SNAPSHOT"` 和 `implementation("com.icecreamqaq.kvue:kvui:0.0.2-SNAPSHOT")`。完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
 
 ## 本地验证发布任务
 

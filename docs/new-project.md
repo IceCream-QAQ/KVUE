@@ -29,7 +29,7 @@
 
 ### GitHub Packages
 
-测试 `master` 分支的开发快照时，选择 **GitHub Packages**，并填写对应的快照版本（例如 `0.0.1-SNAPSHOT`）。同步前，在用户目录下的 `~/.gradle/gradle.properties` 配置：
+测试 `master` 分支的开发快照时，选择 **GitHub Packages**，并填写对应的快照版本（例如 `0.0.2-SNAPSHOT`）。同步前，在用户目录下的 `~/.gradle/gradle.properties` 配置：
 
 ```properties
 kvue.github.user=你的GitHub用户名

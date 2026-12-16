@@ -31,7 +31,7 @@ To try your own changes, [build the local artifacts](./guide/start.md#test-devel
 
 ### GitHub Packages
 
-For a development snapshot such as `0.0.1-SNAPSHOT`, choose **GitHub Packages** and set the matching version. Set these properties in your **user-level** `~/.gradle/gradle.properties` before syncing.
+For a development snapshot such as `0.0.2-SNAPSHOT`, choose **GitHub Packages** and set the matching version. Set these properties in your **user-level** `~/.gradle/gradle.properties` before syncing.
 
 ```properties
 kvue.github.user=YOUR_GITHUB_USERNAME

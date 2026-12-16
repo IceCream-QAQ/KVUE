@@ -80,6 +80,8 @@ Now [write and mount your first component](./components.md). If your app already
 
 ## Test development builds
 
+The development version on `master` is `0.0.2`. Keep the `0.0.1` configuration above for the Maven Central release.
+
 - **GitHub Packages** hosts development snapshots with a `-SNAPSHOT` suffix. See the [Gradle plugin guide](https://github.com/IceCream-QAQ/KVUE/blob/master/kvue-gradle-plugin/README.md#github-packages) for repository and credential settings.
 - **Local Maven repository** lets you test your own changes. After you run the following command from the KVUE checkout, the demo prefers matching artifacts in `.gradle/kvue-demo-repository` over Maven Central.
 

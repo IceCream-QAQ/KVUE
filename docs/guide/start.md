@@ -88,6 +88,8 @@ kotlin {
 
 ## 测试开发版本
 
+当前 `master` 的开发版本为 `0.0.2`。使用 Maven Central 正式版时，保留上面的 `0.0.1` 配置。
+
 - **GitHub Packages** 提供带 `-SNAPSHOT` 后缀的开发快照。仓库和读取凭据的配置见 [Gradle 插件指南](https://github.com/IceCream-QAQ/KVUE/blob/master/kvue-gradle-plugin/README.md#github-packages)。
 - **本地 Maven 仓库** 适合测试自己修改的源码。在 KVUE 仓库根目录执行下方命令后，示例会优先使用 `.gradle/kvue-demo-repository` 里的同版本产物。
 

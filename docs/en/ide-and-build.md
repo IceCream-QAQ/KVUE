@@ -232,7 +232,7 @@ Gradle downloads the IDEs by default. To use local installations, pass a propert
 
 `verifyIdeaCompatibility` runs these tests and verifies plugin structure and binary compatibility. Each environment checks the running build number. Real KLIB tests default to the Kotlin/JS 2.5.0 standard and DOM libraries. Pass `-Pkvue.idea.jsVersion=2.3.21` to retest the minimum. Check [JetBrains build ranges](https://plugins.jetbrains.com/docs/intellij/build-number-ranges.html) before changing the supported range.
 
-Install `kvue-idea/build/distributions/kvue-idea-0.0.1.zip` with **Install Plugin from Disk**. Sync Gradle once to discover runtime libraries and source sets. You can then edit components without running generation first.
+Install `kvue-idea/build/distributions/kvue-idea-<version>.zip` with **Install Plugin from Disk**. Sync Gradle once to discover runtime libraries and source sets. You can then edit components without running generation first.
 
 In a development sandbox, `runIde` sets `kvue.development.refreshGradleOnStartup=true`. Once the project is trusted and the external project manager is ready, it refreshes the Gradle model and local KLIB and source paths. A normal ZIP installation uses regular Gradle sync.
 
@@ -314,7 +314,7 @@ node tools/js-components/generate.cjs --analyze --config tools/js-components/fix
 | `./gradlew :kvue-runtime:jsBrowserTest` | Instances, props, events, slot execution and nullable bindings |
 | `./gradlew :kvui:check` | DOM, forms and generated tag consistency |
 | `./gradlew :js-component-importer:check` | Static JS/TS analysis, external components and real Element Plus bindings |
-| `./gradlew -p examples/element-plus-demo jsBrowserDistribution` | Production app using locally built artifacts |
+| `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.1 jsBrowserDistribution` | Production build of the demo using KVUE 0.0.1. Gradle checks the local demo repository first, then Maven Central. |
 | `./gradlew -p kvue-gradle-plugin test validatePlugins` | Separate consumer builds, dependency and task ordering, visibility, KSP outputs and configuration cache reuse |
 | `./gradlew -p kvue-idea test buildPlugin verifyIdeaCompatibility` | Four IDE environments, K2 diagnostics, navigation, completion, unsaved edits, real KLIBs, project wizard and Gradle settings |
 

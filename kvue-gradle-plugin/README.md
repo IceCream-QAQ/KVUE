@@ -111,7 +111,7 @@ Run `./gradlew compileKotlinJs` to generate `GreetingVue` with KSP and compile t
 
 ### GitHub Packages
 
-The `master` workflow publishes snapshots to GitHub Packages. To test one, change the KVUE plugin version to the published snapshot, such as `0.0.1-SNAPSHOT`. The KVUI dependency above follows that version automatically.
+The `master` workflow publishes snapshots to GitHub Packages. To test one, change the KVUE plugin version to the published snapshot, such as `0.0.2-SNAPSHOT`. The KVUI dependency above follows that version automatically.
 
 Set `GITHUB_ACTOR` to your GitHub username and `GITHUB_TOKEN` to a classic personal access token with `read:packages` access. Keep the token outside the repository. Add this block to both repository lists in `settings.gradle.kts` for snapshots only.
 

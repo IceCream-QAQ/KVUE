@@ -4,21 +4,21 @@
 
 ## 运行正式版
 
-使用 JDK 21，在新检出的 KVUE 仓库根目录直接运行。首次构建会自动下载依赖，无需 GitHub 令牌。
+使用 JDK 21，在 KVUE 仓库根目录显式指定正式版。首次构建会自动下载依赖，无需 GitHub 令牌。
 
 ```bash
-./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
+./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.1 jsBrowserDevelopmentRun --continuous
 ```
 
 Windows PowerShell 下将 `./gradlew` 换为 `.\gradlew.bat`。
 
 打开 [localhost:5173](http://127.0.0.1:5173)。页面包含输入、开关、计数器、进度条，以及通过 props 和事件连接的原生 Kotlin 子组件。
 
-在仓库根目录执行 `./gradlew -p examples/element-plus-demo jsBrowserDistribution` 可生成生产构建，产物位于 `examples/element-plus-demo/build/dist/js/productionExecutable`。
+在仓库根目录执行 `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.1 jsBrowserDistribution` 可生成生产构建，产物位于 `examples/element-plus-demo/build/dist/js/productionExecutable`。
 
 ## 测试本地修改
 
-示例优先读取仓库内的 `.gradle/kvue-demo-repository`。要验证自己的改动，先[打包本地依赖](../../docs/guide/start.md#测试开发版本)，再运行示例。验证 Central 正式版时，请使用没有同版本本地产物的目录。
+示例优先读取仓库内的 `.gradle/kvue-demo-repository`。要验证自己的改动，先[打包本地依赖](../../docs/guide/start.md#测试开发版本)，再去掉上述命令中的 `-PkvueVersion=0.0.1`，让示例跟随仓库版本。验证 Central 正式版时，请使用没有同版本本地产物的目录。
 
 ## 在 IDEA 中开发
 

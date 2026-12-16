@@ -259,7 +259,7 @@ KVUE Gradle 插件通过处理器参数，把自身生成文件放入该目录�
 
 `verifyIdeaCompatibility` 汇总上述任务和插件结构、二进制兼容性校验。每个测试环境校验实际运行的构建号，防止测试未执行或错误地沿用基线 IDE。真实 KLIB 测试默认使用 Kotlin/JS 2.5.0 标准库与 DOM 库。用 `-Pkvue.idea.jsVersion=2.3.21` 可复测应用的最低 Kotlin 版本。使用 [JetBrains 平台版本表](https://plugins.jetbrains.com/docs/intellij/build-number-ranges.html) 核对版本后再调整范围。
 
-产物为 `kvue-idea/build/distributions/kvue-idea-0.0.1.zip`，可通过 IDE 的 **Install Plugin from Disk** 安装。
+产物为 `kvue-idea/build/distributions/kvue-idea-<版本>.zip`，可通过 IDE 的 **Install Plugin from Disk** 安装。
 先让 IDE 完成正常的 Gradle 同步，以识别运行库和 source set；随后新建、修改组件不需要先运行生成任务。
 
 开发用 `runIde` 会设置 `kvue.development.refreshGradleOnStartup=true`：
@@ -357,7 +357,7 @@ node tools/js-components/generate.cjs --analyze --config tools/js-components/fix
 - `gradlew :kvue-runtime:jsBrowserTest`：组件实例、props/emits、插槽延迟执行、构造上下文及具名 / 可空绑定。
 - `gradlew :kvui:check`：原生 DOM 和表单测试，以及标签声明与 `kvui/tools/generate.cjs` 的一致性检查。
 - `gradlew :js-component-importer:check`：Node 中的 TS/JS 静态分析测试、浏览器中的外部组件行为和真实 Element Plus 绑定；所有夹具归入 `tools/js-components/fixtures`。
-- 在仓库根目录运行 `./gradlew -p examples/element-plus-demo jsBrowserDistribution`，验证 KSP、Element Plus 组件导入和生产打包。示例优先读取本地开发仓库，找不到对应版本时会从 Maven Central 下载。
+- 在仓库根目录运行 `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.1 jsBrowserDistribution`，验证 KSP、Element Plus 组件导入和生产打包。示例优先读取本地开发仓库，找不到对应版本时会从 Maven Central 下载。
 - 根项目的 `check` 对三种编译器 API 分别执行绑定、属性与插槽测试，覆盖写回类型、参数求值顺序、接收对象求值、访问权限与错误诊断。
 - `gradlew -p kvue-gradle-plugin test validatePlugins`：测试将插件发布到 `build/test-repository`，由独立消费项目加载，检查依赖、源码目录、任务顺序和缺失插件提示；还验证配置优先级、同一 daemon 的环境变化、配置缓存复用、两种 KSP 源目录 API、其他生成器及处理器的接线、切换模式和删除产物。
 - `gradlew -p kvue-idea test buildPlugin verifyIdeaCompatibility` 在四个 IDE 环境验证补全、导航、K2 诊断、未保存编辑、真实 KLIB、向导和 Gradle 环境透传。测试还检查 263 仅提供诊断标识符时错误的高亮位置。
