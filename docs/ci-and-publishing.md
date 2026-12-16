@@ -40,11 +40,15 @@ Kotlin 兼容性矩阵最多同时运行两个版本。Gradle 从 Maven Central 
 
 在 **Actions → 构建与发布 → Run workflow** 选择 `master` 可以手动触发。PR、标签和派生仓库都不会部署文档站。作业使用 JDK 21、Node.js 22 和 Bun 1.3.6 执行 `bun run build`，校验完成后直接上传 `docs/.vitepress/dist/`，包含中英文文档、Dokka、中文 Playground 和可选的 K2 编译器资源。站点部署在域名根路径。
 
-[部署脚本](../tools/edgeone/deploy.mjs) 通过 [EdgeOne SDK](https://pages.edgeone.ai/zh/document/sdk-deployment) 查询项目记录，每次构建只提交一次部署。
+[部署脚本](../tools/edgeone/deploy.mjs) 通过 [EdgeOne SDK](https://pages.edgeone.ai/zh/document/sdk-deployment) 查询项目记录。\
+仓库使用中国站工作空间签发的令牌，[SDK 客户端](../tools/edgeone/run.mjs) 固定使用 `region: 'china'`，不会回退到国际站。\
+`EDGEONE_PROJECT_AREA` 仅控制新项目的加速范围，不影响 API 区域。
 
 - 新项目、空项目或首次上线明确失败时，部署到 `Production`。成功后本轮结束。
 - 项目已有成功的生产部署或预览记录时，后续只部署到 `Preview`。预览失败不会覆盖线上版本。
-- 查询失败、首次上线仍在进行或状态无法判断时，停止部署并检查 EdgeOne 控制台。工作流按分支串行执行，避免两次首次部署同时运行。
+- 遇到 HTTP 408、429、5xx（含 522）或临时网络错误时，各阶段最多重试 4 次，依次等待 10、30、60、120 秒。鉴权失败、参数错误和部署明确失败时直接停止。
+- 创建项目失败后先按名称查询。上传完成但未收到部署 ID 时，重试前核对最新部署记录，记录发生变化或无法确认时停止。取得部署 ID 后仅重试同一部署的状态查询，等待上限为 15 分钟。
+- 重试耗尽、首次上线仍在进行或状态无法判断时，停止部署并检查 EdgeOne 控制台。工作流按分支串行执行，避免两次首次部署同时运行。
 
 部署结果和部署 ID 可在 Actions 摘要中查看。带临时访问签名的链接请从 EdgeOne 控制台打开。更换项目名或令牌所属工作空间会改变部署目标，请先核对新目标是否需要首次上线。
 

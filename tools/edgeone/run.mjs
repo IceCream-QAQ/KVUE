@@ -9,7 +9,11 @@ const token = process.env.EDGEONE_API_TOKEN?.trim()
 if (!token) throw new Error('Missing EDGEONE_API_TOKEN in GitHub Actions secrets')
 accessSync(join(directory, 'index.html'))
 
-const result = await deployDocs(new Makers({ token }), {
+// The token belongs to the China workspace. The project area is independent.
+// deployDocs owns the backoff budget, including the upload-credential request.
+const makers = new Makers({ token, region: 'china', retries: 0 })
+console.log(`EdgeOne API region: ${makers.region}`)
+const result = await deployDocs(makers, {
   name: process.env.EDGEONE_PROJECT_NAME,
   area: process.env.EDGEONE_PROJECT_AREA?.trim() || undefined,
   directory
