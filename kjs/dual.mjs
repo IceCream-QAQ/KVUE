@@ -10,9 +10,11 @@ import { parseArgs } from "node:util"
 
 const {values: args} = parseArgs({options: {
   offline: {type:"boolean"}, "pack-only": {type:"boolean"}, "verify-only": {type:"boolean"},
-  consumers: {type:"string"}
+  consumers: {type:"string"}, "kjs-release": {type:"string"}
 }})
 assert.ok(!(args["pack-only"] && args["verify-only"]), "Choose either --pack-only or --verify-only")
+const local = args["kjs-release"] && resolve(args["kjs-release"])
+const annotations = local && join(local,"maven/repository")
 const home = resolve(import.meta.dirname, "..")
 const demo = join(home, "kjs/demo")
 const artifacts = join(home, "build/dual")
@@ -22,9 +24,11 @@ const run = (cwd, command, ...argv) => execFileSync(command, argv, {cwd, stdio:"
 const wrapper = process.platform === "win32" ? "gradlew.bat" : "gradlew"
 const gradle = (cwd, ...tasks) => run(cwd, join(cwd,wrapper), "--no-daemon", "--max-workers=3", "--console=plain",
   ...(args.offline ? ["--offline"] : []),
+  ...(annotations && cwd === home ? ["-Pkjs.annotationsRepo="+annotations] : []),
   "-PkvueVersion=" + version, ...tasks)
 const hash = file => createHash("sha256").update(readFileSync(file)).digest("hex")
 const read = file => JSON.parse(readFileSync(file,"utf8"))
+const cliVersion = read(join(demo,"app/package.json")).devDependencies["@evil-kt/kjs"]
 const copy = (from, to, names) => {
   for (const name of names) cpSync(join(from,name),join(to,name),{recursive:true})
 }
@@ -48,12 +52,22 @@ function stage() {
   pkg.dependencies["@icecreamqaq/kvue"] = "file:vendor/" + archive
   mkdirSync(join(app,"vendor"))
   copyFileSync(tgz,join(app,"vendor",archive))
+  if (local) {
+    const cli = `evil-kt-kjs-${cliVersion}.tgz`
+    copyFileSync(join(local,"npm",cli),join(app,"vendor",cli))
+    pkg.devDependencies["@evil-kt/kjs"] = "file:vendor/"+cli
+    const kotlin = read(join(home,"kjs/package.json")).kjs.kotlin
+    const stdlib = `evil-kt-stdlib-${cliVersion}-${kotlin}.tgz`
+    copyFileSync(join(local,"npm",stdlib),join(app,"vendor",stdlib))
+    pkg.devDependencies["@evil-kt/stdlib"] = "file:vendor/"+stdlib
+  }
   writeFileSync(join(app,"package.json"), JSON.stringify(pkg,null,2)+"\n")
 
   copy(join(demo,"kmp"),kmp,["src","settings.gradle.kts","build.gradle.kts","package.json"])
   copy(home,kmp,["gradlew","gradlew.bat","gradle/wrapper"])
   copyFileSync(join(app,"verify.mjs"), join(kmp,"verify.mjs"))
   cpSync(join(app,"src/shared"), join(kmp,"src/jsMain/kotlin/shared"), {recursive:true})
+  if (annotations) cpSync(join(annotations,"com/evil-kt/kjs"),join(repo,"com/evil-kt/kjs"),{recursive:true})
   const group = "com/icecreamqaq/kvue"
   for (const module of readdirSync(join(artifacts,"maven",group))) {
     const from = join(artifacts,"maven",group,module,version)
@@ -67,7 +81,7 @@ function checkPackages() {
   assert.ok(!lstatSync(pkg).isSymbolicLink(), "KVUE must be installed from the tarball")
   const manifest = read(join(pkg,"package.json"))
   const graph = read(join(pkg,"distribution.json"))
-  assert.equal(read(join(app,"node_modules/@evil-kt/kjs/package.json")).version, "0.0.5")
+  assert.equal(read(join(app,"node_modules/@evil-kt/kjs/package.json")).version, cliVersion)
   assert.equal(manifest.version,version)
   assert.ok(!manifest.private)
   assert.equal(graph.version,version)

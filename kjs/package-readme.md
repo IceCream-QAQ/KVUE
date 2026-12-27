@@ -3,7 +3,7 @@
 Build Vue 3 components in Kotlin/JS. This package delivers the same KVUE runtime and KVUI KLIBs as the Maven release, with the KSP processor, compiler plugin and kjs adapters for Vue and editor support.
 
 ```sh
-npm install -D @evil-kt/kjs@0.0.5 typescript@6.0.3 vite@8.4.4 @vitejs/plugin-vue@6
+npm install -D @evil-kt/kjs@0.0.6 typescript@6.0.3 vite@8.4.4 @vitejs/plugin-vue@6
 npm install vue@3.5.44 ./icecreamqaq-kvue-$KVUE_VERSION.tgz
 ```
 

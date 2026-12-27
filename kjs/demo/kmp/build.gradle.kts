@@ -7,7 +7,11 @@ plugins {
 repositories {
     exclusiveContent {
         forRepository { maven { url = uri(providers.gradleProperty("kvueRepo").get()) } }
-        filter { includeGroup("com.icecreamqaq.kvue") }
+        filter {
+            includeGroup("com.icecreamqaq.kvue")
+            if (file(providers.gradleProperty("kvueRepo").get()).resolve("com/evil-kt/kjs").isDirectory)
+                includeGroup("com.evil-kt.kjs")
+        }
     }
     mavenCentral()
 }
@@ -37,7 +41,7 @@ tasks.register("verifyArtifacts") {
         val klibs = libraries.get().files
         verify(klibs, "kvue-runtime-js", "klib")
         verify(klibs, "kvui-js", "klib")
-        check(klibs.count { it.name == "kjs-annotations-js-0.0.1.klib" } == 1)
+        check(klibs.count { it.name == "kjs-annotations-js-0.0.6.klib" } == 1)
         verify(processors.get().files, "kvue-ksp", "jar")
         verify(processors.get().files, "kvue-codegen-core", "jar")
         verify(plugins.get().files, "kvue-compiler-plugin", "jar")

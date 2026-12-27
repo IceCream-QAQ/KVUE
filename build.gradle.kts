@@ -8,6 +8,18 @@ plugins {
     id("com.icecreamqaq.kvue") apply false
 }
 
+// A local kjs checkout can supply the unreleased JS annotations to both
+// the runtime and projects consuming its public KLIB dependencies.
+providers.gradleProperty("kjs.annotationsRepo").orNull?.let { path ->
+    val repo = rootProject.uri(path)
+    subprojects {
+        repositories.exclusiveContent {
+            forRepository { repositories.maven { url = repo } }
+            filter { includeGroup("com.evil-kt.kjs") }
+        }
+    }
+}
+
 apply(from = "gradle/kvue.gradle")
 apply(from = "gradle/kjs.gradle")
 
