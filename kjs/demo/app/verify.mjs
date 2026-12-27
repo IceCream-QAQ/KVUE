@@ -191,3 +191,37 @@ assert.deepEqual(subject.events,[
   [false,3,1],["cleanup",3]
 ])
 console.log("Vue watch identity, pause/resume, nullable history and cleanup verified")
+
+// Keep the explicit undefined -> null adapter even when both runtimes have
+// identical effect lifetimes. Compare each operation with the installed Vue.
+const {scopeProbe}=kmp ?
+  (await import("./build/js/packages/dual-kmp/kotlin/dual-kmp.js")).default.dual :
+  await import("./.kjs/current/kotlin_shelf/dual/ScopeProbe.export.mjs")
+const {effectScope,onScopeDispose,getCurrentScope}=await import("vue")
+const scope=effectScope()
+const changes=ref(0)
+const log=[]
+const result=scope.run(()=>{
+  onScopeDispose(()=>log.push("outer"))
+  effectScope().run(()=>{
+    onScopeDispose(()=>log.push("child"))
+    watch(changes,n=>log.push(n),{flush:"sync"})
+  })
+  return 17
+})
+const failure=Error("scope")
+assert.throws(()=>scope.run(()=>{throw failure}),error=>error===failure)
+assert.equal(getCurrentScope(),undefined)
+assert.equal(scope.run(()=>undefined),undefined)
+assert.equal(scope.run(()=>null),null)
+changes.value++
+scope.pause()
+changes.value++
+changes.value++
+scope.resume()
+scope.stop()
+scope.stop()
+changes.value++
+assert.deepEqual(log,[1,3,"outer","child"])
+assert.deepEqual(scopeProbe(),{value:result,active:false,missing:null,empty:null,sameError:true,events:log})
+console.log("Nested EffectScope lifecycle matches Vue and Kotlin retains null for undefined")
