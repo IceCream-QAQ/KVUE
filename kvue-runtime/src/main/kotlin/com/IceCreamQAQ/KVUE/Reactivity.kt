@@ -60,6 +60,21 @@ fun <T> toRef(ref: RefValue<T>): RefValue<T> = ref
 fun <T> toRef(target: Any, key: String): RefValue<T> = RefValue(com.IceCreamQAQ.KVUE.vue.toRef<T>(target, key))
 fun <T> toRef(target: Any, key: String, defaultValue: T): RefValue<T> = RefValue(com.IceCreamQAQ.KVUE.vue.toRef<T>(target, key, defaultValue))
 
+/**
+ * Vue's property-ref object, retaining the original property references.
+ * Use with mutable reactive records. The Map API below stays independent.
+ */
+@dev.kjs.JsSignature("<T extends object>(target: T): { [K in keyof T]: { value: T[K] } }")
+fun nativeRefs(target: Any): dynamic = com.IceCreamQAQ.KVUE.vue.toRefs(target)
+
+/** A read-only view for owners that do not allow property writes. */
+@dev.kjs.JsSignature("<T extends object>(target: T): { readonly [K in keyof T]: { readonly value: T[K] } }")
+fun nativeReadonlyRefs(target: Any): dynamic = com.IceCreamQAQ.KVUE.vue.toRefs(readonly(target))
+
+/** Use the existing typed toRef overloads when a Kotlin delegate is required. */
+@dev.kjs.JsSignature("<T extends object, K extends keyof T>(target: T, key: K): { value: T[K] }")
+fun nativeRef(target: Any, key: String): dynamic = com.IceCreamQAQ.KVUE.vue.toRef<Any?>(target, key)
+
 /** Mapped object types become a map of explicitly untyped property refs. */
 fun toRefs(target: Any): Map<String, RefValue<Any?>> {
     val refs = com.IceCreamQAQ.KVUE.vue.toRefs(target)
