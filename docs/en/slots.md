@@ -142,11 +142,9 @@ Use accessible `val` properties.\
 Set `@SlotProp("originalName")` to map a JavaScript field explicitly.\
 Names that collide with receiver members get a `Prop` suffix, as in `slotPropsProp`.
 
-Keep Kotlin `@VueComponent` classes and their slots non-generic.\
-A handwritten `@JsComponent` interface may have unconstrained type parameters.\
-Its nested `@Slot` interface must repeat the same type parameters in order, as in `Item<T>` inside `Choice<T>`.\
-The render function, node and slot receiver share the type argument for that call.\
-All calls reuse one component definition.
+Since 0.0.3 a Kotlin `@VueComponent` class can declare type parameters, such as `RowPicker<T : Any>`. Its nested `@Slot` interface repeats the same names in the same order, for example `interface Item<T> { val row: T }`.
+
+Passing an `Array<Book>` to `rows: Array<T>` makes `row` a `Book` in `slots.item { text(row.title) }`. The event callback and methods on a `RowPickerVue.ref<Book>()` handle use the same type. Each call infers its own type argument while sharing one Vue component definition. Handwritten `@JsComponent` interfaces also support generic slots.
 
 The outlet accepts a `Map<String, Any?>`.\
 Match its keys and values to the declared interface yourself.\

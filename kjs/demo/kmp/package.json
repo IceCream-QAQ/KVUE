@@ -1,0 +1,11 @@
+{
+  "name": "dual-kmp-runtime-test",
+  "private": true,
+  "scripts": {
+    "verify": "node verify.mjs --kmp"
+  },
+  "dependencies": {
+    "jsdom": "26.1.0",
+    "vue": "3.5.44"
+  }
+}

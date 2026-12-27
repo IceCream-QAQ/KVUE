@@ -1,0 +1,23 @@
+{
+  "name": "dual-kvue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "kjs check",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "@icecreamqaq/kvue": "file:../../../build/dual/npm/icecreamqaq-kvue-0.0.3.tgz",
+    "element-plus": "2.14.7",
+    "vue": "3.5.44"
+  },
+  "devDependencies": {
+    "@evil-kt/kjs": "0.0.6",
+    "@vitejs/plugin-vue": "6.1.2",
+    "jsdom": "26.1.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}

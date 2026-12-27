@@ -14,6 +14,18 @@ settingsEvaluated { settings ->
     if (plugins.size() == 1 && plugins.findByName('CentralMirror')) plugins.gradlePluginPortal()
 }
 beforeProject { project ->
+    // Included builds, TestKit, and the compatibility consumer have separate
+    // repository lists. The fixture must not supply unrelated dependencies.
+    if (System.getenv("GITHUB_EVENT_NAME") == "pull_request" && System.getenv("GITHUB_WORKSPACE")) {
+        def candidate = new File(System.getenv("GITHUB_WORKSPACE"), ".gradle/kjs-pr-annotations")
+        if (candidate.isDirectory()) project.repositories.maven {
+            url = candidate.toURI()
+            content {
+                includeModule("com.evil-kt.kjs", "kjs-annotations")
+                includeModule("com.evil-kt.kjs", "kjs-annotations-js")
+            }
+        }
+    }
     project.repositories.withType(MavenArtifactRepository).configureEach { repo ->
         if (repo.url?.host == 'repo.maven.apache.org') repo.url = mirror
     }

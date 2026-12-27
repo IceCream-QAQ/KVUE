@@ -17,6 +17,8 @@ import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.UNIT
+import com.squareup.kotlinpoet.STAR
+import com.squareup.kotlinpoet.WildcardTypeName
 
 object ComponentCodegen {
     fun generate(model: ComponentModel, declarationsOnly: Boolean = false): List<FileSpec> {
@@ -31,18 +33,32 @@ object ComponentCodegen {
         val definition = if (declarationsOnly) CodeBlock.of("error(%S)", "IDE declaration only")
             else if (model.jsImport != null) importedDefinition(model, files) else nativeDefinition(model)
 
-        val backingObject = TypeSpec.objectBuilder(model.generatedName)
-            .addModifiers(visibility)
-            .addProperty(
-                PropertySpec.builder("definition", if (model.jsImport != null) JS_DEFINITION else DEFINITION.parameterizedBy(model.className))
-                    .initializer(definition)
-                    .build()
-            )
+        val backingObject = TypeSpec.objectBuilder(model.generatedName).addModifiers(visibility)
+        if (model.jsImport == null && model.typeParameters.isNotEmpty()) {
+            // One Vue component identity, even when Kotlin infers different T at
+            // each use. The generic factory type-checks events and exposed APIs.
+            val erased = model.className.parameterizedBy(model.typeParameters.map { STAR })
+            val publicType = DEFINITION.parameterizedBy(WildcardTypeName.producerOf(erased))
+            if (!declarationsOnly) backingObject.addFunction(FunSpec.builder("createDefinition")
+                .addModifiers(KModifier.PRIVATE).addTypeVariables(model.typeParameters)
+                .returns(DEFINITION.parameterizedBy(model.applied(model.className)))
+                .addStatement("return %L", definition).build())
+            val init = if (declarationsOnly) definition else
+                CodeBlock.of("createDefinition<%L>()", model.typeParameters.joinToString { "kotlin.Nothing" })
+            backingObject.addProperty(PropertySpec.builder("definition", publicType).initializer(init).build())
+        } else {
+            backingObject.addProperty(PropertySpec.builder("definition",
+                if (model.jsImport != null) JS_DEFINITION else DEFINITION.parameterizedBy(model.className))
+                .initializer(definition).build())
+        }
         if (model.hasInstance) backingObject.addFunction(FunSpec.builder("ref").addModifiers(visibility)
-            .returns(COMPONENT_REF.parameterizedBy(model.instanceName))
-            .addStatement(if (declarationsOnly) "error(%S)" else "return %T(::%T)",
-                *if (declarationsOnly) arrayOf("IDE declaration only") else arrayOf(COMPONENT_REF, model.instanceName))
-            .build())
+            .addTypeVariables(model.instanceParameters)
+            .returns(COMPONENT_REF.parameterizedBy(model.instanceType))
+            .apply {
+                if (declarationsOnly) addStatement("error(%S)", "IDE declaration only")
+                else if (model.instanceParameters.isEmpty()) addStatement("return %T(::%T)", COMPONENT_REF, model.instanceName)
+                else addStatement("return %T { %T(it) }", COMPONENT_REF, model.instanceType)
+            }.build())
         val nodeType = nodeType(model, declarationsOnly)
         val contentTypes = contentTypes(model, declarationsOnly)
         backingObject.addTypes(contentTypes)
@@ -198,7 +214,7 @@ object ComponentCodegen {
         }
         if (model.hasInstance) {
             val function = FunSpec.builder("ref").returns(result)
-                .addParameter("target", COMPONENT_REF.parameterizedBy(model.instanceName))
+                .addParameter("target", COMPONENT_REF.parameterizedBy(model.instanceType))
             if (declarationsOnly) function.addStatement("error(%S)", "IDE declaration only")
             else function.addStatement("componentRef(target)").addStatement("return this")
             builder.addFunction(function.build())
@@ -255,6 +271,7 @@ object ComponentCodegen {
 
     private fun instanceType(model: ComponentModel, declarationsOnly: Boolean): TypeSpec {
         val builder = TypeSpec.classBuilder(model.instanceName).addModifiers(model.visibility)
+            .addTypeVariables(model.instanceParameters)
             .primaryConstructor(FunSpec.constructorBuilder().addModifiers(KModifier.INTERNAL)
                 .addParameter("instance", ANY.copy(nullable = true)).build())
             .superclass(COMPONENT_INSTANCE).addSuperclassConstructorParameter("instance")
@@ -333,7 +350,7 @@ object ComponentCodegen {
             if (index > 0) definition.add(", ")
             definition.add("%S", event.eventName)
         }
-        definition.add("),\nfactory = { %T() },\n", model.className)
+        definition.add("),\nfactory = { %T() },\n", model.applied(model.className))
         if (model.events.isNotEmpty()) {
             definition.add("bindEvents = { context ->\n").indent()
             model.events.forEachIndexed { eventIndex, event ->
@@ -359,7 +376,7 @@ object ComponentCodegen {
             }
             definition.unindent().add(")\n").unindent().add("},\n")
         }
-        definition.add("expose = { instance ->\n").indent().add("val exposed = %M()\n", JSO)
+        definition.add("expose = { instance ->\n").indent().add("val exposed: dynamic = %M()\n", JSO)
         model.methods.forEach { method ->
             definition.add("exposed[%S] = { ", method.wireName)
             method.parameters.forEachIndexed { index, parameter ->

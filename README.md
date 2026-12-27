@@ -27,6 +27,10 @@
 
 [![KVUE Playground 左侧是 Kotlin 源码，右侧是运行中的 Element Plus 输入框、开关和计数器](.github/assets/playground.png)](#构建文档站)
 
+## KVUE 0.0.3 双栈预览
+
+同一批 Kotlin 构件可用于 Maven 和 npm。按[双栈构建与接入](kjs/README.md)准备 kjs 0.0.6 本地构件后，运行 `node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consumers`，验证 KMP 和 kjs 下的泛型组件、作用域插槽、事件和 Vue Ref。0.0.3 目前仅提供本地构建。
+
 ## 写一个组件
 
 让 Kotlin 类继承 `Component`，用 `@VueComponent` 标记它，再用 `RenderFun` 描述界面。下面是 Playground 里的「双向绑定」示例。

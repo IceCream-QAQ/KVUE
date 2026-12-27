@@ -105,7 +105,13 @@ private class ComponentProcessor(
         val jsImport = jsAnnotation?.let {
             JsImportModel((it.argument("module") as? String).orEmpty(), it.argument("exportName") as? String ?: "default")
         }
-        val typeParameters = component.typeParameters.map { TypeVariableName(it.name.asString()) }
+        val typeResolver = component.typeParameters.toTypeParameterResolver()
+        val typeParameters = component.typeParameters.map { p ->
+            val bounds = p.bounds.map { it.resolve() }.filterNot {
+                it.declaration.qualifiedName?.asString() == "kotlin.Any" && it.isMarkedNullable
+            }.map { it.toTypeName(typeResolver) }.toList()
+            TypeVariableName(p.name.asString(), bounds)
+        }
         val rules = ComponentDiagnostics(jsImport?.diagnosticFacts(), typeParameters.map { it.name })
         rules.header(
             vue = component.annotation(COMPONENT_ANNOTATION) != null, topLevel = component.parentDeclaration == null,
@@ -123,7 +129,6 @@ private class ComponentProcessor(
         if (!valid) return null
 
         val className = component.toClassName()
-        val typeResolver = component.typeParameters.toTypeParameterResolver()
         val occupied = ComponentDiagnostics.generatedNames(className.canonicalName).filter { name ->
             resolver.getClassDeclarationByName(resolver.getKSNameFromString(name)) != null
         }
@@ -212,20 +217,22 @@ private class ComponentProcessor(
             val variadic = annotation.argument("variadic") as? Boolean ?: false
             memberSources[name] = function
             val signature = function.asMemberOf(component.asStarProjectedType())
-            val parameterTypes = signature.parameterTypes
+            val direct = typeParameters.isNotEmpty() && function.parentDeclaration == component
+            val parameterTypes = if (direct) function.parameters.map { it.type.resolve() } else signature.parameterTypes
+            val returnType = if (direct) function.returnType?.resolve() else signature.returnType
             val optional = function.parameters.map { it.annotation(JS_OPTIONAL_ANNOTATION) != null }
             val issue = rules.exposedMethod(name, function.getVisibility().name,
                 generic = function.typeParameters.isNotEmpty(), receiver = function.extensionReceiver != null,
                 suspend = Modifier.SUSPEND in function.modifiers, vararg = function.parameters.any { it.isVararg },
                 defaults = function.parameters.any { it.hasDefault }, variadic = variadic, optional = optional.any { it },
                 parameters = parameterTypes.map { it?.declaration?.qualifiedName?.asString() },
-                resolved = !signature.isError && signature.returnType != null && parameterTypes.none { it == null })
+                resolved = returnType != null && !returnType.isError && parameterTypes.none { it == null || it.isError })
             if (report(issue, function)) continue
             val parameters = function.parameters.mapIndexed { index, parameter ->
-                ExposedParameterModel(parameter.name?.asString() ?: "arg$index", parameterTypes[index]!!.toTypeName(), optional[index])
+                ExposedParameterModel(parameter.name?.asString() ?: "arg$index", parameterTypes[index]!!.toTypeName(typeResolver), optional[index])
             }
             methods += ExposedMethodModel(name, (annotation.argument("name") as? String).orEmpty().ifEmpty { name },
-                parameters, signature.returnType!!.toTypeName(), variadic)
+                parameters, returnType!!.toTypeName(typeResolver), variadic)
         }
 
         val slotOwners = (sequenceOf(component) + component.getAllSuperTypes().map { it.declaration }).toList()

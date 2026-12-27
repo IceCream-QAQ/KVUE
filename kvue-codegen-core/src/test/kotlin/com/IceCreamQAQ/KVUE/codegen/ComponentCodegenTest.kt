@@ -1,11 +1,15 @@
 package com.IceCreamQAQ.KVUE.codegen
 
+import com.IceCreamQAQ.KVUE.codegen.ide.IdeCodegenBridge
+import com.squareup.kotlinpoet.ANY
+import com.squareup.kotlinpoet.ARRAY
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,6 +17,42 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ComponentCodegenTest {
+    @Test fun genericNativeComponentsShareOneDefinitionAndKeepTypeVariablesInBothApis() {
+        val row = TypeVariableName("T", ANY)
+        val picker = ComponentModel(
+            ClassName("sample", "Picker"),
+            props = listOf(PropModel("rows", "rows", ARRAY.parameterizedBy(row), false, true)),
+            events = listOf(EventModel("selected", "selected", listOf(row))),
+            scopedSlots = listOf(SlotModel("item", listOf(SlotPropertyModel("row", "row", row)))),
+            methods = listOf(ExposedMethodModel("first", "first", emptyList(), row)),
+            typeParameters = listOf(row),
+        )
+        val request = IdeCodegenBridge.request(picker)
+        assertEquals(picker.typeParameters, IdeCodegenBridge.decodeModel(request).typeParameters)
+        assertEquals(IdeCodegenBridge.declarations(picker), IdeCodegenBridge.generateDeclarations(request))
+        // Earlier v1 clients sent names without an upper-bound list.
+        assertEquals("T", IdeCodegenBridge.decodeModel(request - "bounds").typeParameters.single().name)
+        for (editor in listOf(false, true)) {
+            val file = ComponentCodegen.generate(picker, declarationsOnly = editor).single()
+            val types = file.members.filterIsInstance<TypeSpec>().associateBy { it.name }
+            val dsl = file.members.filterIsInstance<FunSpec>().single()
+            assertEquals(listOf(row), dsl.typeVariables)
+            assertEquals(ARRAY.parameterizedBy(row), dsl.parameters.first().type)
+            assertEquals(picker.nodeName.parameterizedBy(row), dsl.returnType)
+            val vue = types.getValue("PickerVue")
+            assertTrue(vue.typeVariables.isEmpty())
+            assertEquals(1, vue.propertySpecs.count { it.name == "definition" })
+            assertEquals(!editor, vue.funSpecs.any { it.name == "createDefinition" })
+            val ref = vue.funSpecs.single { it.name == "ref" }
+            assertEquals(listOf(row), ref.typeVariables)
+            assertTrue(ref.returnType.toString().contains("PickerInstance<T>"))
+            val instance = types.getValue("PickerInstance")
+            assertEquals(row, instance.funSpecs.single { it.name == "first" }.returnType)
+            val scope = vue.typeSpecs.single { it.name == "SlotScopes" }.typeSpecs.single()
+            assertEquals(row, scope.propertySpecs.single { it.name == "row" }.type)
+        }
+    }
+
     @Test fun slotsHaveDedicatedScopesAndPreserveTheNodeType() {
         val model = ComponentModel(ClassName("sample", "Panel"), emptyList(), emptyList(),
             slotNames = listOf("header", "footer", "empty-state", "emptyState"))

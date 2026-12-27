@@ -3,6 +3,7 @@ package com.IceCreamQAQ.KVUE.reactive
 import kotlin.reflect.KProperty
 
 /** A ref handle that can also back a Kotlin val, including local and top-level properties. */
+@dev.kjs.KjsInline(boxedInit = true)
 abstract class ReadRef<out T> internal constructor(internal val vueRef: com.IceCreamQAQ.KVUE.vue.Ref<*>) {
     init {
         // Vue must not proxy this Kotlin facade and auto-unwrap its internal native ref field.
