@@ -54,6 +54,7 @@ fun staleWrite() { reactive(RowState(ref(1))).count = "bad" }
     ["penName","pages","price","eventUnknown","nonexistent","noBookField","noAuthorField","missingExposed"]
       .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
       .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/,
+        /RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i,
         /InvalidRef\.kt:4:.*unresolved reference 'value'/i,
         /InvalidRef\.kt:5:.*mismatch.*Int/i,
         /InvalidRef\.kt:6:.*unresolved reference 'value'/i,

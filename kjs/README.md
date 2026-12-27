@@ -95,7 +95,8 @@ npm run dev
 | `ref(1)` 与 `asVueRef()` 的身份 | 两个对象，包装对象标记为 `markRaw` | 同一份原生 Vue Ref |
 | Vue 直接读取 `reactive({ count: handle }).count` | 保留包装 | 自动解包并支持写回 |
 | 局部和成员属性委托、泛型容器、同步监听 | 通过包装访问 | 直接访问原生引用 |
-| 未标注的 `ReadonlyRef`、`ComponentRef` | 保留包装 | 保留包装和虚调用 |
+| `computed { ... }` | `ReadonlyRef` 外壳 | 原生只读引用，TS 侧不允许写入 |
+| `ComponentRef` | 保留包装 | 保留包装和虚调用 |
 
 `ReadRef` 的 `boxedInit = true` 只允许在消除包装时跳过用于保护外壳的 `markRaw(this)`。需要从 `Any` 判断引用时用 `isRef`。原生 Ref 没有 `RefValue` 的运行时类身份。KMP 保持 `reactive<T>` 的原始声明。在 kjs 下，`RefValue<T>` 显式关联到 Vue `Ref<T>`。`ref(ref(1)).value` 在 kjs 中为 `Int`，KMP 原生包装的两层读取仍有效。深入对象字段时通过 Vue 的真实类型契约区分原值、深层解包、浅代理、数组及 Map 元素。需要保留对象字段上的 Ref 时可用 `shallowReactive`。参见 [NativeRows.kt](demo/app/src/NativeRows.kt) 与 [reject.mjs](demo/app/reject.mjs)。
 

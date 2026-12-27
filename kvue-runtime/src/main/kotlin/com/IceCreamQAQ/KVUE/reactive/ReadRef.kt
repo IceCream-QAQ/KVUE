@@ -18,4 +18,6 @@ abstract class ReadRef<out T> internal constructor(internal val vueRef: com.IceC
     open fun asVueRef(): com.IceCreamQAQ.KVUE.vue.Ref<out T> = vueRef.unsafeCast<com.IceCreamQAQ.KVUE.vue.Ref<T>>()
 }
 
+@dev.kjs.JsType("vue", "Ref", "value")
+@dev.kjs.KjsInline
 class ReadonlyRef<T> internal constructor(ref: com.IceCreamQAQ.KVUE.vue.Ref<T>) : ReadRef<T>(ref)
