@@ -1,0 +1,1 @@
+{"name":"sample-controls","version":"1.0.0","private":true,"type":"module","peerDependencies":{"vue":"^3.5.0"},"exports":{".":{"types":"./index.d.ts","default":"./index.js"}}}

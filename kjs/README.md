@@ -4,6 +4,27 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 正式标签、归档验收、可信发布与失败恢复见[双渠道发布说明](RELEASE.md)。
 
+## 直接导入 npm Vue 组件
+
+在支持 [kjs 导出绑定](https://github.com/evil-kt/kjs/pull/143) 的宿主中，普通 npm 导入即可取得组件。无需维护额外的组件清单。KSP 仍然生成 Kotlin 自定义组件。KMP 导入器和已有的本地 Vue 单文件组件路径继续使用原有配置。
+
+```kotlin
+import npm.`sample-controls`.Action as Button
+
+// 在 RenderFun 内
+val action = keep(Button)
+action(label = "保存", onClick = { message = it },
+    slotDefault = { RenderFun { span("提交") } })
+```
+
+适配器检查构造签名中的 `$props`、`$emit` 与 `$slots`，把公开实例方法投影给可空的 `onExpose`。原始 Vue 对象由模块直接导出，普通函数保持原有调用方式。只对无法投影的字段使用宽类型，并在组件元数据的 `vue.widened` 中记录对应 TS 类型。当前不提供模板编译或完整的 Vue 类型检查。
+
+公开的 kjs 0.0.6 尚不包含这个入口。可使用含上述改动的 kjs npm 归档运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
+
+```sh
+node kjs/demo/npm/verify.mjs /path/to/kjs.tgz build/dual/npm/icecreamqaq-kvue-0.0.3.tgz
+```
+
 ## 生成两组构件
 
 在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.6`。npm 应用使用 `@evil-kt/kjs@0.0.6` 内置的同名注解。
