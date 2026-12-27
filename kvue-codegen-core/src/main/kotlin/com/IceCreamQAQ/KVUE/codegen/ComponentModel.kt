@@ -28,6 +28,8 @@ data class ComponentModel(
     val generatedName = ClassName(className.packageName, className.simpleName + "Vue")
     val nodeName = ClassName(className.packageName, className.simpleName + "Node")
     val instanceName = ClassName(className.packageName, className.simpleName + "Instance")
+    val instanceParameters = if (jsImport == null || methods.isNotEmpty() || exposedProperties.isNotEmpty()) typeParameters else emptyList()
+    val instanceType: TypeName = if (instanceParameters.isEmpty()) instanceName else applied(instanceName)
     val contentName = generatedName.nestedClass("Content")
     val slotsName = generatedName.nestedClass("Slots")
     val generatedClassNames get() = listOfNotNull(generatedName, nodeName, instanceName.takeIf { hasInstance })

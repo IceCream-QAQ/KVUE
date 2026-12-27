@@ -135,10 +135,9 @@ RowView {
 `@SlotProp("原始名称")` 可指定 JS 字段名。\
 与接收者自身 API 冲突的字段会追加 `Prop`，例如原始 `slotProps` 字段生成 `slotPropsProp`。
 
-原生 `@VueComponent` 及其插槽声明保持非泛型。\
-手写 `@JsComponent` 接口可以声明无约束类型参数。\
-嵌套的 `@Slot` 接口需按相同顺序声明同名参数，例如 `Choice<T>` 内的 `Item<T>`。\
-渲染函数、节点和插槽接收者在一次调用中共享实参，组件定义仍由所有调用复用。
+从 0.0.3 起，原生 `@VueComponent` 也可以带类型参数，例如 `RowPicker<T : Any>`。嵌套的 `@Slot` 接口要按顺序重复组件的类型参数名，如 `interface Item<T> { val row: T }`。
+
+向 `rows: Array<T>` 传入 `Array<Book>` 时，`slots.item { text(row.title) }` 中的 `row` 是 `Book`。事件回调和 `RowPickerVue.ref<Book>()` 暴露的实例方法沿用这一类型。传入其他类型的数组时会重新推断，Vue 仍然复用同一个组件定义。手写 `@JsComponent` 接口也支持带类型参数的插槽。
 
 出口仍接受 `Map<String, Any?>`，组件作者需要保证传出的名称和类型符合接口；接口不会自动验证运行时 JS 数据。
 

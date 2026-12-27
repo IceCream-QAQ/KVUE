@@ -51,7 +51,10 @@ internal object KotlinComponentReader {
         val vue = symbol.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.VueComponent" }
         val js = symbol.annotations.find { it.classId?.asFqNameString() == "com.IceCreamQAQ.KVUE.annotation.JsComponent" }
         if (vue == null && js == null) return@analyze null
-        val parameters = symbol.typeParameters.map { TypeVariableName(it.name.asString()) }
+        val parameters = symbol.typeParameters.map { parameter ->
+            TypeVariableName(parameter.name.asString(), parameter.upperBounds
+                .filterNot { it == builtinTypes.nullableAny }.map { toPoet(it) })
+        }
         val jsImport = js?.let { JsImportModel(it.string("module"), it.string("exportName", "default")) }
         val facts = ComponentFacts(vue = vue != null, topLevel = declaration.parent is KtFile,
             visibility = symbol.visibility.name, isInterface = declaration.isInterface(), isClass = symbol.classKind == KaClassKind.CLASS,

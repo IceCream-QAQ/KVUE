@@ -20,6 +20,7 @@ object IdeCodegenBridge {
             "module" to jsImport?.module, "export" to jsImport?.exportName,
             "instance" to hasInstance, "slots" to ArrayList(slotNames),
             "parameters" to typeParameters.map { it.name },
+            "bounds" to typeParameters.map { p -> p.bounds.map(::encode) },
             "props" to props.map { p ->
                 linkedMapOf("name" to p.name, "wire" to p.wireName, "type" to encode(p.type),
                     "nullable" to p.nullable, "required" to p.required, "variadic" to p.variadic,
@@ -148,7 +149,12 @@ object IdeCodegenBridge {
                     SlotPropertyModel(p.text("name"), p.text("wire"), p.type("type"))
                 })
             },
-            typeParameters = strings("parameters").map { TypeVariableName(it) },
+            typeParameters = strings("parameters").mapIndexed { i,name ->
+                val raw = (get("bounds") as? List<*>)?.getOrNull(i) as? List<*>
+                @Suppress("UNCHECKED_CAST")
+                val bounds = raw.orEmpty().map { decodeType(it as Fields) }.filterNot { it==ANY.copy(nullable=true) }
+                TypeVariableName(name,bounds)
+            },
         )
     }
 }
