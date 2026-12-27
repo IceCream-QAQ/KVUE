@@ -35,8 +35,19 @@ tasks.register("verifyArtifacts") {
     doLast {
         check(pluginVersion == release) { "Expected KVUE plugin $release, got $pluginVersion" }
         fun verify(files: Set<File>, artifact: String, ext: String) {
-            val expected = repo.resolve("$artifact/$release/$artifact-$release.$ext").canonicalFile
-            check(files.any { it.canonicalFile == expected }) { "Dependency did not resolve to $expected" }
+            val dir = repo.resolve("$artifact/$release")
+            val actual = if (release.endsWith("-SNAPSHOT")) {
+                val metadata = dir.resolve("maven-metadata.xml").readText()
+                val stamp = metadata.substringAfter("<timestamp>").substringBefore("</timestamp>")
+                val number = metadata.substringAfter("<buildNumber>").substringBefore("</buildNumber>")
+                require(stamp.matches(Regex("""\d{8}\.\d{6}""")) && number.toIntOrNull() != null)
+                release.removeSuffix("SNAPSHOT") + stamp + "-" + number
+            } else release
+            val expected = dir.resolve("$artifact-$actual.$ext").canonicalFile
+            check(files.any { it.canonicalFile == expected ||
+                actual!=release && it.name=="$artifact-$release.$ext" && it.readBytes().contentEquals(expected.readBytes()) }) {
+                "Dependency did not resolve to $expected"
+            }
         }
         val klibs = libraries.get().files
         verify(klibs, "kvue-runtime-js", "klib")

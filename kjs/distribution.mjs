@@ -11,9 +11,25 @@ export const roles={
 const group="com.icecreamqaq.kvue"
 const read=file=>JSON.parse(readFileSync(file,"utf8"))
 
+// The Maven repository is the only input for framework binaries. For a
+// snapshot, resolve the build named by metadata, never the first matching file.
+export function mavenFile(repository,name,version,ext) {
+  if (!Object.hasOwn(roles,name) || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version) ||
+      !["jar","klib","module"].includes(ext)) throw Error("Unexpected Maven artifact "+name+" "+version+" "+ext)
+  const dir=join(repository,group.replaceAll(".","/"),name,version)
+  let fileVersion=version
+  if (version.endsWith("-SNAPSHOT")) {
+    const meta=readFileSync(join(dir,"maven-metadata.xml"),"utf8")
+    const timestamp=meta.match(/<timestamp>(\d{8}\.\d{6})<\/timestamp>/)?.[1]
+    const number=meta.match(/<buildNumber>(\d+)<\/buildNumber>/)?.[1]
+    assert.ok(timestamp && number,"Missing snapshot metadata for "+name)
+    fileVersion=version.slice(0,-8)+timestamp+"-"+number
+  }
+  return join(dir,name+"-"+fileVersion+"."+ext)
+}
+
 function producer(repository,version) {
-  const folder=artifact=>join(repository,group.replaceAll(".","/"),artifact,version)
-  const source=(name,ext)=>join(folder(name),name+"-"+version+"."+ext)
+  const source=(name,ext)=>mavenFile(repository,name,version,ext)
   const dependency=(from,group,module)=>{
     const file=source(from,"module")
     const components=read(file).variants.flatMap(v=>v.dependencies??[])

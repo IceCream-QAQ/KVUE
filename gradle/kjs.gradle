@@ -25,13 +25,17 @@ processor.pluginManager.withPlugin("java") {
 }
 
 def kvueVersion = project.version.toString()
+// CI can reuse its already-verified file repository, including the exact
+// unsigned artifacts consumed later by Central signing.
+def suppliedRepository = providers.environmentVariable("KVUE_INPUT_MAVEN").orNull
 tasks.register('packKjs', Exec) {
     group = 'build'
     description = 'Build both the local Maven repository and the installable KVUE npm archive.'
-    dependsOn assembleDual
+    if (!suppliedRepository) dependsOn assembleDual
     workingDir rootProject.projectDir
     inputs.files(kotlinPoet)
     commandLine 'node', 'kjs/pack.mjs', kvueVersion,
-        destination.dir('maven').asFile.absolutePath, destination.dir('npm').asFile.absolutePath
+        (suppliedRepository ? rootProject.file(suppliedRepository) : destination.dir('maven').asFile).absolutePath,
+        destination.dir('npm').asFile.absolutePath
     doFirst { args kotlinPoet.files*.absolutePath.sort() }
 }
