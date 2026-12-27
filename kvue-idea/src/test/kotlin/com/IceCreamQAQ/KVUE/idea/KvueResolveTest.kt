@@ -11,6 +11,7 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.components.service
+import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
@@ -121,6 +122,34 @@ class KvueResolveTest : LightJavaCodeInsightFixtureTestCase() {
         assertTrue(KaResolveExtensionProvider.EP_NAME.getExtensionList(project).any { it is KvueResolveExtensionProvider })
         assertTrue(ExtensionPointName.create<com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler>("com.intellij.gotoDeclarationHandler")
             .extensionList.any { it is KvueGotoDeclarationHandler })
+    }
+
+    fun testOnlyImportedKjsModulesDelegateDeclarationsAndDiagnostics() {
+        val source = component()
+        myFixture.addFileToProject("kotlin.json", """{"name":"sample"}""")
+        val service = project.service<KvueProjectService>()
+        fun containsCounter() = allowAnalysisOnEdt {
+            ReadAction.compute<Boolean, RuntimeException> {
+                service.collect(ExternalSnapshot()).modules.values.any { inputs ->
+                    inputs.components.any { it.model.className.canonicalName == "sample.Counter" }
+                }
+            }
+        }
+        // Merely having a config file or a generated directory is insufficient.
+        assertTrue(containsCounter())
+        val generated = myFixture.tempDirFixture.findOrCreateDir(".kjs-idea/kotlin")
+        PsiTestUtil.addSourceRoot(module, generated)
+        try {
+            assertTrue(containsCounter())
+            ModuleRootModificationUtil.addModuleLibrary(module, "kjs / kvue-runtime-js", emptyList(), emptyList())
+            assertTrue(service.managedByKjs(source))
+            assertFalse(containsCounter())
+            assertNull(service.diagnosticsFor(source,"prop"))
+        } finally {
+            PsiTestUtil.removeSourceRoot(module, generated)
+        }
+        assertFalse(service.managedByKjs(source))
+        assertTrue(containsCounter())
     }
 
     fun testCrossPackageCallResolvesBeforeKspRuns() {
