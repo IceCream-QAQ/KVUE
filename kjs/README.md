@@ -57,6 +57,12 @@ npm run dev
 
 两个工程各自编译一份相同的 [RowPicker](demo/app/src/shared/RowPicker.kt)。验证脚本对照两个渠道中六个 KVUE 二进制文件及 KSP 生成文件，并测试泛型约束、错列名、事件、插槽和实例方法。两个示例使用 Kotlin 2.5.0。KMP 侧使用 KSP 2.3.12，kjs 使用 2.3.15。
 
+## 对照三种 ElTable 行
+
+在生成的 `app` 启动 Vite，打开 `/?matrix`。页面用同一个 `RecordTable.vue` 分别接收 Kotlin 的 `StockItem`、`jso` 对象和 JS 模块产生的记录。每一列都通过作用域插槽和事件拿到本表的行。原始 Element Plus 入口接受的输入更宽，列名、键与插槽之间的关联由适配组件提供。KMP 通过共享的 `PickerProbe.kt` 验证 JS 记录与泛型插槽，不要求 Gradle 应用导入本地 Vue SFC。
+
+`node browser.mjs` 在 Chrome 中逐步对照 Vue 原生数组的监听结果。绕过代理修改原值时不应立即刷新，经过代理编辑、追加、替换、清空和重新赋值则应同步更新三张表。点击各表的单元格后核对事件来源与次数。`node reject.mjs` 还会检查只读键赋值和跨表字段误用。
+
 ## 类型从哪里来
 
 | 用法 | 类型来源及运行行为 |
