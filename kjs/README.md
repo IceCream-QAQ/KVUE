@@ -22,6 +22,12 @@ node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consume
 - `build/dual/npm/icecreamqaq-kvue-0.0.3.tgz` 是 npm 安装包。同目录的 `.sha256` 可用来校验下载。包内的 `distribution.json` 记录六个共用模块、KotlinPoet 依赖及三个适配器的来源和 SHA-256。
 - 版本来自 [gradle/kvue.version](../gradle/kvue.version)。[package.json](package.json) 是私有模板，组装后的归档可供其他工程安装。以上命令只写本地文件。
 
+### 核对构件
+
+`distribution.json` 的 `producer.kotlin` 来自两个 KLIB 的 `compiler_version`。处理器依赖的 KSP API 和运行库依赖的注解版本取自 Gradle 模块元数据。`consumer` 记录 kjs 应用使用的 Kotlin、KSP 与编译器插件变体。升级时一起复核 `kjs/distribution.mjs` 的受支持组合及集成用例。
+
+运行 `node --test kjs/distribution.test.mjs` 可单独验证缺件、冲突、错误摘要、缺少传递依赖和不支持版本等反例。双栈脚本还检查实际归档中的每个文件、同一批 Maven 文件、应用和框架解析的 Vue 路径、共享标准库入口及 Gradle 解析的单份 DOM 和标准库。
+
 ## 验证下游依赖
 
 使用下面的命令将两个消费者写到一个尚不存在的目录。它们分别拥有独立的源码、依赖和安装目录。命令会执行编译、挂载、交互和反例检查。可以直接用 IDEA 打开生成的 `kmp` 或 `app`。

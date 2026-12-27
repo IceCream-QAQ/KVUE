@@ -33,6 +33,8 @@ jobs:
           persist-credentials: false
       - name: 测试快照版本、标签解析和发布状态处理
         run: python3 -B tools/test_central.py
+      - name: 验证 npm 与 Maven 双栈清单的兼容性诊断
+        run: node --test kjs/distribution.test.mjs
       - name: 测试 Kotlin 兼容性检查的限流重试
         run: node --test tools/kotlin-compatibility/verify.test.cjs
       - name: 测试 EdgeOne 首次上线与后续预览
