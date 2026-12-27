@@ -1,0 +1,47 @@
+import assert from "node:assert/strict"
+import {spawnSync} from "node:child_process"
+import {cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from "node:fs"
+import {join} from "node:path"
+import {tmpdir} from "node:os"
+
+// Invalid programs live outside the application so they never affect Vite or IDEA.
+const root = mkdtempSync(join(tmpdir(),"kvue-negative-"))
+const source = import.meta.dirname
+try {
+  for (const name of ["src","kotlin.json","package.json"]) cpSync(join(source,name),join(root,name),{recursive:true})
+  symlinkSync(join(source,"node_modules"),join(root,"node_modules"),"junction")
+  const file=join(root,"src/App.kt")
+  const rows=join(root,"src/shared/Rows.kt")
+  const entry=join(root,"src/Entry.kt")
+  const sourceEntry=readFileSync(entry,"utf8")
+  const original=readFileSync(file,"utf8")
+  const shared=readFileSync(rows,"utf8")
+  function check(app,kt,patterns) {
+    writeFileSync(file,app)
+    writeFileSync(rows,kt)
+    const result=spawnSync(process.execPath,[join(source,"node_modules/@evil-kt/kjs/bin/kjs.mjs"),"check","--force"],
+      {cwd:root,encoding:"utf8"})
+    if (result.error) throw result.error
+    const output=result.stdout+result.stderr
+    console.log(output.split("\n").filter(s=>s.includes("error:")).join("\n"))
+    assert.notEqual(result.status,0)
+    for (const pattern of patterns) assert.match(output,pattern)
+  }
+  writeFileSync(entry,sourceEntry.replace("refs.title.value","refs.title.value.nonexistent"))
+  check(original.replace("scope.info.current.title","scope.info.current.penName")
+      .replace("author.row.penName","author.row.pages")
+      .replace("cell.row.isbn","cell.row.price")
+      .replace("latest = it.isbn","latest = it.eventUnknown")
+      .replace('rowKey = "id", field = "isbn"','rowKey = "unknownKey", field = "unknownColumn"'),
+    shared.replace("current.title","current.noBookField")
+      .replace("text(row.penName)","text(row.noAuthorField)")
+      .replace("handle.value?.first()?.title","handle.value?.first()?.missingExposed"),
+    ["penName","pages","price","eventUnknown","nonexistent","noBookField","noAuthorField","missingExposed"]
+      .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
+      .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/]))
+  writeFileSync(entry,sourceEntry)
+  check(original.replace("RecordTable(data = table.value", 'RecordTable(data = arrayOf(Author("x"))')
+      .replace("onUpdateModelValue = { picked = it }","onUpdateModelValue = { picked = it.badModel }"),
+    shared,[/TS2344.*id/,/unresolved reference 'badModel'/i])
+  console.log("Invalid constraints, field names, model payloads, events, slots and exposed methods rejected")
+} finally { rmSync(root,{recursive:true,force:true}) }
