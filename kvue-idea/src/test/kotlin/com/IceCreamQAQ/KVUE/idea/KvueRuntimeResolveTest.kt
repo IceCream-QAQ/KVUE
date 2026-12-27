@@ -211,6 +211,15 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
             import com.IceCreamQAQ.KVUE.vdom.RenderFun
             import com.IceCreamQAQ.KVUE.kvui.header
             import com.IceCreamQAQ.KVUE.kvui.text
+            val form = RenderFun { text("reused") }
+            val actions: RenderFun? = null
+            val conditional = RenderFun {
+                Panel {
+                    slots.header(actions)
+                    slots.footer(RenderFun {})
+                    render(form)
+                }
+            }
             val sam = com.IceCreamQAQ.KVUE.vdom.ComponentContent<PanelVue.Content> {
                 slot("header") { text("sam") }
                 slots.footer { text("sam footer") }
@@ -274,10 +283,14 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
         myFixture.configureByText("ScopedUsage.kt", """
             package demo
             import com.IceCreamQAQ.KVUE.vdom.RenderFun
+            import com.IceCreamQAQ.KVUE.vdom.SlotContent
+            import com.IceCreamQAQ.KVUE.vdom.renderSlot
             import com.IceCreamQAQ.KVUE.kvui.*
+            val forwarded = SlotContent<RowsVue.SlotScopes.item> { text(row.name) }
             val content = RenderFun {
                 Rows {
                     slots.item {
+                        renderSlot(forwarded)
                         val label: String = this.row.name
                         val position: Int = index
                         val optional: String? = note

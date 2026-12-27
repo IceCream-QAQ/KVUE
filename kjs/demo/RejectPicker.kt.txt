@@ -6,3 +6,9 @@ fun RenderGroup.badEvent() {
     this.RowPicker<Book>(rows = arrayOf(Book("Wrong", 0)), onSelected = { _: String -> })
 }
 fun writeComputed() { readonlyNumber().value = 4 }
+fun RenderGroup.wrongSlot() { ProbePanel { slots.unknownSlot {} } }
+fun RenderGroup.wrongScope() {
+    RowPicker(rows = arrayOf(Book("Book", 4))) {
+        slots.item { row.missingField }
+    }
+}
