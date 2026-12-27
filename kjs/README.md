@@ -102,6 +102,10 @@ check(view.pages.value == 6)
 
 kjs 对已知键检查字段和赋值，动态键不保证精确。三个入口都要求 Vue 能访问实际的 JS 字段。不要把保留 Kotlin 私有存储名称的对象当作普通 JS 记录。
 
+## 作用域的返回值和清理
+
+`EffectScope` 保留 Kotlin 包装。`run` 在回调返回 JS `undefined` 时向 Kotlin 提供 `null`，直接转发会丢失转换。`ScopeProbe.kt` 与 Vue 原生对照覆盖返回值、异常、嵌套、暂停和恢复、重复停止及清理顺序。两条消费路径共用相同测试。
+
 ## 验证 RefValue 的运行时表示
 
 [RefProbe.kt](demo/app/src/shared/RefProbe.kt) 由两个下游编译，测试直接从 JavaScript 调用同一个 Kotlin 导出函数。两个工程的 `npm run verify` 对照以下行为。
