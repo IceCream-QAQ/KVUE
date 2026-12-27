@@ -4,6 +4,7 @@ import {join} from "node:path"
 import {tmpdir} from "node:os"
 import {pathToFileURL} from "node:url"
 import {createServer,preview} from "vite"
+import {ref,watch,toRaw} from "vue"
 import vue from "@vitejs/plugin-vue"
 import {kotlinJs} from "@evil-kt/kjs/vite"
 
@@ -13,6 +14,46 @@ const temp=realpathSync(mkdtempSync(join(tmpdir(),"kvue-browser-")))
 const base=import.meta.dirname
 const errors=[]
 let server
+async function checkTableMatrix(url) {
+  const page=await browser.newPage()
+  page.on("pageerror",err=>errors.push(err.message))
+  await page.goto(new URL("?matrix",url).href)
+  await page.locator(".el-table [data-kt]").first().waitFor({timeout:12000})
+  const control=ref([{id:1,isbn:"start"}])
+  let expected=[]
+  const stop=watch(()=>control.value.map(row=>row.isbn),rows=>{expected=rows},{immediate:true,flush:"sync"})
+  const kinds=["kt","obj","js"]
+  async function compare(action) {
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+    for(const kind of kinds)
+      assert.deepEqual(await page.locator(".el-table [data-"+kind+"]").allTextContents(),expected,action+" / "+kind)
+  }
+  try {
+    await compare("start")
+    for(const [action,mutate] of Object.entries({
+      raw:()=>{toRaw(control.value[0]).isbn="hidden"},
+      edit:()=>{control.value[0].isbn="edited"},
+      append:()=>control.value.push({id:2,isbn:"added"}),
+      replace:()=>{control.value[0]={id:1,isbn:"replaced"}},
+      clear:()=>{control.value.length=0},
+      reset:()=>{control.value=[{id:9,isbn:"reset"}]}
+    })){
+      mutate()
+      await page.locator('[data-action="'+action+'"]').click({timeout:5000})
+      await compare(action)
+    }
+    for(const [index,kind] of kinds.entries()){
+      await page.locator('[data-'+kind+'="0"]').click()
+      assert.equal(await page.locator("#selection").textContent(),kind+":reset:"+(index+1))
+    }
+    assert.deepEqual(errors,[])
+    console.log("ElTable Kotlin class, jso and JS rows match Vue operations and event counts")
+  } finally {
+    stop()
+    await page.close()
+  }
+}
+
 async function inspect(url) {
   const page=await browser.newPage()
   page.on("pageerror",e=>{ console.log("page error",e.message);errors.push(e.message) })
@@ -36,6 +77,7 @@ try {
   // creating a dev server so plugin-vue can register its HMR boundary.
   const nodeEnv = process.env.NODE_ENV
   server=await preview({root:base,configFile:false,preview:{host:"127.0.0.1",port:0},logLevel:"error"})
+  await checkTableMatrix(server.resolvedUrls.local[0])
   const production=await inspect(server.resolvedUrls.local[0])
   await production.evaluate(()=>document.querySelector("#app").__vue_app__.unmount())
   assert.equal(await production.locator("#app").innerHTML(),"")

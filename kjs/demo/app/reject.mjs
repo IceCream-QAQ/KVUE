@@ -29,6 +29,11 @@ try {
     assert.notEqual(result.status,0)
     for (const pattern of patterns) assert.match(output,pattern)
   }
+  const matrix=join(root,"src/TableMatrix.kt")
+  writeFileSync(matrix,readFileSync(matrix,"utf8")
+    .replace('selected("kt", it.isbn)','it.id = 7')
+    .replace("c.row.objectOnly","c.row.scriptOnly")
+    .replace('selected("js", it.isbn)','selected("js", it.objectOnly)'))
   writeFileSync(join(root,"src/InvalidKeys.kt"),`package dual
 import com.IceCreamQAQ.KVUE.*
 import com.IceCreamQAQ.KVUE.\`fun\`.jso
@@ -65,6 +70,9 @@ fun staleWrite() { reactive(RowState(ref(1))).count = "bad" }
     ["penName","pages","price","eventUnknown","nonexistent","noBookField","noAuthorField","missingExposed"]
       .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
       .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/,
+        /TableMatrix\.kt:.*(?:reassigned|immutable|readonly)/i,
+        /TableMatrix\.kt:.*unresolved reference 'scriptOnly'/i,
+        /TableMatrix\.kt:.*unresolved reference 'objectOnly'/i,
         /InvalidKeys\.kt:6:.*unresolved reference 'absent'/i,
         /InvalidKeys\.kt:7:.*(?:mismatch|TS2322)/i,
         /InvalidKeys\.kt:8:.*(?:readonly|reassigned|immutable)/i,

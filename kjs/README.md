@@ -121,3 +121,9 @@ kjs 对已知键检查字段和赋值，动态键不保证精确。三个入口�
 `ReadRef` 的 `boxedInit = true` 只允许在消除包装时跳过用于保护外壳的 `markRaw(this)`。需要从 `Any` 判断引用时用 `isRef`。原生 Ref 没有 `RefValue` 的运行时类身份。KMP 保持 `reactive<T>` 的原始声明。在 kjs 下，`RefValue<T>` 显式关联到 Vue `Ref<T>`。`ref(ref(1)).value` 在 kjs 中为 `Int`，KMP 原生包装的两层读取仍有效。深入对象字段时通过 Vue 的真实类型契约区分原值、深层解包、浅代理、数组及 Map 元素。需要保留对象字段上的 Ref 时可用 `shallowReactive`。参见 [NativeRows.kt](demo/app/src/NativeRows.kt) 与 [reject.mjs](demo/app/reject.mjs)。
 
 在 `app` 工程运行 `node incremental.mjs` 会修改函数体内的委托写入、检查常驻编译器，并直接执行更新后的 JS。`node browser.mjs` 使用 Playwright 和本机 Chrome 检查 Vite 热更新。
+
+## 对照三种 ElTable 行
+
+在生成的 `app` 启动 Vite，打开 `/?matrix`。页面用同一个 `RecordTable.vue` 分别接收 Kotlin 的 `StockItem`、`jso` 对象和 JS 模块产生的记录。每一列都通过作用域插槽和事件拿到本表的行。原始 Element Plus 入口接受的输入更宽，列名、键与插槽之间的关联由适配组件提供。KMP 通过共享的 `PickerProbe.kt` 验证 JS 记录与泛型插槽，不要求 Gradle 应用导入本地 Vue SFC。
+
+`node browser.mjs` 在 Chrome 中逐步对照 Vue 原生数组的监听结果。绕过代理修改原值时不应立即刷新，经过代理编辑、追加、替换、清空和重新赋值则应同步更新三张表。点击各表的单元格后核对事件来源与次数。`node reject.mjs` 还会检查只读键赋值和跨表字段误用。
