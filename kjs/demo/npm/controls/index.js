@@ -10,6 +10,19 @@ export const Field={
   render(){return h("input",{value:this.modelValue,onInput:e=>this.$emit("update:modelValue",e.target.value)})}
 }
 export function upper(text){return text.toUpperCase()}
+export const Defaults={
+  props:{
+    id:String, variant:{default:"ghost"}, enabled:{default:true}, amount:{default:8},
+    text:{default:"default"}, modelValue:{default:"initial"}
+  },
+  emits:["update:modelValue"],
+  render(){
+    const raw=this.$.vnode.props ?? {}
+    const supplied=Object.hasOwn(raw,"variant") ? String(raw.variant) : "absent"
+    return h("button",{id:this.id,onClick:()=>this.$emit("update:modelValue",null)},
+      [supplied,this.variant,this.enabled,this.amount,this.text,this.modelValue].map(String).join("|"))
+  }
+}
 export const Choice={
   props:["options","multiple","modelValue"],emits:["update:modelValue"],
   render(){

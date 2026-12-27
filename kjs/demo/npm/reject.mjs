@@ -8,11 +8,15 @@ import com.IceCreamQAQ.KVUE.vdom.RenderGroup
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.\`sample-controls\`.Grid
 import npm.\`sample-controls\`.Choice
+import npm.\`sample-controls\`.Defaults
 import dev.kjs.jsObject
 import npm.\`sample-controls\`.Action
 import npm.\`sample-controls\`.Field
 fun RenderGroup.invalid() {
     Action()
+    Defaults()
+    Defaults(id = "bad", variant = "missing")
+    Defaults(id = "bad", onUpdateModelValue = { n: Int -> println(n) })
     Action(label = false)
     Action(label = "label", disabled = 1)
     Field(modelValue = "value", onUpdateModelValue = { it.missing })
@@ -40,4 +44,28 @@ try {
     if (/^    \w+\(|^fun outside/.test(line)) assert.ok(diagnostics.includes("Reject.kt:"+(i+1)+":"),diagnostics)
   }
   console.log("PASS missing props, wrong types, callbacks, instance and render context")
+} finally { unlinkSync(path) }
+
+// An older generated declaration can still address the same export. Test
+// that contract separately so the application needs no generated interfaces.
+const legacy=`package legacy
+import com.IceCreamQAQ.KVUE.annotation.JsComponent
+import com.IceCreamQAQ.KVUE.annotation.Prop
+import com.IceCreamQAQ.KVUE.provided
+import com.IceCreamQAQ.KVUE.vdom.RenderGroup
+@JsComponent(module = "sample-controls", exportName = "Defaults", hasInstance = true)
+interface OldDefaults {
+    @Prop(required = true) val id: String
+    @Prop(required = false) val variant: String?
+}
+fun RenderGroup.legacy() {
+    OldDefaults(id = "omitted")
+    OldDefaults(id = "clear", variant = provided(null))
+    OldDefaults(id = "set", variant = provided("outline"))
+}`
+writeFileSync(path,legacy,{flag:"wx"})
+try {
+  const check=spawnSync(process.execPath,["node_modules/@evil-kt/kjs/bin/kjs.mjs","check"],{encoding:"utf8"})
+  assert.equal(check.status,0,check.stdout+"\n"+check.stderr)
+  console.log("PASS legacy provided and omission")
 } finally { unlinkSync(path) }

@@ -9,6 +9,7 @@ import npm.`sample-controls`.Action as Button
 import npm.`sample-controls`.Field
 import npm.`sample-controls`.Grid as Table
 import npm.`sample-controls`.Choice
+import npm.`sample-controls`.Defaults
 import dev.kjs.jsObject
 import npm.`sample-controls`.upper
 
@@ -27,6 +28,7 @@ class Widgets : Component() {
     private var many by ref(arrayOf<String>())
     private val empty = arrayOf(jsObject("value" to null, "label" to "Clear"))
     private var clearable by ref<String?>("old")
+    private var optional by ref<String?>("saved")
     private var picked by ref("")
     override val body = RenderFun {
         val action = keep(Button)
@@ -46,5 +48,14 @@ class Widgets : Component() {
         Choice(options = options, multiple = true, modelValue = many, onUpdateModelValue = { many = it })
         Choice(options = empty, multiple = false, modelValue = clearable, onUpdateModelValue = { clearable = it })
         span(choice + "/" + many.joinToString() + "/" + (clearable ?: "empty"), id = "choices")
+        val style = "outline"
+        var calls = 0
+        fun next(): String { calls++; return "" }
+        Defaults(id = "omitted")
+        Defaults(id = "undefined", variant = kotlin.js.undefined)
+        Defaults(id = "null", variant = null)
+        Defaults(id = "supplied", variant = style, enabled = false, amount = 0, text = next(),
+            modelValue = optional, onUpdateModelValue = { optional = it })
+        check(calls == 1)
     }
 }
