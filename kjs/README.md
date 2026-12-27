@@ -30,6 +30,8 @@ node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consume
 node kjs/dual.mjs --consumers ../kvue-consumers
 ```
 
+传入 `--browser` 可同时运行 KMP 生产包的 Chrome 检查和 kjs 的 Vite 热更新。两个消费者共享 `PickerProbe.kt`，在 jsdom 中核对作用域插槽、事件次数、双向模型和卸载。KMP 浏览器脚本直接加载 Gradle 的 UMD 产物和消费者自己的 Vue。两边都在临时目录编译同一份 `RejectPicker.kt.txt`，核对缺少必填参数和错误事件载荷。
+
 不指定 `--consumers` 时，在临时目录运行并自动清理。`--pack-only` 只构建生产端，`--verify-only` 使用上次生成的两组构件，`--offline` 要求 Gradle、npm 和 kjs 的依赖已缓存。初次配置时允许联网拉取依赖。
 
 [Gradle 示例](demo/kmp/build.gradle.kts)通过 `pluginManagement` 和依赖仓库的 `exclusiveContent` 限定 KVUE 的来源。项目从 `vendor/maven` 加载框架和 Gradle 插件，其他依赖从公共仓库解析。`verifyArtifacts` 会检查 KLIB、处理器、编译器插件的实际路径及注解版本。测试 Vue 运行时使用 jsdom。

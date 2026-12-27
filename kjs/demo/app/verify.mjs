@@ -54,6 +54,27 @@ if (kmp) {
   assert.equal(text("#app"),"")
   console.log("kjs mount, KVUE + SFC slots, v-model, callbacks, refs and unmount OK")
 }
+// The exact same exported component lives in each independent consumer.
+const {pickerProbe}=kmp ?
+  (await import("./build/js/packages/dual-kmp/kotlin/dual-kmp.js")).default.dual :
+  await import("./.kjs/current/kotlin_shelf/dual/PickerProbe.export.mjs")
+const {createApp,ref,nextTick}=await import("vue")
+const model=ref("first")
+const events=[]
+const fixture=createApp({render:()=>pickerProbe(model.value,title=>{
+  events.push(title)
+  model.value="selected"
+})})
+fixture.mount("#app")
+assert.equal(text("[data-probe]"),"first:0")
+await click("[data-probe]")
+assert.deepEqual(events,["first"])
+assert.equal(text("[data-probe]"),"selected:0")
+model.value="updated"
+await nextTick()
+assert.equal(text("[data-probe]"),"updated:0")
+fixture.unmount()
+assert.equal(text("#app"),"")
 dom.window.close()
 
 // These checks use Vue's own API, without KVUE's isRef adapter.

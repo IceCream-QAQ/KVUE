@@ -9,7 +9,7 @@ import { basename, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
 const {values: args} = parseArgs({options: {
-  offline: {type:"boolean"}, "pack-only": {type:"boolean"}, "verify-only": {type:"boolean"},
+  browser: {type:"boolean"}, offline: {type:"boolean"}, "pack-only": {type:"boolean"}, "verify-only": {type:"boolean"},
   consumers: {type:"string"}, "kjs-release": {type:"string"}
 }})
 assert.ok(!(args["pack-only"] && args["verify-only"]), "Choose either --pack-only or --verify-only")
@@ -63,9 +63,10 @@ function stage() {
   }
   writeFileSync(join(app,"package.json"), JSON.stringify(pkg,null,2)+"\n")
 
-  copy(join(demo,"kmp"),kmp,["src","settings.gradle.kts","build.gradle.kts","package.json"])
+  copy(join(demo,"kmp"),kmp,["src","browser.mjs","reject.mjs","settings.gradle.kts","build.gradle.kts","package.json"])
   copy(home,kmp,["gradlew","gradlew.bat","gradle/wrapper"])
   copyFileSync(join(app,"verify.mjs"), join(kmp,"verify.mjs"))
+  for(const dir of [app,kmp])copyFileSync(join(demo,"RejectPicker.kt.txt"),join(dir,"RejectPicker.kt.txt"))
   cpSync(join(app,"src/shared"), join(kmp,"src/jsMain/kotlin/shared"), {recursive:true})
   if (annotations) cpSync(join(annotations,"com/evil-kt/kjs"),join(repo,"com/evil-kt/kjs"),{recursive:true})
   const group = "com/icecreamqaq/kvue"
@@ -114,7 +115,8 @@ try {
     hash(join(app,".kjs/current/generated",generated)), "Different KSP output for RowPicker")
   const types = readFileSync(join(app,".kjs/current/kotlin_shelf/dual/Entry.export.d.mts"),"utf8")
   assert.match(types,/recordProbe\(\):.*meta:.*pages: number/)
-  run(app,process.execPath,"reject.mjs")
+  for(const dir of [app,kmp])run(dir,process.execPath,"reject.mjs")
+  if (args.browser) for (const consumer of [kmp,app]) run(consumer,process.execPath,"browser.mjs")
   console.log("Verified independent KVUE consumers, identical KSP output, generic slots and events")
 } finally {
   if (!args.consumers) rmSync(root,{recursive:true,force:true})

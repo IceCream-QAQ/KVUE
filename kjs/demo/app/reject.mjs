@@ -32,6 +32,7 @@ try {
   writeFileSync(refs,refSource.replace("var count by stored.element",`var count by stored.element
     val wrong: String = retain(stored.element).value
     count = "wrong"`))
+  writeFileSync(join(root,"src/RejectPicker.kt"),readFileSync(join(source,"RejectPicker.kt.txt")))
   writeFileSync(entry,sourceEntry.replace("refs.title.value","refs.title.value.nonexistent"))
   check(original.replace("scope.info.current.title","scope.info.current.penName")
       .replace("author.row.penName","author.row.pages")
@@ -44,6 +45,8 @@ try {
     ["penName","pages","price","eventUnknown","nonexistent","noBookField","noAuthorField","missingExposed"]
       .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
       .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/,
+        /RejectPicker\.kt:4:\d+.*(?:parameter|argument).*rows/i,
+        /RejectPicker\.kt:6:\d+.*(?:mismatch|expected)/i,
         /RefProbe\.kt:.*initializer type mismatch.*String.*Int/i,
         /RefProbe\.kt:.*assignment type mismatch.*String.*Int/i]))
   writeFileSync(refs,refSource)
