@@ -47,38 +47,6 @@ jobs:
             version=$(bash tools/snapshot-version.sh)
           fi
           echo "kvue=$version" >> "$GITHUB_OUTPUT"
-      # PRs can test an unpublished annotation API. Release and snapshot
-      # builds must still resolve the real artifact from Maven Central.
-      - name: 取用已审查的 kjs 注解源码
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: evil-kt/kjs
-          ref: 9b474557d7e99cced886267909acddb36100d3b8
-          path: .gradle/kjs-source
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        if: github.event_name == 'pull_request'
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: 构建 PR 验收用的注解仓库
-        if: github.event_name == 'pull_request'
-        working-directory: .gradle/kjs-source
-        run: |
-          export JAVA_HOME="$JAVA_HOME_21_X64"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run pack:maven
-          test -f release/maven/repository/com/evil-kt/kjs/kjs-annotations-js/0.0.6/kjs-annotations-js-0.0.6.klib
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'pull_request'
-        with:
-          name: kjs-pr-annotations
-          path: .gradle/kjs-source/release/maven/repository/
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 1
-          overwrite: true
 
   check:
     name: 检查与 Maven 打包
@@ -96,11 +64,6 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: github.event_name == 'pull_request'
-        with:
-          name: kjs-pr-annotations
-          path: .gradle/kjs-pr-annotations
       - name: 配置 Gradle 依赖镜像
         run: bash .github/gradle/setup.sh
       - name: 配置浏览器
@@ -195,62 +158,12 @@ jobs:
         with:
           name: kvue-npm
           path: build/dual/npm
-      - name: 使用 PR 依赖的 kjs 源码
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: evil-kt/kjs
-          ref: 9b474557d7e99cced886267909acddb36100d3b8
-          path: .gradle/kjs-source
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: github.event_name == 'pull_request'
-        with:
-          name: kjs-pr-annotations
-          path: .gradle/kjs-source/release/maven/repository/
-      - name: 取用 kjs 锁定的标准库补充源码
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: JetBrains/kotlin
-          ref: 9e595e8c8769c928d75875e38cf9daa27f10105e
-          persist-credentials: false
-          path: .gradle/kotlin-source
-          sparse-checkout: |
-            libraries/stdlib/common-js-wasmjs/src
-            libraries/stdlib/common-non-jvm/src
-            libraries/stdlib/js/builtins
-            libraries/stdlib/jvm/builtins
-      - name: 仅在 PR 中制备候选 kjs 与运行时
-        if: github.event_name == 'pull_request'
-        working-directory: .gradle/kjs-source
-        run: |
-          export KJS_CACHE="$RUNNER_TEMP/kjs-cache"
-          echo "KJS_CACHE=$KJS_CACHE" >> "$GITHUB_ENV"
-          node <<'NODE'
-          const fs = require("node:fs")
-          const {createHash}=require("node:crypto")
-          const {sources}=require("./compiler/stdlib/sources.json")
-          for(const [path,hash] of Object.entries(sources)){
-            const data=fs.readFileSync("../kotlin-source/libraries/stdlib/"+path)
-            if(createHash("sha256").update(data).digest("hex")!==hash) throw Error("Bad stdlib source "+path)
-            const dir=process.env.KJS_CACHE+"/files/"+hash
-            fs.mkdirSync(dir,{recursive:true})
-            fs.writeFileSync(dir+"/"+require("node:path").basename(path),data)
-          }
-          NODE
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run pack:npm
       - name: 对照同一批构件并运行 Chrome 和 Vite 检查
         run: |
           bash .github/gradle/setup.sh
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           export KJS_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs"
-          flags=()
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            flags+=(--kjs-release "$GITHUB_WORKSPACE/.gradle/kjs-source/release")
-          fi
-          node kjs/dual.mjs --verify-only --browser "${flags[@]}"
+          node kjs/dual.mjs --verify-only --browser
 
   compatibility:
     name: Kotlin ${{ matrix.kotlin }} 消费工程
@@ -274,11 +187,6 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: github.event_name == 'pull_request'
-        with:
-          name: kjs-pr-annotations
-          path: .gradle/kjs-pr-annotations
       - name: 配置 Gradle 依赖镜像
         run: bash .github/gradle/setup.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -306,11 +214,6 @@ jobs:
             21
             25
           cache: gradle
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: github.event_name == 'pull_request'
-        with:
-          name: kjs-pr-annotations
-          path: .gradle/kjs-pr-annotations
       - name: 配置 Gradle 依赖镜像
         run: bash .github/gradle/setup.sh
       - name: 配置两套 JDK 工具链
