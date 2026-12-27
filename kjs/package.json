@@ -52,6 +52,7 @@
     },
     "plugins": [
       "./plugins/vue.mjs",
+      "./plugins/npm-vue.mjs",
       "./plugins/kvue.mjs",
       "./plugins/editor.mjs"
     ]
