@@ -5,3 +5,4 @@ fun RenderGroup.missingRows() { this.RowPicker<Book>(onSelected = {}) }
 fun RenderGroup.badEvent() {
     this.RowPicker<Book>(rows = arrayOf(Book("Wrong", 0)), onSelected = { _: String -> })
 }
+fun writeComputed() { readonlyNumber().value = 4 }

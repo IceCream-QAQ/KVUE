@@ -42,6 +42,10 @@ tasks.register("verifyArtifacts") {
         verify(klibs, "kvue-runtime-js", "klib")
         verify(klibs, "kvui-js", "klib")
         check(klibs.count { it.name == "kjs-annotations-js-0.0.6.klib" } == 1)
+        for (name in listOf("kotlin-dom-api-compat", "kotlin-stdlib-js")) {
+            val files = klibs.filter { it.name.startsWith("$name-") && it.extension == "klib" }
+            check(files.size == 1) { "Expected one $name KLIB, got $files" }
+        }
         verify(processors.get().files, "kvue-ksp", "jar")
         verify(processors.get().files, "kvue-codegen-core", "jar")
         verify(plugins.get().files, "kvue-compiler-plugin", "jar")
