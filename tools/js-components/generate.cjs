@@ -175,6 +175,12 @@ function analyze(config, nodeModules, configDirectory = process.cwd(), resolutio
       const converted = members.map(item => toKotlin(item, depth + 1, undefinedAsNull));
       const kinds = [...new Set(converted.map(item => item.kotlin))];
       let result = kinds.length === 1 ? converted[0] : fallback(type, 'Heterogeneous union widened to Any.', allowNull);
+      // The common Kotlin type does not imply a common literal domain.
+      // Keep a single non-null member, otherwise derive the whole domain below.
+      if (members.length > 1 && result.domain) {
+        const { domain, ...base } = result;
+        result = base;
+      }
       if (members.every(item => item.flags & (ts.TypeFlags.String | ts.TypeFlags.StringLiteral |
           ts.TypeFlags.Number | ts.TypeFlags.BooleanLike))) {
         const domain = [...new Set(members.map(item => item.flags & ts.TypeFlags.StringLiteral ? '=' + item.value :
