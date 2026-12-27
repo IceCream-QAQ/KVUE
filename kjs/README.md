@@ -78,7 +78,7 @@ npm run dev
 | Kotlin `@VueComponent class RowPicker<T : Any>` | KSP 为 Props、Emit、实例方法和作用域插槽保留 `T`，不同实参共享一份 Vue 定义。嵌套 `@Slot` 接口的参数名要与组件一致，`@SlotProp` 可以指定 JS 字段名 |
 | [ShelfGrid.vue](demo/app/src/components/ShelfGrid.vue) | 从 `readonly T[]` 推断 `T`，传给事件、`v-model`、可空的前一行、嵌套记录及插槽回调。相同组件分别实例化为书籍和作者 |
 | [RecordTable.vue](demo/app/src/components/RecordTable.vue) | 在真实的 Element Plus 表格上显式定义泛型边界。从 `ArrayList` 的元素类型推断单元格和选中事件，按 `keyof T` 检查行键与列名。表格接收原始集合，无需 `toTypedArray()` |
-| `jso`、`jsDefaultExport`、底层 Vue `toRefs` | 通过独立二进制注解提供 TS 调用签名。普通 Kotlin/JS 使用原来的声明。kjs 从 KLIB 读取签名，常规的 `ref`、`computed` 和 `watch` 继续用 Kotlin 泛型 |
+| `jso`、`jsDefaultExport`、底层 Vue `toRefs` | kjs 从 KLIB 读取注解。属性引用沿用 Vue 声明和具名 Ref，普通 Kotlin/JS 保留原来的函数签名和包装 |
 | IDEA | npm 中的 [editor.mjs](plugins/editor.mjs) 使用同一个 KVUE 代码生成器和 kjs 的编辑器接口处理未保存声明。kjs 工程只需配套的 kjs IDEA 插件。传统 KMP 工程保留 KVUE 自己的插件 |
 
 ## 开发与验证
@@ -109,6 +109,18 @@ check(view.pages.value == 6)
 ```
 
 kjs 对已知键检查字段和赋值，动态键不保证精确。三个入口都要求 Vue 能访问实际的 JS 字段。不要把保留 Kotlin 私有存储名称的对象当作普通 JS 记录。
+
+属性引用复用安装的 Vue 包中的 `toRef` 和 `toRefs` 签名。kjs 按导出符号恢复 `RefValue` 或 `ReadonlyRef`，保留属性委托和分字段推导。生成的声明能直接传给 TS 的 `watch`。只读入口同时限制替换引用和写入载荷。参见 [TS 6 正反例](demo/PropertyRefs.mts)。
+
+```kotlin
+val raw = jso("pages" to ref(5))
+val deep = reactive(raw)
+val number: Int = deep.pages
+val original: RefValue<Int> = toRaw(deep).pages
+val page: Int = nativeRef(shallowReactive(raw), "pages").value
+```
+
+深代理与取回原值的函数使用同组 `@JsProjection` 注解。上例中已知来源的 `toRaw(deep)` 恢复原始字段类型。若通过显式类型擦除或跨二进制边界丢失来源，逆操作沿用 Kotlin 声明。浅代理上的字段本身是 Ref，取属性引用后读取一次 `.value` 就得到数字。
 
 ## 作用域的返回值和清理
 
