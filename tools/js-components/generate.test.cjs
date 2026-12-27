@@ -326,6 +326,20 @@ test('DOM mappings require lib.dom provenance and keep function props separate f
   assert.deepEqual(prop('ScalarEditor', 'width').domain, ['string', 'number']);
 });
 
+test('an open string union does not inherit the first literal as its entire domain', () => {
+  const fields = name => Object.fromEntries(component(name).props.map(p => [p.name, p]));
+  const editor = fields('PasswordEditor');
+  for (const prop of [editor.type, editor.autocomplete, editor.reversed, editor.pattern,
+    fields('NativeEditor').type, fields('NativeEditor').autocomplete]) {
+    assert.equal(prop.kotlin, 'String', prop.name);
+    assert.equal(prop.required, false, prop.name);
+    assert.equal(prop.domain, undefined, prop.name);
+  }
+  assert.equal(editor.nullable.kotlin, 'String?');
+  assert.equal(editor.nullable.domain, undefined);
+  assert.deepEqual(editor.mode.domain.toSorted(), ['=', '=compact', '=large']);
+});
+
 test('concrete, open, bounded and any arguments have different generated contracts', () => {
   const slot = (name, field) => component(name).scopedSlots[0].properties.find(p => p.name === field).kotlin;
   const text = component('TextPicker');

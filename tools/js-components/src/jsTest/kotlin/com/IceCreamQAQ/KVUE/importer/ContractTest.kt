@@ -25,6 +25,22 @@ private fun mount(node: VNode, test: (dynamic) -> Unit) {
 }
 
 class ContractTest {
+    @Test fun openStringsReachTheNativeInputAndModel() {
+        var password by ref("")
+        val hint = "current-password"
+        val group = RenderGroup()
+        group.NativeEditor(type = "password", autocomplete = hint)
+        val field = group.PasswordEditor(type = "password", autocomplete = hint, vModel = password)
+        mount(field.buildVNode()) { host ->
+            val input = host.querySelector("input")
+            assertEquals("password", input.type as String)
+            assertEquals(hint, input.autocomplete as String)
+            input.value = "typed"
+            input.dispatchEvent(js("new Event('input')"))
+            assertEquals("typed", password)
+        }
+    }
+
     @Test fun switchConvertsUpdatesToBooleanOnlyForBooleanModels() {
         val group = RenderGroup()
         val state = ref(true)

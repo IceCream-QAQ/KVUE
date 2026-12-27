@@ -3,6 +3,13 @@ const { h } = require('vue');
 exports.BareAction = { props: ['variant', 'busy'], render() { return h('button'); } };
 exports.NativeAction = { render() { return h('button'); } };
 exports.NativeEditor = { render() { return h('input'); } };
+exports.PasswordEditor = {
+  props: ['modelValue'], emits: ['update:modelValue'],
+  render() {
+    return h('input', { value: this.modelValue,
+      onInput: event => this.$emit('update:modelValue', event.target.value) });
+  },
+};
 exports.CallbackAction = {
   props: ['onClick'],
   render() { return h('button', { onClick: e => this.onClick?.(e) }); },

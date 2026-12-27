@@ -12,6 +12,15 @@ export declare const NativeAction: Widget<ActionProps & ButtonHTMLAttributes>
 export declare const CallbackAction: Widget<ActionProps & Click>
 export declare const EmitAction: Widget<ActionProps & Click, (e: "click", ev: MouseEvent) => void>
 export declare const NativeEditor: Widget<InputHTMLAttributes>
+export declare const PasswordEditor: Widget<{
+  modelValue: string
+  type?: "number" | "text" | "password" | (string & {})
+  autocomplete?: "" | "off" | (string & {})
+  reversed?: (string & {}) | "text" | "number"
+  nullable?: "text" | (string & {}) | null
+  pattern?: "none" | `field-${string}`
+  mode?: "" | "compact" | "large"
+}, (event: "update:modelValue", value: string) => void>
 export declare const ScalarEditor: Widget<
   { modelValue?: string | number; width?: string | number },
   (event: "update:modelValue", value: string | number) => void
