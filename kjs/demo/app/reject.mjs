@@ -44,6 +44,17 @@ fun badKeys() {
     nativeReadonlyRefs(state).title.value = "no"
     nativeRef(state, "missing")
 }
+fun badRaw(): Int = toRaw(reactive(RowState(ref(5)))).count
+fun badShallow(): Int {
+    val source = shallowReactive(jso("pages" to ref(5)))
+    nativeRefs(source).pages.value.value
+    return nativeRef(source, "pages").value.value
+}
+fun replaceLocked() {
+    val source = reactive(jso("pages" to 1))
+    val fields = nativeReadonlyRefs(source)
+    fields.pages = fields.pages
+}
 `)
   writeFileSync(join(root,"src/InvalidRef.kt"),`package dual
 import com.IceCreamQAQ.KVUE.*
@@ -77,6 +88,10 @@ fun staleWrite() { reactive(RowState(ref(1))).count = "bad" }
         /InvalidKeys\.kt:7:.*(?:mismatch|TS2322)/i,
         /InvalidKeys\.kt:8:.*(?:readonly|reassigned|immutable)/i,
         /InvalidKeys\.kt:9:.*(?:TS23|TS27|keyof)/i,
+        /InvalidKeys\.kt:11:.*mismatch.*Int/i,
+        /InvalidKeys\.kt:14:.*unresolved reference 'value'/i,
+        /InvalidKeys\.kt:15:.*unresolved reference 'value'/i,
+        /InvalidKeys\.kt:20:.*(?:readonly|reassigned|immutable)/i,
         /RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i,
         /InvalidRef\.kt:4:.*unresolved reference 'value'/i,
         /InvalidRef\.kt:5:.*mismatch.*Int/i,

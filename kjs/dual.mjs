@@ -124,6 +124,11 @@ try {
   const refs = readFileSync(join(app,".kjs/current/kotlin_shelf/dual/NativeRows.export.d.mts"),"utf8")
   assert.match(refs,/existing\(\): import\("vue"\)\.Ref<number>/)
   assert.match(types,/recordProbe\(\):.*meta:.*pages: number/)
+  // Resolve actual .d.mts exports, without the Vite or IDEA Kotlin resolver.
+  copyFileSync(join(demo,"PropertyRefs.mts"),join(app,".kjs/PropertyRefs.mts"))
+  run(app,process.execPath,join(app,"node_modules/typescript/bin/tsc"),
+      "--ignoreConfig","--noEmit","--strict","--module","nodenext","--target","es2022",".kjs/PropertyRefs.mts")
+  console.log("TS 6 verified named Vue references, watch inference and readonly fields")
   for(const dir of [app,kmp])run(dir,process.execPath,"reject.mjs")
   if (args.browser) for (const consumer of [kmp,app]) run(consumer,process.execPath,"browser.mjs")
   console.log("Verified independent KVUE consumers, identical KSP output, generic slots and events")

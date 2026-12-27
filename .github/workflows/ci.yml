@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: evil-kt/kjs
-          ref: b27791b6c1dc0ba2ee198177e2df137159ff4fe6
+          ref: 9b474557d7e99cced886267909acddb36100d3b8
           path: .gradle/kjs-source
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -200,7 +200,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: evil-kt/kjs
-          ref: b27791b6c1dc0ba2ee198177e2df137159ff4fe6
+          ref: 9b474557d7e99cced886267909acddb36100d3b8
           path: .gradle/kjs-source
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333

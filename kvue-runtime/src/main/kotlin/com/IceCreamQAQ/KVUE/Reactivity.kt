@@ -24,15 +24,19 @@ fun <T> customRef(factory: (track: () -> Unit, trigger: () -> Unit) -> RefAccess
         jso("get" to accessor.get, "set" to accessor.set)
     })
 
+@dev.kjs.JsProjection("vue.proxy")
 @dev.kjs.JsSignature("typeof import('vue').reactive")
 fun <T : Any> reactive(value: T): T = com.IceCreamQAQ.KVUE.vue.reactive(value)
 fun <T : Any> shallowReactive(value: T): T = com.IceCreamQAQ.KVUE.vue.shallowReactive(value)
+@dev.kjs.JsProjection("vue.proxy")
 @dev.kjs.JsSignature("typeof import('vue').readonly")
 fun <T : Any> readonly(value: T): T = com.IceCreamQAQ.KVUE.vue.readonly(value)
+@dev.kjs.JsProjection("vue.proxy")
 @dev.kjs.JsSignature("typeof import('vue').shallowReadonly")
 fun <T : Any> shallowReadonly(value: T): T = com.IceCreamQAQ.KVUE.vue.shallowReadonly(value)
 fun <T> readonly(ref: ReadRef<T>): ReadonlyRef<T> = ReadonlyRef(com.IceCreamQAQ.KVUE.vue.readonly(ref.vueRef).unsafeCast<com.IceCreamQAQ.KVUE.vue.Ref<T>>())
 fun <T> shallowReadonly(ref: ReadRef<T>): ReadonlyRef<T> = ReadonlyRef(com.IceCreamQAQ.KVUE.vue.shallowReadonly(ref.vueRef).unsafeCast<com.IceCreamQAQ.KVUE.vue.Ref<T>>())
+@dev.kjs.JsProjection("vue.proxy", restore = true)
 fun <T> toRaw(value: T): T = com.IceCreamQAQ.KVUE.vue.toRaw(value)
 fun <T : Any> markRaw(value: T): T = com.IceCreamQAQ.KVUE.vue.markRaw(value)
 
@@ -64,15 +68,15 @@ fun <T> toRef(target: Any, key: String, defaultValue: T): RefValue<T> = RefValue
  * Vue's property-ref object, retaining the original property references.
  * Use with mutable reactive records. The Map API below stays independent.
  */
-@dev.kjs.JsSignature("<T extends object>(target: T): { [K in keyof T]: { value: T[K] } }")
+@dev.kjs.JsSignature("typeof import('vue').toRefs", resultType = RefValue::class)
 fun nativeRefs(target: Any): dynamic = com.IceCreamQAQ.KVUE.vue.toRefs(target)
 
 /** A read-only view for owners that do not allow property writes. */
-@dev.kjs.JsSignature("<T extends object>(target: T): { readonly [K in keyof T]: { readonly value: T[K] } }")
+@dev.kjs.JsSignature("typeof import('vue').toRefs", resultType = ReadonlyRef::class, readonlyKeys = true)
 fun nativeReadonlyRefs(target: Any): dynamic = com.IceCreamQAQ.KVUE.vue.toRefs(readonly(target))
 
 /** Use the existing typed toRef overloads when a Kotlin delegate is required. */
-@dev.kjs.JsSignature("<T extends object, K extends keyof T>(target: T, key: K): { value: T[K] }")
+@dev.kjs.JsSignature("typeof import('vue').toRef", resultType = RefValue::class)
 fun nativeRef(target: Any, key: String): dynamic = com.IceCreamQAQ.KVUE.vue.toRef<Any?>(target, key)
 
 /** Mapped object types become a map of explicitly untyped property refs. */

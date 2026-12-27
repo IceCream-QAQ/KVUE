@@ -84,7 +84,16 @@ const {refProbe} = kmp ?
   await import("./.kjs/current/kotlin_shelf/dual/RefProbe.export.mjs")
 const probe = refProbe()
 if (!kmp) {
-  const {nativeRows,existing}=await import("./.kjs/current/kotlin_shelf/dual/NativeRows.export.mjs")
+  const {nativeRows,existing,rawCount,singleProperty,fieldReferences,shallowProperty} =
+      await import("./.kjs/current/kotlin_shelf/dual/NativeRows.export.mjs")
+  assert.ok(isRef(rawCount()) && isRef(singleProperty()) && isRef(fieldReferences().pages))
+  assert.equal(shallowProperty(),7)
+  const property = singleProperty()
+  const changes = []
+  const stop = watch(property, value => changes.push(value), {flush:"sync"})
+  property.value = 11
+  stop()
+  assert.deepEqual(changes,[11])
   const ref=nativeRows()
   assert.equal(isRef(ref),true)
   assert.equal(ref.value,2)
