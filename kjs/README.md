@@ -25,6 +25,27 @@ action(label = "保存", onClick = { message = it },
 node kjs/demo/npm/verify.mjs /path/to/kjs.tgz build/dual/npm/icecreamqaq-kvue-0.0.3.tgz
 ```
 
+### 可选属性
+
+直接从 npm 导入组件时，可以传字面量、局部变量或表达式。Kotlin 具名实参直接对应 Vue 属性，省略的实参不会写入对象。
+
+```kotlin
+Defaults(id = "inherit")
+Defaults(id = "default", variant = kotlin.js.undefined)
+Defaults(id = "clear", variant = null)
+Defaults(id = "edit", variant = "outline", enabled = false, amount = 0, text = "",
+    modelValue = text, onUpdateModelValue = { text = it })
+```
+
+| 调用 | 原始 props 是否有键 | Vue 取值 |
+| --- | --- | --- |
+| 省略 | 无 | 组件默认值 |
+| `kotlin.js.undefined` | 有 | 组件默认值 |
+| 显式 `null` | 有 | 保留空值，属性声明须允许空值 |
+| `false`、`0`、`""` | 有 | 保留传入值 |
+
+传统 KMP 或已有的 KSP 导入接口继续使用 `provided(value)` 和 `provided(null)`。迁移到直接 npm 调用时去掉这层包装。两条路径都由示例的独立编译测试覆盖。字面量错误检查和参数提示需要包含 kjs #139 后续修复的宿主。
+
 ### 表格和选择器
 
 示例中的 `Grid` 与 `Choice` 使用 Vue 生成的泛型调用签名。适配器从返回值的 `__ctx` 读取属性、事件和插槽。表格根据每次调用的数组或原生列表推断行类型。作用域中独立声明的 `row`、`index` 和 `value` 分开处理，声明为 `unknown` 的列值仍需收窄。
