@@ -1,0 +1,62 @@
+{
+  "name": "@icecreamqaq/kvue",
+  "private": true,
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/IceCream-QAQ/KVUE#readme",
+  "repository": {"type":"git","url":"git+https://github.com/IceCream-QAQ/KVUE.git"},
+  "publishConfig": {"access":"public"},
+  "description": "KVUE Kotlin/JS libraries and build plugins for kjs",
+  "peerDependencies": {
+    "@evil-kt/kjs": ">=0.0.5",
+    "vue": "^3.5.0"
+  },
+  "files": [
+    "klib",
+    "compiler",
+    "ksp",
+    "shared",
+    "plugins",
+    "distribution.json",
+    "KJS-LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "kjs": {
+    "format": 1,
+    "requires": [
+      "dom"
+    ],
+    "kotlin": "2.5.0",
+    "ksp": "2.3.15",
+    "libraries": [
+      "./klib"
+    ],
+    "processors": [
+      "./ksp",
+      "./shared"
+    ],
+    "compilerPlugins": [
+      "./compiler",
+      "./shared"
+    ],
+    "hmr": {
+      "runtime": "vue",
+      "annotation": "com.IceCreamQAQ.KVUE.annotation.VueComponent",
+      "literalPackage": "com.IceCreamQAQ.KVUE.kvui",
+      "bodyProperty": "body",
+      "bodyFactory": "RenderFun",
+      "definitionType": "ComponentDefinition",
+      "definitionProperty": "definition",
+      "value": "vue"
+    },
+    "plugins": [
+      "./plugins/vue.mjs",
+      "./plugins/kvue.mjs",
+      "./plugins/editor.mjs"
+    ]
+  },
+  "dependencies": {
+    "@vue/compiler-sfc": "3.5.44"
+  }
+}

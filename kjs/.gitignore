@@ -1,0 +1,4 @@
+**/.kjs/
+**/.kjs-idea/
+**/dist/
+**/package-lock.json

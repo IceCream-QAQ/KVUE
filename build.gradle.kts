@@ -9,6 +9,7 @@ plugins {
 }
 
 apply(from = "gradle/kvue.gradle")
+apply(from = "gradle/kjs.gradle")
 
 tasks.named("check") {
     group = "verification"

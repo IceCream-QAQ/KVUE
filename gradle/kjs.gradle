@@ -1,0 +1,37 @@
+// Use one set of Maven publications for both consumers. KMP also needs the
+// Gradle plugin marker and the compiler variants that kjs does not load.
+def destination = rootProject.layout.projectDirectory.dir("build/dual")
+def publish = "publishAllPublicationsToDualRepository"
+def assembleDual = tasks.register('assembleDual') {
+    group = 'build'
+    description = 'Stage KVUE Maven modules and the Gradle plugin in build/dual/maven.'
+    dependsOn gradle.includedBuild('kvue-gradle-plugin').task(":" + publish)
+}
+subprojects { p ->
+    p.pluginManager.withPlugin('maven-publish') {
+        assembleDual.configure { dependsOn p.tasks.named(publish) }
+    }
+}
+
+def kotlinPoet = objects.fileCollection()
+def processor = project(':kvue-ksp')
+processor.pluginManager.withPlugin("java") {
+    kotlinPoet.from(processor.configurations.runtimeClasspath.incoming.artifactView {
+        componentFilter { id ->
+            id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+                id.group == 'com.squareup' && id.module in ['kotlinpoet-jvm', 'kotlinpoet-ksp']
+        }
+    }.files)
+}
+
+def kvueVersion = project.version.toString()
+tasks.register('packKjs', Exec) {
+    group = 'build'
+    description = 'Build both the local Maven repository and the installable KVUE npm archive.'
+    dependsOn assembleDual
+    workingDir rootProject.projectDir
+    inputs.files(kotlinPoet)
+    commandLine 'node', 'kjs/pack.mjs', kvueVersion,
+        destination.dir('maven').asFile.absolutePath, destination.dir('npm').asFile.absolutePath
+    doFirst { args kotlinPoet.files*.absolutePath.sort() }
+}

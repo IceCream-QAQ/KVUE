@@ -9,6 +9,11 @@ allprojects { p ->
     p.group = 'com.icecreamqaq.kvue'
     p.version = kvueVersion
     p.pluginManager.withPlugin('maven-publish') {
+        // A single file repository for the main build and the included Gradle plugin.
+        p.publishing.repositories.maven {
+            name = "dual"
+            url = new File(configDir.parentFile, "build/dual/maven").toURI()
+        }
         // Only augment JARs. Kotlin/JS KLIBs retain the compiler's archive layout.
         p.tasks.named { name ->
             name in ['jar', 'jvmJar', 'allMetadataJar', 'dokkaJavadocJar'] ||
