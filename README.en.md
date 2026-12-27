@@ -27,7 +27,7 @@ KVUE lets you use HTML elements, your own Kotlin components and third-party Vue 
 
 ## Dual-stack preview for KVUE 0.0.3
 
-Run `./gradlew packKjs` at the repository root to build a Maven repository and an npm tarball from the same Kotlin artifacts. Run `node kjs/dual.mjs --consumers ../kvue-consumers` to create independent KMP and kjs apps and verify generic components, scoped slots and events. See the [build guide](kjs/README.md). Version 0.0.3 is available as a local build.
+The Maven repository and npm tarball share the same Kotlin artifacts. Follow the [build guide](kjs/README.md) to prepare local kjs 0.0.6 artifacts. Run `node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consumers` to verify generic components, scoped slots, events and Vue refs in independent KMP and kjs apps. Version 0.0.3 is available as a local build.
 
 ## Write a component
 

@@ -29,7 +29,7 @@
 
 ## KVUE 0.0.3 双栈预览
 
-在仓库根目录执行 `./gradlew packKjs`，从同一批 Kotlin 构件生成 Maven 仓库和 npm 安装包。`node kjs/dual.mjs --consumers ../kvue-consumers` 会建立独立的 KMP 与 kjs 应用，验证泛型组件、作用域插槽和事件。见[双栈构建与接入](kjs/README.md)。0.0.3 目前仅提供本地构建。
+同一批 Kotlin 构件可用于 Maven 和 npm。按[双栈构建与接入](kjs/README.md)准备 kjs 0.0.6 本地构件后，运行 `node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consumers`，验证 KMP 和 kjs 下的泛型组件、作用域插槽、事件和 Vue Ref。0.0.3 目前仅提供本地构建。
 
 ## 写一个组件
 
