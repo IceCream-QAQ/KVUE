@@ -1,6 +1,8 @@
 // Consumers live outside the producer. Each has its own dependencies and a
 // copy of the shared Kotlin example. Only built artifacts cross the boundary.
 import assert from "node:assert/strict"
+import {createRequire} from "node:module"
+import {verifyDistribution} from "./distribution.mjs"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
@@ -85,9 +87,10 @@ function checkPackages() {
   assert.equal(read(join(app,"node_modules/@evil-kt/kjs/package.json")).version, cliVersion)
   assert.equal(manifest.version,version)
   assert.ok(!manifest.private)
-  assert.equal(graph.version,version)
-  assert.equal(graph.consumer.kotlin,manifest.kjs.kotlin)
-  assert.equal(graph.consumer.ksp,manifest.kjs.ksp)
+  verifyDistribution(manifest,graph)
+  const host=createRequire(join(app,"package.json"))
+  const framework=createRequire(join(pkg,"package.json"))
+  assert.equal(framework.resolve("vue"),host.resolve("vue"),"Duplicate Vue runtime")
   const checked = new Set()
   for (const item of graph.parts) {
     const actual = hash(join(pkg,item.path))
@@ -110,6 +113,9 @@ try {
   checkPackages()
   run(kmp,"npm","run","verify")
   for (const task of ["check","build","verify"]) run(app,"npm","run",task)
+  const runtime=createRequire(join(app,".kjs/current/shelf.mjs"))
+  const host=createRequire(join(app,"package.json"))
+  assert.equal(runtime.resolve("@evil-kt/stdlib/per-file"),host.resolve("@evil-kt/stdlib/per-file"))
   const generated = "dual/RowPickerKVueGenerated.kt"
   assert.equal(hash(join(kmp,"build/generated/ksp/js/jsMain/kotlin/__kvue__",generated)),
     hash(join(app,".kjs/current/generated",generated)), "Different KSP output for RowPicker")

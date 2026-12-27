@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, join, resolve } from "node:path"
+import { distribution, roles, verifyDistribution } from "./distribution.mjs"
 import { tmpdir } from "node:os"
 
 const [version, repository, output, ...poet] = process.argv.slice(2)
@@ -24,9 +25,7 @@ function add(source, path, artifact) {
   parts.push({artifact,path,sha256})
 }
 try {
-  for (const [id,role] of Object.entries({
-      "kvue-runtime-js":"klib", "kvui-js":"klib", "kvue-ksp":"ksp", "kvue-codegen-core":"ksp",
-      "kvue-compiler-plugin":"compiler", "kvue-diagnostics-core-jvm":"shared"})) {
+  for (const [id,role] of Object.entries(roles)) {
     const name = id+"-"+version+(role==="klib"?".klib":".jar")
     add(join(repository,"com/icecreamqaq/kvue",id,version,name),role+"/"+name,"com.icecreamqaq.kvue:"+id+":"+version)
   }
@@ -44,7 +43,9 @@ try {
     .replace("$KVUE_VERSION",version))
   const write = (file, data) => writeFileSync(join(stage,file), JSON.stringify(data,null,2)+"\n")
   write("package.json",pkg)
-  write("distribution.json",{version,consumer:{kotlin:pkg.kjs.kotlin,ksp:pkg.kjs.ksp},parts})
+  const graph=distribution(resolve(repository),pkg,parts)
+  verifyDistribution(pkg,graph)
+  write("distribution.json",graph)
   mkdirSync(output,{recursive:true})
   const [packed] = JSON.parse(execFileSync("npm",["pack","--json","--ignore-scripts","--pack-destination",output],
     {cwd:stage, encoding:"utf8"}))
