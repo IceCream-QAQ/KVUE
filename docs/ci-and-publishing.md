@@ -13,7 +13,7 @@
 | 部署文档站到 EdgeOne Pages | 原仓库配置项目名后，`master` 推送或手动运行 `master`，检查成功后首次上线，后续仅部署到预览环境 |
 | 发布 Maven Central | 原仓库推送版本标签，所有检查成功后签名、上传并等待自动发布完成 |
 
-GitHub Actions 在运行 Gradle 前为当前运行器和 TestKit 的独立环境安装[初始化脚本](../.github/gradle/central-mirror.init.gradle)，通过 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java) 解析 Central 上的插件和普通依赖。兼容性测试只从本次构建的临时仓库读取 KVUE 组件。本地默认仓库和发布地址保持不变。
+GitHub Actions 在运行 Gradle 前为当前运行器和 TestKit 的独立环境安装[初始化脚本](../.github/gradle/central-mirror.init.gradle)。为避免新版本同步延迟，`com.evil-kt.kjs` 下的 `kjs-annotations` 和 `kjs-annotations-js` 直接从 Maven Central 获取。其他 Central 依赖仍通过 [Google Cloud 镜像](https://docs.cloud.google.com/docs/buildpacks/java) 获取。兼容性测试只从本次构建的临时仓库读取 KVUE 组件。
 
 Kotlin 兼容性矩阵最多同时运行两个版本。Gradle 从 Maven Central 或上述镜像下载依赖或查询元数据时若收到 HTTP 429，兼容性脚本会等待 20 秒后重试当前 Gradle 命令，再次限流时等待 60 秒后做最后一次尝试。编译错误和负例诊断仍按原有条件检查。
 
