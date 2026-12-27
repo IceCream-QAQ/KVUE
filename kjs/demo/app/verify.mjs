@@ -88,6 +88,19 @@ if (!kmp) {
   assert.ok(!existsSync(runtime+"reactive/RefValue.mjs"), "Unexpected JS wrapper module")
   assert.doesNotMatch(readFileSync(runtime+"Reactivity.mjs","utf8"),/RefValue/)
 }
+const {isReadonly} = await import("vue")
+assert.equal(probe.locked===probe.nativeLocked,!kmp)
+assert.equal(isRef(probe.locked),!kmp)
+assert.equal(isReadonly(probe.nativeLocked),true)
+assert.equal(probe.reads(),1)
+assert.equal(probe.readOnlyValue(),3)
+assert.equal(probe.nativeLocked.value,3)
+assert.equal(probe.reads(),2)
+assert.equal(probe.writes(),0)
+if (!kmp) {
+  const dts = readFileSync("./.kjs/current/kotlin_shelf/dual/RefProbe.export.d.mts","utf8")
+  assert.match(dts,/readonlyNumber\(\): Readonly<import\("vue"\)\.Ref<number>>/)
+}
 const {handle,raw,history} = probe
 assert.equal(probe.member,4)
 assert.equal(isRef(raw),true)
@@ -129,4 +142,10 @@ raw.value=8
 assert.equal(probe.read(),8)
 assert.equal(history.at(-1),4)
 assert.equal(nativeHistory.at(-1),4)
+assert.equal(probe.writes(),kmp?0:1)
+probe.setDouble(20)
+assert.equal(raw.value,10)
+assert.equal(probe.readOnlyValue(),11)
+assert.equal(probe.reads(),3)
+assert.equal(probe.writes(),kmp?1:2)
 console.log(kmp ? "KMP kept RefValue and markRaw" : "kjs passed the native Vue ref unchanged", "delegates, generic storage, reactive write-back and watch verified")

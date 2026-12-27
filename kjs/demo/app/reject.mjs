@@ -45,6 +45,7 @@ try {
     ["penName","pages","price","eventUnknown","nonexistent","noBookField","noAuthorField","missingExposed"]
       .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
       .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/,
+        /RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i,
         /RejectPicker\.kt:4:\d+.*(?:parameter|argument).*rows/i,
         /RejectPicker\.kt:6:\d+.*(?:mismatch|expected)/i,
         /RefProbe\.kt:.*initializer type mismatch.*String.*Int/i,

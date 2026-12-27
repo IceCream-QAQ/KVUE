@@ -8,6 +8,8 @@ private class RefHolder<T>(val element: T)
 private class Counter {
     var member by ref(3)
 }
+fun readonlyNumber() = computed { 42 }
+
 private fun <T> retain(x: T): T = x
 private fun <T> throughBase(x: ReadRef<T>): T = x.value
 
@@ -28,11 +30,14 @@ fun refProbe(): dynamic {
     val member = Counter()
     member.member++
     check(member.member == 4)
-    val readonly = computed { count + 1 }
-    check(throughBase(readonly) == 2)
+    var reads = 0
+    var writes = 0
+    val readonly = computed { reads++; count + 1 }
+    val byRead by retain(readonly)
+    check(throughBase(readonly) == 2 && byRead == 2 && reads == 1)
     val component = ComponentRef<String> { it.toString() }
     check(throughBase(component) == null)
-    val writable = computed(get = { count * 2 }, set = { count = it / 2 })
+    val writable = computed(get = { count * 2 }, set = { writes++; count = it / 2 })
     val shallow = shallowRef(arrayOf(1))
     var triggers = 0
     val shallowWatcher = watch(shallow, WatchOptions(flush = WatchFlush.Sync)) { _, _ -> triggers++ }
@@ -53,6 +58,12 @@ fun refProbe(): dynamic {
     probe.handle = erased
     probe.shallow = shallow
     probe.computed = writable
+    probe.locked = readonly
+    probe.nativeLocked = readonly.asVueRef()
+    probe.readOnlyValue = { byRead }
+    probe.reads = { reads }
+    probe.writes = { writes }
+    probe.setDouble = { n: Int -> writable.value = n }
     probe.read = { count }
     probe.write = { n: Int -> count = n }
     probe.double = { doubled }
