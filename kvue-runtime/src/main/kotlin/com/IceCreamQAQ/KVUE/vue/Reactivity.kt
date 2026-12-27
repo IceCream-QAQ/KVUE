@@ -22,7 +22,7 @@ external fun <T : Any> markRaw(value: T): T
 external fun <T> unref(value: dynamic): T
 external fun <T> toValue(value: dynamic): T
 external fun <T> toRef(value: dynamic, key: String = definedExternally, defaultValue: dynamic = definedExternally): Ref<T>
-@dev.kjs.JsSignature("<T extends object>(target: T): { [K in keyof T]: { value: T[K] } }")
+@dev.kjs.JsSignature("typeof import('vue').toRefs", resultType = com.IceCreamQAQ.KVUE.reactive.RefValue::class)
 external fun toRefs(target: Any): dynamic
 external fun <T> customRef(factory: (track: () -> Unit, trigger: () -> Unit) -> dynamic): Ref<T>
 
