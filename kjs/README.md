@@ -92,6 +92,6 @@ npm run dev
 | `computed { ... }` | `ReadonlyRef` 外壳 | 原生只读引用，TS 侧不允许写入 |
 | `ComponentRef` | 保留包装 | 保留包装和虚调用 |
 
-`ReadRef` 的 `boxedInit = true` 只允许在消除包装时跳过用于保护外壳的 `markRaw(this)`。需要从 `Any` 判断引用时用 `isRef`。原生 Ref 没有 `RefValue` 的运行时类身份。Vue 深层代理可能解包对象字段，Kotlin 的 `reactive<T>` 返回类型仍然是 `T`。需要保留字段上的 Ref 时可用 `shallowReactive`。
+`ReadRef` 的 `boxedInit = true` 只允许在消除包装时跳过用于保护外壳的 `markRaw(this)`。需要从 `Any` 判断引用时用 `isRef`。原生 Ref 没有 `RefValue` 的运行时类身份。KMP 保持 `reactive<T>` 的原始声明。在 kjs 下，`RefValue<T>` 显式关联到 Vue `Ref<T>`。`ref(ref(1)).value` 在 kjs 中为 `Int`，KMP 原生包装的两层读取仍有效。深入对象字段时通过 Vue 的真实类型契约区分原值、深层解包、浅代理、数组及 Map 元素。需要保留对象字段上的 Ref 时可用 `shallowReactive`。参见 [NativeRows.kt](demo/app/src/NativeRows.kt) 与 [reject.mjs](demo/app/reject.mjs)。
 
 在 `app` 工程运行 `node incremental.mjs` 会修改函数体内的委托写入、检查常驻编译器，并直接执行更新后的 JS。`node browser.mjs` 使用 Playwright 和本机 Chrome 检查 Vite 热更新。

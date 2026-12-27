@@ -114,6 +114,8 @@ try {
   assert.equal(hash(join(kmp,"build/generated/ksp/js/jsMain/kotlin/__kvue__",generated)),
     hash(join(app,".kjs/current/generated",generated)), "Different KSP output for RowPicker")
   const types = readFileSync(join(app,".kjs/current/kotlin_shelf/dual/Entry.export.d.mts"),"utf8")
+  const refs = readFileSync(join(app,".kjs/current/kotlin_shelf/dual/NativeRows.export.d.mts"),"utf8")
+  assert.match(refs,/existing\(\): import\("vue"\)\.Ref<number>/)
   assert.match(types,/recordProbe\(\):.*meta:.*pages: number/)
   for(const dir of [app,kmp])run(dir,process.execPath,"reject.mjs")
   if (args.browser) for (const consumer of [kmp,app]) run(consumer,process.execPath,"browser.mjs")

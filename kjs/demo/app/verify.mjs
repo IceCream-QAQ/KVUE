@@ -84,6 +84,11 @@ const {refProbe} = kmp ?
   await import("./.kjs/current/kotlin_shelf/dual/RefProbe.export.mjs")
 const probe = refProbe()
 if (!kmp) {
+  const {nativeRows,existing}=await import("./.kjs/current/kotlin_shelf/dual/NativeRows.export.mjs")
+  const ref=nativeRows()
+  assert.equal(isRef(ref),true)
+  assert.equal(ref.value,2)
+  assert.equal(existing().value,1)
   const runtime = "./.kjs/current/KVUE-kvue-runtime/com/IceCreamQAQ/KVUE/"
   assert.ok(!existsSync(runtime+"reactive/RefValue.mjs"), "Unexpected JS wrapper module")
   assert.doesNotMatch(readFileSync(runtime+"Reactivity.mjs","utf8"),/RefValue/)

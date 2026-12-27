@@ -6,7 +6,9 @@ import com.IceCreamQAQ.KVUE.reactive.ReadonlyRef
 import com.IceCreamQAQ.KVUE.reactive.RefValue
 import kotlin.reflect.KMutableProperty0
 
+@dev.kjs.JsSignature("typeof import('vue').ref")
 fun <T> ref(value: T): RefValue<T> = RefValue(value)
+@dev.kjs.JsSignature("typeof import('vue').shallowRef")
 fun <T> shallowRef(value: T): RefValue<T> = RefValue(com.IceCreamQAQ.KVUE.vue.shallowRef(value))
 fun triggerRef(ref: ReadRef<*>) = com.IceCreamQAQ.KVUE.vue.triggerRef(ref.vueRef)
 
@@ -22,9 +24,12 @@ fun <T> customRef(factory: (track: () -> Unit, trigger: () -> Unit) -> RefAccess
         jso("get" to accessor.get, "set" to accessor.set)
     })
 
+@dev.kjs.JsSignature("typeof import('vue').reactive")
 fun <T : Any> reactive(value: T): T = com.IceCreamQAQ.KVUE.vue.reactive(value)
 fun <T : Any> shallowReactive(value: T): T = com.IceCreamQAQ.KVUE.vue.shallowReactive(value)
+@dev.kjs.JsSignature("typeof import('vue').readonly")
 fun <T : Any> readonly(value: T): T = com.IceCreamQAQ.KVUE.vue.readonly(value)
+@dev.kjs.JsSignature("typeof import('vue').shallowReadonly")
 fun <T : Any> shallowReadonly(value: T): T = com.IceCreamQAQ.KVUE.vue.shallowReadonly(value)
 fun <T> readonly(ref: ReadRef<T>): ReadonlyRef<T> = ReadonlyRef(com.IceCreamQAQ.KVUE.vue.readonly(ref.vueRef).unsafeCast<com.IceCreamQAQ.KVUE.vue.Ref<T>>())
 fun <T> shallowReadonly(ref: ReadRef<T>): ReadonlyRef<T> = ReadonlyRef(com.IceCreamQAQ.KVUE.vue.shallowReadonly(ref.vueRef).unsafeCast<com.IceCreamQAQ.KVUE.vue.Ref<T>>())

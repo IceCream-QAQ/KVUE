@@ -29,6 +29,15 @@ try {
     assert.notEqual(result.status,0)
     for (const pattern of patterns) assert.match(output,pattern)
   }
+  writeFileSync(join(root,"src/InvalidRef.kt"),`package dual
+import com.IceCreamQAQ.KVUE.*
+import com.IceCreamQAQ.KVUE.reactive.RefValue
+fun twice(): Int = ref(ref(1)).value.value
+fun extra(): RefValue<Int> = existing().value
+fun badDeep() = reactive(RowState(ref(1))).count.value
+fun readOnly() { readonly(RowState(ref(1))).count = 123 }
+fun staleWrite() { reactive(RowState(ref(1))).count = "bad" }
+`)
   writeFileSync(refs,refSource.replace("var count by stored.element",`var count by stored.element
     val wrong: String = retain(stored.element).value
     count = "wrong"`))
@@ -46,6 +55,11 @@ try {
       .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
       .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/,
         /RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i,
+        /InvalidRef\.kt:4:.*unresolved reference 'value'/i,
+        /InvalidRef\.kt:5:.*mismatch.*Int/i,
+        /InvalidRef\.kt:6:.*unresolved reference 'value'/i,
+        /InvalidRef\.kt:7:.*(?:readonly|reassigned|immutable)/i,
+        /InvalidRef\.kt:8:.*(?:mismatch|TS2322)/i,
         /RejectPicker\.kt:4:\d+.*(?:parameter|argument).*rows/i,
         /RejectPicker\.kt:6:\d+.*(?:mismatch|expected)/i,
         /RefProbe\.kt:.*initializer type mismatch.*String.*Int/i,
