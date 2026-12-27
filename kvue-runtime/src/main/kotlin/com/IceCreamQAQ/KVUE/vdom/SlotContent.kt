@@ -19,6 +19,11 @@ open class SlotScope(props: Any?) : RenderGroup() {
     }
 }
 
+/** Forward a slot in its original typed scope, including its props and current children. */
+fun <S : SlotScope> S.renderSlot(content: SlotContent<S>?) {
+    if (content != null) with(content) { this@renderSlot.invoke() }
+}
+
 /** Invoked inside Vue's slot callback, so reads stay part of the child's render effect. */
 internal fun <S : SlotScope> SlotContent<S>.buildSlotVNodes(props: Any?, factory: (Any?) -> S): Array<VNode> {
     val scope = factory(props)
