@@ -1,0 +1,71 @@
+# KVUE 0.0.3 双栈构建
+
+KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 Maven 仓库生成运行库、KVUI、KSP、编译器和 Gradle 插件。Node 从同一次构建取出 kjs 所需文件，加入 Vue、KVUE 和编辑器适配器。kjs 应用可以独立使用 npm 和 Vite。
+
+## 生成两组构件
+
+在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 从 Maven Central 引入 `com.evil-kt.kjs:kjs-annotations:0.0.1`。npm 应用使用 `@evil-kt/kjs@0.0.5` 内置的同名注解。
+
+```sh
+./gradlew packKjs
+```
+
+- `build/dual/maven/` 是文件型 Maven 仓库，包括 `com.icecreamqaq.kvue` Gradle 插件标记、插件实现、三个编译器变体和框架模块。若需要附带 Dokka 文档，执行 `./gradlew -PkvueCentral=true packKjs`。
+- `build/dual/npm/icecreamqaq-kvue-0.0.3.tgz` 是 npm 安装包。同目录的 `.sha256` 可用来校验下载。包内的 `distribution.json` 记录六个共用模块、KotlinPoet 依赖及三个适配器的来源和 SHA-256。
+- 版本来自 [gradle/kvue.version](../gradle/kvue.version)。[package.json](package.json) 是私有模板，组装后的归档可供其他工程安装。以上命令只写本地文件。
+
+## 验证下游依赖
+
+使用下面的命令将两个消费者写到一个尚不存在的目录。它们分别拥有独立的源码、依赖和安装目录。命令会执行编译、挂载、交互和反例检查。可以直接用 IDEA 打开生成的 `kmp` 或 `app`。
+
+```sh
+node kjs/dual.mjs --consumers ../kvue-consumers
+```
+
+不指定 `--consumers` 时，在临时目录运行并自动清理。`--pack-only` 只构建生产端，`--verify-only` 使用上次生成的两组构件，`--offline` 要求 Gradle、npm 和 kjs 的依赖已缓存。初次配置时允许联网拉取依赖。
+
+[Gradle 示例](demo/kmp/build.gradle.kts)通过 `pluginManagement` 和依赖仓库的 `exclusiveContent` 限定 KVUE 的来源。项目从 `vendor/maven` 加载框架和 Gradle 插件，其他依赖从公共仓库解析。`verifyArtifacts` 会检查 KLIB、处理器、编译器插件的实际路径及注解版本。测试 Vue 运行时使用 jsdom。
+
+```sh
+cd ../kvue-consumers/kmp
+./gradlew verifyArtifacts compileProductionExecutableKotlinJs
+npm ci
+npm run verify
+```
+
+[Vite 示例](demo/app/package.json)从 `vendor/` 安装 npm 归档，kjs 从官方 registry 安装。构建不调用 Gradle。新的 kjs 工程可以直接安装本地归档，启用 [Vite 插件](demo/app/vite.config.ts) 和 [浏览器环境](demo/app/kotlin.json)。
+
+```sh
+cd ../kvue-consumers/app
+npm ci
+npm run check
+npm run build
+npm run verify
+node reject.mjs
+npm run dev
+```
+
+两个工程各自编译一份相同的 [RowPicker](demo/app/src/shared/RowPicker.kt)。验证脚本对照两个渠道中六个 KVUE 二进制文件及 KSP 生成文件，并测试泛型约束、错列名、事件、插槽和实例方法。两个示例使用 Kotlin 2.5.0。KMP 侧使用 KSP 2.3.12，kjs 使用 2.3.15。
+
+## 类型从哪里来
+
+| 用法 | 类型来源及运行行为 |
+| --- | --- |
+| Kotlin `@VueComponent class RowPicker<T : Any>` | KSP 为 Props、Emit、实例方法和作用域插槽保留 `T`，不同实参共享一份 Vue 定义。嵌套 `@Slot` 接口的参数名要与组件一致，`@SlotProp` 可以指定 JS 字段名 |
+| [ShelfGrid.vue](demo/app/src/components/ShelfGrid.vue) | 从 `readonly T[]` 推断 `T`，传给事件、`v-model`、可空的前一行、嵌套记录及插槽回调。相同组件分别实例化为书籍和作者 |
+| [RecordTable.vue](demo/app/src/components/RecordTable.vue) | 在真实的 Element Plus 表格上显式定义泛型边界。从 `ArrayList` 的元素类型推断单元格和选中事件，按 `keyof T` 检查行键与列名。表格接收原始集合，无需 `toTypedArray()` |
+| `jso`、`jsDefaultExport`、底层 Vue `toRefs` | 通过独立二进制注解提供 TS 调用签名。普通 Kotlin/JS 使用原来的声明。kjs 从 KLIB 读取签名，常规的 `ref`、`computed` 和 `watch` 继续用 Kotlin 泛型 |
+| IDEA | npm 中的 [editor.mjs](plugins/editor.mjs) 使用同一个 KVUE 代码生成器和 kjs 的编辑器接口处理未保存声明。kjs 工程只需配套的 kjs IDEA 插件。传统 KMP 工程保留 KVUE 自己的插件 |
+
+## 开发与验证
+
+用 [Entry.kt](demo/app/src/Entry.kt) 集中导出 JS 入口，组件文件只保留组件实现。Vite 由 `@vitejs/plugin-vue` 接管模板，kjs 负责 Kotlin 源文件。`browser.mjs` 在生产预览和实际开发服务器上分别执行交互。它先修改 Vue 模板，再改泛型子组件的插槽索引，最后改父组件标题，逐步检查页面是否刷新及父组件状态。修改模板或子组件不会清空父组件已选中的行。不要把入口函数和可热替换的组件合并到同一文件，普通 ESM 导入方也会受到更改的影响。
+
+## 边界
+
+- 这里验证的是类型式 Vue SFC、固定载荷的事件元组或字面量调用签名、每个插槽一个作用域对象。复杂条件类型、运行时宏推断以及完整的模板类型检查仍有边界。
+- `keyof T` 的字段检查面向可枚举行和字符串字面量。运行时拼接的键仍需业务校验。空 `jso()` 支持逐项写入。
+- `RecordTable` 为库原有的宽泛输入补充了明确契约。未修改 Element Plus，也不会自动为任意第三方控件恢复丢失的泛型。
+- 使用 kjs 插件时，若插槽字段错误导致外层 KVUI 控件重载解析失败，IDEA 可能同时报告后续 `.property(...)` 无法解析。先检查内层字段。
+
+适配器改编自 Apache-2.0 许可的 [evil-kt/kjs](https://github.com/evil-kt/kjs) 示例，见 [KJS-LICENSE](KJS-LICENSE)。
