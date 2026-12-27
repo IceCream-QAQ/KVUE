@@ -8,13 +8,7 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.6`。npm 应用使用 `@evil-kt/kjs@0.0.6` 内置的同名注解。
 
-本地验证未发布的 kjs 版本时，先在 kjs 根目录执行 `npm ci --ignore-scripts`、`npm run pack:maven` 和 `npm run pack:npm`。在 KVUE 根目录运行以下命令。`--kjs-release` 指向 kjs 的产物目录，会将注解 Maven 仓库、CLI 和标准库随两个下游工程一起复制。
-
-```sh
-node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consumers
-```
-
-日常开发或 IDEA 同步时，可以把 `release/maven/repository/` 的内容复制到 KVUE 的 `kjs/.kjs/maven/`。这是 Git 忽略的项目本地仓库，Gradle 只从中解析 `kjs-annotations` 及其 JS 变体。也可以用 `-Pkjs.annotationsRepo=/path/to/kjs/release/maven/repository` 显式指定位置，优先级更高。配套版本发布后可移除本地副本，从 Maven Central 和 npm 解析依赖。
+默认由 Gradle 从 Maven Central 解析注解，应用从 npm 安装 `@evil-kt/kjs@0.0.6`。日常构建和 IDEA 同步忽略旧的 `kjs/.kjs/maven/` 目录。仅 KVUE 本身使用当前构建的 Maven 仓库和 npm 归档。
 
 ```sh
 ./gradlew packKjs
@@ -39,6 +33,8 @@ node kjs/dual.mjs --consumers ../kvue-consumers
 ```
 
 传入 `--browser` 可同时运行 KMP 生产包的 Chrome 检查和 kjs 的 Vite 热更新。两个消费者共享 `PickerProbe.kt`，在 jsdom 中核对作用域插槽、事件次数、双向模型和卸载。KMP 浏览器脚本直接加载 Gradle 的 UMD 产物和消费者自己的 Vue。两边都在临时目录编译同一份 `RejectPicker.kt.txt`，核对缺少必填参数和错误事件载荷。
+
+本地联调未发布的 kjs 时，才向上述命令显式传入 `--kjs-release /path/to/kjs/release`。该目录由 kjs 的 `npm run pack:maven` 和 `npm run pack:npm` 生成。单独执行 Gradle 时可用 `-Pkjs.annotationsRepo=/path/to/kjs/release/maven/repository`。发布验收省略这两个参数。
 
 不指定 `--consumers` 时，在临时目录运行并自动清理。`--pack-only` 只构建生产端，`--verify-only` 使用上次生成的两组构件，`--offline` 要求 Gradle、npm 和 kjs 的依赖已缓存。初次配置时允许联网拉取依赖。
 
