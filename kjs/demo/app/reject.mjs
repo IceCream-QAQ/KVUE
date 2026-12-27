@@ -29,6 +29,17 @@ try {
     assert.notEqual(result.status,0)
     for (const pattern of patterns) assert.match(output,pattern)
   }
+  writeFileSync(join(root,"src/InvalidKeys.kt"),`package dual
+import com.IceCreamQAQ.KVUE.*
+import com.IceCreamQAQ.KVUE.\`fun\`.jso
+fun badKeys() {
+    val state = reactive(jso("title" to "A", "pages" to 5))
+    nativeRefs(state).absent.value
+    nativeRefs(state).pages.value = "no"
+    nativeReadonlyRefs(state).title.value = "no"
+    nativeRef(state, "missing")
+}
+`)
   writeFileSync(join(root,"src/InvalidRef.kt"),`package dual
 import com.IceCreamQAQ.KVUE.*
 import com.IceCreamQAQ.KVUE.reactive.RefValue
@@ -54,6 +65,10 @@ fun staleWrite() { reactive(RowState(ref(1))).count = "bad" }
     ["penName","pages","price","eventUnknown","nonexistent","noBookField","noAuthorField","missingExposed"]
       .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
       .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/,
+        /InvalidKeys\.kt:6:.*unresolved reference 'absent'/i,
+        /InvalidKeys\.kt:7:.*(?:mismatch|TS2322)/i,
+        /InvalidKeys\.kt:8:.*(?:readonly|reassigned|immutable)/i,
+        /InvalidKeys\.kt:9:.*(?:TS23|TS27|keyof)/i,
         /RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i,
         /InvalidRef\.kt:4:.*unresolved reference 'value'/i,
         /InvalidRef\.kt:5:.*mismatch.*Int/i,

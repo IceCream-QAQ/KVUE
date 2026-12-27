@@ -86,6 +86,22 @@ npm run dev
 
 适配器改编自 Apache-2.0 许可的 [evil-kt/kjs](https://github.com/evil-kt/kjs) 示例，见 [KJS-LICENSE](KJS-LICENSE)。
 
+## 属性引用
+
+已有的 `toRefs(state)` 继续提供 Map，`toRef<Int>(state, "pages")` 可以直接用作 Kotlin 委托。需要原生属性对象时，显式选择 `nativeRefs` 或单个键的 `nativeRef`。只读输入使用 `nativeReadonlyRefs`，它在 Vue 中也通过只读代理读取。KMP 侧的这些原生入口返回 `dynamic`，原有强类型 Kotlin API 仍可使用。
+
+```kotlin
+val state = reactive(jso("title" to "A", "pages" to 5))
+val properties = nativeRefs(state)
+val title: String = properties.title.value
+val pages: Int = nativeRef(state, "pages").value
+properties.pages.value = pages + 1
+val view = nativeReadonlyRefs(state)
+check(view.pages.value == 6)
+```
+
+kjs 对已知键检查字段和赋值，动态键不保证精确。三个入口都要求 Vue 能访问实际的 JS 字段。不要把保留 Kotlin 私有存储名称的对象当作普通 JS 记录。
+
 ## 作用域的返回值和清理
 
 `EffectScope` 保留 Kotlin 包装。`run` 在回调返回 JS `undefined` 时向 Kotlin 提供 `null`，直接转发会丢失转换。`ScopeProbe.kt` 与 Vue 原生对照覆盖返回值、异常、嵌套、暂停和恢复、重复停止及清理顺序。两条消费路径共用相同测试。

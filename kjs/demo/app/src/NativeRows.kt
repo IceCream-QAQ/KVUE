@@ -6,7 +6,20 @@ import com.IceCreamQAQ.KVUE.`fun`.jso
 
 class RowState(var count: RefValue<Int>)
 fun existing() = ref(ref(1))
+fun typedProperties() {
+    val state = reactive(jso("title" to "A", "pages" to 5))
+    val refs = nativeRefs(state)
+    val first: String = refs.title.value
+    val pages: Int = nativeRef(state, "pages").value
+    check(first == "A" && pages == 5)
+    refs.title.value = "B"
+    state.pages = 6
+    val observed: String = nativeReadonlyRefs(state).title.value
+    check(observed == "B" && refs.pages.value == 6)
+}
+
 fun nativeRows(): RefValue<Int> {
+    typedProperties()
     val handle = ref(1)
     check(ref(handle) === handle && shallowRef(handle) === handle)
     val once: Int = existing().value
