@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { JSDOM } from "jsdom"
 
 const dom = new JSDOM('<main id="app"></main>',{url:"http://localhost/"})
@@ -18,7 +18,8 @@ async function click(selector) {
   await tick()
 }
 
-if (process.argv.includes("--kmp")) {
+const kmp = process.argv.includes("--kmp")
+if (kmp) {
   await import("./build/js/packages/dual-kmp/kotlin/dual-kmp.js")
   const {createApp} = await import("vue")
   const vm = createApp({render:globalThis.dualRows})
@@ -54,3 +55,57 @@ if (process.argv.includes("--kmp")) {
   console.log("kjs mount, KVUE + SFC slots, v-model, callbacks, refs and unmount OK")
 }
 dom.window.close()
+
+// These checks use Vue's own API, without KVUE's isRef adapter.
+const {isRef, reactive, shallowReactive, toRaw, isShallow, watch} = await import("vue")
+const {refProbe} = kmp ?
+  (await import("./build/js/packages/dual-kmp/kotlin/dual-kmp.js")).default.dual :
+  await import("./.kjs/current/kotlin_shelf/dual/RefProbe.export.mjs")
+const probe = refProbe()
+if (!kmp) {
+  const runtime = "./.kjs/current/KVUE-kvue-runtime/com/IceCreamQAQ/KVUE/"
+  assert.ok(!existsSync(runtime+"reactive/RefValue.mjs"), "Unexpected JS wrapper module")
+  assert.doesNotMatch(readFileSync(runtime+"Reactivity.mjs","utf8"),/RefValue/)
+}
+const {handle,raw,history} = probe
+assert.equal(probe.member,4)
+assert.equal(isRef(raw),true)
+assert.equal(handle === raw,!kmp)
+assert.equal(isRef(handle),!kmp)
+assert.equal(handle.__v_skip === true,kmp)
+assert.deepEqual(history,[2])
+const nativeHistory = []
+const stop = watch(kmp ? raw : handle, n => nativeHistory.push(n), {flush:"sync"})
+probe.write(3)
+assert.equal(raw.value,3)
+assert.equal(probe.double(),6)
+const state = reactive({count:handle, list:[handle]})
+assert.equal(shallowReactive({count:handle}).count,handle)
+assert.equal(state.list[0],handle)
+if (kmp) {
+  assert.equal(state.count,handle)
+  state.count=4
+  assert.equal(probe.read(),3)
+  raw.value=4
+} else {
+  assert.equal(handle.value,3)
+  assert.equal(state.count,3)
+  state.count=4
+  assert.equal(toRaw(state).count,handle)
+  assert.equal(isShallow(probe.shallow),true)
+  assert.equal(probe.computed.value,8)
+  probe.computed.value=10
+  assert.equal(probe.read(),5)
+  handle.value=4
+}
+assert.equal(probe.read(),4)
+assert.equal(probe.double(),8)
+assert.deepEqual(history,kmp?[2,3,4]:[2,3,4,5,4])
+assert.deepEqual(nativeHistory,history.slice(1))
+stop()
+probe.stop()
+raw.value=8
+assert.equal(probe.read(),8)
+assert.equal(history.at(-1),4)
+assert.equal(nativeHistory.at(-1),4)
+console.log(kmp ? "KMP kept RefValue and markRaw" : "kjs passed the native Vue ref unchanged", "delegates, generic storage, reactive write-back and watch verified")

@@ -13,6 +13,8 @@ try {
   const file=join(root,"src/App.kt")
   const rows=join(root,"src/shared/Rows.kt")
   const entry=join(root,"src/Entry.kt")
+  const refs=join(root,"src/shared/RefProbe.kt")
+  const refSource=readFileSync(refs,"utf8")
   const sourceEntry=readFileSync(entry,"utf8")
   const original=readFileSync(file,"utf8")
   const shared=readFileSync(rows,"utf8")
@@ -27,6 +29,9 @@ try {
     assert.notEqual(result.status,0)
     for (const pattern of patterns) assert.match(output,pattern)
   }
+  writeFileSync(refs,refSource.replace("var count by stored.element",`var count by stored.element
+    val wrong: String = retain(stored.element).value
+    count = "wrong"`))
   writeFileSync(entry,sourceEntry.replace("refs.title.value","refs.title.value.nonexistent"))
   check(original.replace("scope.info.current.title","scope.info.current.penName")
       .replace("author.row.penName","author.row.pages")
@@ -38,10 +43,13 @@ try {
       .replace("handle.value?.first()?.title","handle.value?.first()?.missingExposed"),
     ["penName","pages","price","eventUnknown","nonexistent","noBookField","noAuthorField","missingExposed"]
       .map(name=>new RegExp("unresolved reference '"+name+"'","i"))
-      .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/]))
+      .concat([/TS2322.*unknownKey/,/TS2322.*unknownColumn/,
+        /RefProbe\.kt:.*initializer type mismatch.*String.*Int/i,
+        /RefProbe\.kt:.*assignment type mismatch.*String.*Int/i]))
+  writeFileSync(refs,refSource)
   writeFileSync(entry,sourceEntry)
   check(original.replace("RecordTable(data = table.value", 'RecordTable(data = arrayOf(Author("x"))')
       .replace("onUpdateModelValue = { picked = it }","onUpdateModelValue = { picked = it.badModel }"),
     shared,[/TS2344.*id/,/unresolved reference 'badModel'/i])
-  console.log("Invalid constraints, field names, model payloads, events, slots and exposed methods rejected")
+  console.log("Invalid generic ref values, delegate writes, field names, model payloads, events, slots and exposed methods rejected")
 } finally { rmSync(root,{recursive:true,force:true}) }
