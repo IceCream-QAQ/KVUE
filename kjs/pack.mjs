@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, join, resolve } from "node:path"
-import { distribution, roles, verifyDistribution } from "./distribution.mjs"
+import { distribution, roles, verifyDistribution, mavenFile } from "./distribution.mjs"
 import { tmpdir } from "node:os"
 
 const [version, repository, output, ...poet] = process.argv.slice(2)
@@ -27,7 +27,7 @@ function add(source, path, artifact) {
 try {
   for (const [id,role] of Object.entries(roles)) {
     const name = id+"-"+version+(role==="klib"?".klib":".jar")
-    add(join(repository,"com/icecreamqaq/kvue",id,version,name),role+"/"+name,"com.icecreamqaq.kvue:"+id+":"+version)
+    add(mavenFile(repository,id,version,role==="klib"?"klib":"jar"),role+"/"+name,"com.icecreamqaq.kvue:"+id+":"+version)
   }
   for (const id of ["kotlinpoet-ksp","kotlinpoet-jvm"]) {
     const files = poet.filter(file=>basename(file).startsWith(id+"-"))

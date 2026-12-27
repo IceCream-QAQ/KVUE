@@ -1,0 +1,100 @@
+name: 复用已验收的 KVUE npm 归档
+run-name: "KVUE npm · ${{ inputs.tag }} · ${{ inputs.publish && 'publish' || 'verify' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 已成功发布到 Central 的标签 CI 运行编号
+        required: true
+        type: string
+      tag:
+        description: 正式标签 vX.Y.Z
+        required: true
+        type: string
+      publish:
+        description: 使用已配置的 npm 可信发布身份上传
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: kvue-npm-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'IceCream-QAQ/KVUE' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      state: ${{ steps.verify.outputs.state }}
+      digest: ${{ steps.verify.outputs.digest }}
+    env:
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: 核对运行来源与标签提交
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" > jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" > commit.json
+          node kjs/release.mjs source "$TAG"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: kvue-npm
+          path: incoming
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: 校验包内容与 registry 现状
+        id: verify
+        run: |
+          state=$(node kjs/release.mjs verify "$TAG")
+          archive="incoming/icecreamqaq-kvue-${TAG#v}.tgz"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "digest=$(sha256sum "$archive" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "$TAG $state" >> "$GITHUB_STEP_SUMMARY"
+          npm publish "./$archive" --offline --dry-run --ignore-scripts --access public --registry=https://registry.npmjs.org/
+
+  publish:
+    if: inputs.publish && needs.verify.outputs.state == 'ready'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: kvue-npm
+          path: incoming
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: 仅发布已核验的同一份归档
+        env:
+          TAG: ${{ inputs.tag }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+        run: |
+          archive="incoming/icecreamqaq-kvue-${TAG#v}.tgz"
+          echo "$DIGEST  $archive" | sha256sum --check
+          npm publish "./$archive" --tag latest --provenance --ignore-scripts --access public --registry=https://registry.npmjs.org/

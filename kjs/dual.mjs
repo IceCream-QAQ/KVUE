@@ -2,12 +2,12 @@
 // copy of the shared Kotlin example. Only built artifacts cross the boundary.
 import assert from "node:assert/strict"
 import {createRequire} from "node:module"
-import {verifyDistribution} from "./distribution.mjs"
+import {mavenFile,verifyDistribution} from "./distribution.mjs"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, join, resolve } from "node:path"
+import { extname, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
 const {values: args} = parseArgs({options: {
@@ -20,6 +20,7 @@ const annotations = local && join(local,"maven/repository")
 const home = resolve(import.meta.dirname, "..")
 const demo = join(home, "kjs/demo")
 const artifacts = join(home, "build/dual")
+const maven = process.env.KVUE_INPUT_MAVEN ? resolve(process.env.KVUE_INPUT_MAVEN) : join(artifacts,"maven")
 const version = process.env.ORG_GRADLE_PROJECT_kvueVersion || readFileSync(join(home,"gradle/kvue.version"), "utf8").trim()
 const env = {...process.env, ...(args.offline ? {npm_config_offline:"true", KJS_OFFLINE:"1"} : {})}
 const run = (cwd, command, ...argv) => execFileSync(command, argv, {cwd, stdio:"inherit", env})
@@ -72,8 +73,8 @@ function stage() {
   cpSync(join(app,"src/shared"), join(kmp,"src/jsMain/kotlin/shared"), {recursive:true})
   if (annotations) cpSync(join(annotations,"com/evil-kt/kjs"),join(repo,"com/evil-kt/kjs"),{recursive:true})
   const group = "com/icecreamqaq/kvue"
-  for (const module of readdirSync(join(artifacts,"maven",group))) {
-    const from = join(artifacts,"maven",group,module,version)
+  for (const module of readdirSync(join(maven,group))) {
+    const from = join(maven,group,module,version)
     cpSync(from,join(repo,group,module,version),{recursive:true})
   }
   writeFileSync(join(kmp,"gradle.properties"),"kvueVersion="+version+"\nkvueRepo=vendor/maven\n")
@@ -99,7 +100,7 @@ function checkPackages() {
     if (!item.artifact.startsWith("com.icecreamqaq.kvue:")) continue
     const [,id,release] = item.artifact.split(":")
     assert.equal(release,version)
-    assert.equal(actual,hash(join(repo,"com/icecreamqaq/kvue",id,version,basename(item.path))),id)
+    assert.equal(actual,hash(mavenFile(repo,id,version,extname(item.path).slice(1))),id)
     checked.add(id)
   }
   assert.deepEqual(checked,new Set(["kvue-runtime-js","kvui-js","kvue-ksp","kvue-codegen-core","kvue-compiler-plugin","kvue-diagnostics-core-jvm"]))
