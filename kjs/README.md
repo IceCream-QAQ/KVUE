@@ -25,6 +25,14 @@ action(label = "保存", onClick = { message = it },
 node kjs/demo/npm/verify.mjs /path/to/kjs.tgz build/dual/npm/icecreamqaq-kvue-0.0.3.tgz
 ```
 
+### 表格和选择器
+
+示例中的 `Grid` 与 `Choice` 使用 Vue 生成的泛型调用签名。适配器从返回值的 `__ctx` 读取属性、事件和插槽。表格根据每次调用的数组或原生列表推断行类型。作用域中独立声明的 `row`、`index` 和 `value` 分开处理，声明为 `unknown` 的列值仍需收窄。
+
+选择器还依赖 [kjs 泛型记录实参检查](https://github.com/evil-kt/kjs/issues/147)。对于由单个布尔形参控制的 `Multi extends true ? V[] : V`，插件生成两个调用签名。模型确定 V，选项字段由 kjs 对照 V 检查。使用布尔字面量确定模式。可清空的模型需要显式允许空值。示例包含排序、筛选、行身份、单选、多选与清空的浏览器断言。
+
+多层条件和递归类型可能超出当前能力。有可用的构造签名时，复杂的多参数组件可以沿用构造签名。KMP 和本地 SFC 的调用方式保持原样。
+
 ## 生成两组构件
 
 在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.6`。npm 应用使用 `@evil-kt/kjs@0.0.6` 内置的同名注解。

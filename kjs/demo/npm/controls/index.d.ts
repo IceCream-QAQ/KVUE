@@ -11,3 +11,25 @@ export declare const Field: new () => {
   focus(): void
 }
 export declare function upper(text: string): string
+
+type GridProps<R> = {
+  data: readonly R[]
+  rowKey: keyof R & string
+  onSelect?: (row: R) => void
+}
+type ChoiceProps<V, Multi extends boolean> = {
+  options: readonly {value: V, label: string}[]
+  multiple: Multi
+  modelValue: Multi extends true ? V[] : V
+  "onUpdate:modelValue"?: (value: Multi extends true ? V[] : V) => void
+}
+export declare const Choice: <V, Multi extends boolean>(props: ChoiceProps<V, Multi>) => VNode & {
+  __ctx?: { props: ChoiceProps<V, Multi>, emit: {}, slots: {} }
+}
+export declare const Grid: <R>(props: GridProps<R>) => VNode & {
+  __ctx?: {
+    props: GridProps<R>
+    emit: (event: "select", row: R) => void
+    slots: { cell(scope: { row: R, index: number, value: unknown }): unknown }
+  }
+}

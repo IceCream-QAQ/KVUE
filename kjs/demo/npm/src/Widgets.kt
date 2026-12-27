@@ -7,18 +7,44 @@ import com.IceCreamQAQ.KVUE.kvui.span
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.`sample-controls`.Action as Button
 import npm.`sample-controls`.Field
+import npm.`sample-controls`.Grid as Table
+import npm.`sample-controls`.Choice
+import dev.kjs.jsObject
 import npm.`sample-controls`.upper
 
 private fun <T> keep(value: T) = value
 
+class Book(val title: String)
+class Author(val penName: String)
+
 @VueComponent
 class Widgets : Component() {
     @Prop(required = true) private val form by property<FormState>()
+    private val books = arrayListOf(Book("Vue"), Book("Kotlin"))
+    private val authors = arrayOf(Author("Ada"))
+    private val options = arrayOf(jsObject("value" to "Vue","label" to "Select"))
+    private var choice by ref("")
+    private var many by ref(arrayOf<String>())
+    private val empty = arrayOf(jsObject("value" to null, "label" to "Clear"))
+    private var clearable by ref<String?>("old")
+    private var picked by ref("")
     override val body = RenderFun {
         val action = keep(Button)
         action(label = upper(form.text), onClick = { form.count++; form.text = it },
             slotDefault = { RenderFun { span("Clicks: "); span(form.count.toString()) } })
         Field(modelValue = form.text, onUpdateModelValue = { form.text = it },
             onExpose = { if (it == null) released = true else { released = false; it.focus() } })
+        val table = keep(Table)
+        table(data = books, rowKey = "title",
+            onSelect = { check(it === books.first { b -> b.title == it.title }); picked = it.title },
+            slotCell = { cell -> RenderFun { span(cell.row.title + cell.index.toInt()) } })
+        table(data = authors, rowKey = "penName",
+            onSelect = { picked = it.penName },
+            slotCell = { cell -> RenderFun { span(cell.row.penName) } })
+        span(picked, id = "picked")
+        Choice(options = options, multiple = false, modelValue = choice, onUpdateModelValue = { choice = it })
+        Choice(options = options, multiple = true, modelValue = many, onUpdateModelValue = { many = it })
+        Choice(options = empty, multiple = false, modelValue = clearable, onUpdateModelValue = { clearable = it })
+        span(choice + "/" + many.joinToString() + "/" + (clearable ?: "empty"), id = "choices")
     }
 }

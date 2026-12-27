@@ -12,18 +12,21 @@ export default {
   generate(symbol) {
     const vue = symbol.metadata?.vue
     if (!vue) return
-    const capital=name=>name[0].toUpperCase()+name.slice(1)
-    const handlers = vue.events.map(({name,args})=>({
-      name:"on"+name.split(/[-:]/).map(capital).join(""),key:"on"+capital(name),
-      optional:true,type:["function","",...args,["void",""]]
-    }))
-    const slots=vue.slots.map(({name,args,optional})=>({
-      name:"slot"+name.split(/[-:]/).map(capital).join(""),key:"slot:"+name,optional,
-      type:["function","",...args,["kotlin","com.IceCreamQAQ.KVUE.vdom.RenderFun"]]
-    }))
-    const ref=vue.expose ? [{name:"onExpose",key:"ref",optional:true,
-      type:["function","",["nullable","",vue.expose],["void",""]]}] : []
-    return {overloads:[{operation:"render",generics:vue.generics,parameters:[...vue.props,...handlers,...ref,...slots]}]}
+    return {overloads:(symbol.metadata.variants ?? [vue]).map(invocation)}
+    function invocation(vue) {
+      const capital=name=>name[0].toUpperCase()+name.slice(1)
+      const handlers = vue.events.map(({name,args})=>({
+        name:"on"+name.split(/[-:]/).map(capital).join(""),key:"on"+capital(name),
+        optional:true,type:["function","",...args,["void",""]]
+      }))
+      const slots=vue.slots.map(({name,args,optional})=>({
+        name:"slot"+name.split(/[-:]/).map(capital).join(""),key:"slot:"+name,optional,
+        type:["function","",...args,["kotlin","com.IceCreamQAQ.KVUE.vdom.RenderFun"]]
+      }))
+      const ref=vue.expose ? [{name:"onExpose",key:"ref",optional:true,
+        type:["function","",["nullable","",vue.expose],["void",""]]}] : []
+      return {operation:"render",generics:vue.generics,parameters:[...vue.props,...handlers,...ref,...slots]}
+    }
   },
   kotlin:`package com.IceCreamQAQ.KVUE.kjs
 

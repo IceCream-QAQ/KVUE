@@ -15,14 +15,25 @@ export default {
     const read = field => checker.getTypeOfSymbolAtLocation(field,declaration)
     const component = type.getConstructSignatures().map(s=>s.getReturnType()).find(t=>
       t.getProperty("$props") && t.getProperty("$emit") && t.getProperty("$slots"))
-    if (!component) return
-    const props=read(component.getProperty("$props"))
-    const slots=read(component.getProperty("$slots"))
-    const emits=read(component.getProperty("$emit"))
+    // Generic SFC declarations carry their scoped contract on the call
+    // result. Keep the original type parameter symbols until projection.
+    const call=type.getCallSignatures().find(s=>s.typeParameters?.length && s.getReturnType().getProperty("__ctx"))
+    const scope=call && checker.getNonNullableType(read(call.getReturnType().getProperty("__ctx")))
+    const generic=scope?.getProperty("slots") && scope.getProperty("emit") && scope.getProperty("props") &&
+      (!component || !call.typeParameters.some(t=>{
+        const bound=t.getConstraint()
+        return bound && (checker.isArrayType(bound) || bound.isUnion() && !(bound.flags & ts.TypeFlags.Boolean))
+      }))
+    if (!component && !generic) return
+    const field=(key)=>read(generic?scope.getProperty(key):component.getProperty("$"+key))
+    const props=field("props")
+    const slots=field("slots")
+    const emits=field("emit")
     const optional=p=>!!(p.flags & ts.SymbolFlags.Optional)
     // DOM callbacks often refer to recursive graphs. Use the platform type
     // only for symbols from lib.dom, never a component's namesake interface.
     const widened=new Set()
+    const switches=new Set()
     function parameters(args) {
       const values=[]
       for (const arg of args) {
@@ -36,10 +47,21 @@ export default {
       return values
     }
     function convert(t,depth=0) {
+      if (generic && depth<4 && t.flags & ts.TypeFlags.Conditional && t.checkType.isTypeParameter() &&
+          call.typeParameters.some(p=>p.symbol===t.checkType.symbol) &&
+          t.extendsType.flags & ts.TypeFlags.BooleanLiteral && checker.typeToString(t.extendsType)==="true") {
+        const key=t.checkType.symbol.name
+        const node=t.root.node
+        switches.add(key)
+        return ["conditional",key,convert(checker.getTypeFromTypeNode(node.trueType),depth+1),
+          convert(checker.getTypeFromTypeNode(node.falseType),depth+1)]
+      }
+      if (depth<4 && checker.isArrayType(t)) return [t.symbol.name==="ReadonlyArray"?"readonlyArray":"array","",
+        convert(checker.getTypeArguments(t)[0],depth+1)]
       const name=t.symbol?.name
       if (dom.has(name) && t.symbol.declarations?.some(d=>ctx.program.isSourceFileDefaultLibrary(d.getSourceFile())))
         return ["kotlin",dom.get(name)]
-      if (t.isUnion() && t.types.every(m=>m.flags & ts.TypeFlags.StringLike ||
+      if (t.isUnion() && t.types.some(m=>m.isIntersection()) && t.types.every(m=>m.flags & ts.TypeFlags.StringLike ||
           m.isIntersection() && m.types.some(p=>p.flags & ts.TypeFlags.String))) return ["string",""]
       const calls=t.getCallSignatures()
       if (depth<3 && calls.length===1 && !calls[0].typeParameters?.length) {
@@ -83,20 +105,63 @@ export default {
       events.push({name:event.value,args:payload.map(p=>convert(p))})
     }
     const scopes=[]
+    function slotArgument(p) {
+      const scope=read(p)
+      const shape=convert(scope)
+      if (shape[0]!=="unknown" || !scope.getProperties().length || scope.isUnion() ||
+          checker.getIndexInfosOfType(scope).length || scope.getCallSignatures().length) return shape
+      // A complex column descriptor must not erase the independent row field.
+      const fields=scope.getProperties().filter(f=>safe(f.name))
+      return ["record","",...fields.map(f=>[optional(f)?"val?":"val",f.name,fieldType(f)])]
+    }
     for (const p of checker.getPropertiesOfType(slots)) {
       if (!safe(kotlinName(p.name)) || p.name==="_") continue
       const calls=checker.getNonNullableType(read(p)).getCallSignatures()
       if (!calls.length) continue
       if (calls.length!==1 || calls[0].parameters.length>1) throw Error("Expected one slot scope for "+record.export+"."+p.name)
-      scopes.push({name:p.name,optional:optional(p),args:calls[0].parameters.map(arg=>convert(read(arg)))})
+      scopes.push({name:p.name,optional:optional(p),args:calls[0].parameters.map(slotArgument)})
     }
     const methods=[]
-    for (const p of component.getProperties()) {
+    for (const p of component?.getProperties() ?? []) {
       if (!safe(p.name) || props.getProperty(p.name) || p.name.startsWith("_")) continue
       const method=read(p)
       if (method.getCallSignatures().length===1) methods.push(["val",p.name,convert(method)])
     }
     const expose=methods.length?["record","",...methods]:undefined
-    return {valueType:["record",""],metadata:{vue:{props:fields,events,slots:scopes,expose,generics:[],widened:[...widened]}}}
+    const common={props:fields,events,slots:scopes,expose}
+    if (switches.size===1) {
+      const [flag]=switches
+      if (fields.some(p=>p.type[0]==="param" && p.type[1]===flag)) {
+        const variants=[false,true].map(active=>{
+          function select(t) {
+            if (t[0]==="conditional" && t[1]===flag) return select(t[active?2:3])
+            if (t[0]==="param" && t[1]===flag) return ["bool",String(active)]
+            return [t[0],t[1],...t.slice(2).map(select)]
+          }
+          const args=item=>({...item,args:item.args.map(select)})
+          const props=fields.map(p=>({...p,type:select(p.type)}))
+          return complete({props,slots:scopes.map(args),events:events.map(args),expose:expose&&select(expose)})
+        })
+        return {valueType:["record",""],metadata:{vue:variants[0],variants}}
+      }
+    }
+    if (switches.size) throw Error("Expected one boolean discriminant for "+record.export)
+    return {valueType:["record",""],metadata:{vue:complete(common)}}
+
+    function complete({props,events,slots,expose}) {
+      const used=new Set()
+      function collect(type) {
+        if (type[0]==="param") used.add(type[1])
+        type.slice(2).forEach(collect)
+      }
+      for (const p of props) collect(p.type)
+      for (const item of [...events,...slots]) item.args.forEach(collect)
+      if (expose) collect(expose)
+      const generics=(generic?call.typeParameters:[]).filter(t=>used.has(t.symbol.name)).map(t=>{
+        const constraint=t.getConstraint()
+        return {name:t.symbol.name,bound:constraint ? convert(constraint) : undefined}
+      })
+      return {props,events,slots,expose,generics,widened:[...widened]}
+    }
   }
 }
