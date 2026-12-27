@@ -1,0 +1,17 @@
+{
+  "name": "kvue-npm-components",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "check": "kjs check", "build": "vite build", "test": "node reject.mjs && node browser.mjs" },
+  "dependencies": {
+    "@icecreamqaq/kvue": "file:./kvue.tgz",
+    "sample-controls": "file:./controls",
+    "vue": "3.5.44"
+  },
+  "devDependencies": {
+    "@evil-kt/kjs": "file:./kjs.tgz",
+    "playwright-core": "1.56.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}
