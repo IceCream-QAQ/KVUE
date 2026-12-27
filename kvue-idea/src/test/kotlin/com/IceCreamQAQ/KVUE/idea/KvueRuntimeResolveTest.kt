@@ -476,17 +476,21 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
             import com.IceCreamQAQ.KVUE.annotation.*
             fun input(@JsDomain("string", "number") width: Any,
                 @JsDomain("=solid", "=quiet") variant: String,
+                type: String? = null, autocomplete: String? = null,
                 modelValue: Any? = null, update: ((Any) -> Unit)? = null,
                 @VBind("modelValue", "update") vModel: Any? = null) {}
             fun usage() {
                 var current = "ok"
-                input(42.0, "solid")
+                val hint = "current-password"
+                input(42.0, "solid", type = "password", autocomplete = hint)
+                input(42.0, "solid", type = 42)
                 input(42.0, if (current.isEmpty()) "quiet" else "solid")
                 input(false, "typo", vModel = current)
             }
         """.trimIndent())
         val issues = myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description.orEmpty() }
-        assertEquals(issues.toString(), 3, issues.size)
+        assertEquals(issues.toString(), 4, issues.size)
+        assertTrue(issues.toString(), issues.any { "String" in it })
         assertTrue(issues.toString(), issues.any { "width" in it && "requires" in it })
         assertTrue(issues.toString(), issues.any { "variant" in it && "requires" in it })
         assertTrue(issues.toString(), issues.any { "cannot be assigned" in it })

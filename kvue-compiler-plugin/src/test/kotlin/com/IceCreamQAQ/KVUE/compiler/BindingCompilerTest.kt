@@ -113,7 +113,7 @@ class BindingCompilerTest {
     @Test fun checksJsDomainsBeforeValuesAreWidenedAndChecksEveryBranch() {
         val declarations = """
             fun input(@JsDomain("string", "number") value: Any,
-                      @JsDomain("=solid", "=quiet") variant: String) {}
+                      @JsDomain("=solid", "=quiet") variant: String, type: String? = null) {}
         """
         val valid = compile(declarations + """
             fun sample(flag: Boolean) {
@@ -122,7 +122,8 @@ class BindingCompilerTest {
                 val solid = "solid"
                 val choice = if (flag) solid else "quiet"
                 input(2, choice)
-                input(variant = solid, value = 1)
+                val kind = "password"
+                input(variant = solid, value = 1, type = kind)
             }
         """)
         assertEquals(ExitCode.OK, valid.exit, valid.messages)
@@ -132,6 +133,11 @@ class BindingCompilerTest {
         assertEquals(ExitCode.COMPILATION_ERROR, invalid.exit, invalid.messages)
         assertTrue("'value' requires one of string, number" in invalid.messages, invalid.messages)
         assertTrue("'variant' requires one of solid, quiet" in invalid.messages, invalid.messages)
+        val wrongType = compile(declarations + """
+            fun sample() { input(2, "quiet", type = 42) }
+        """)
+        assertEquals(ExitCode.COMPILATION_ERROR, wrongType.exit, wrongType.messages)
+        assertTrue("String" in wrongType.messages, wrongType.messages)
     }
 
     @Test fun preservesArgumentOrderAndEvaluatesReceiversOnce() {
