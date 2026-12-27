@@ -259,11 +259,11 @@ object ComponentCodegen {
             }
             slots.addFunction(FunSpec.builder(member)
                 .addAnnotation(AnnotationSpec.builder(SLOT_DECLARATION).addMember("name = %S", wire).build())
-                .addParameter("content", SLOT_CONTENT.parameterizedBy(receiver))
+                .addParameter("content", SLOT_CONTENT.parameterizedBy(receiver).copy(nullable = true))
                 .apply {
                     if (declarationsOnly) addStatement("error(%S)", "IDE declaration only")
-                    else if (contract == null) addStatement("scope.slot(%S, content)", wire)
-                    else addStatement("scope.slot(%S, { %T(it) }, content)", wire, receiver)
+                    else if (contract == null) addStatement("if (content != null) scope.slot(%S, content)", wire)
+                    else addStatement("if (content != null) scope.slot(%S, { %T(it) }, content)", wire, receiver)
                 }.build())
         }
         return listOf(scope, slots.build()) + if (model.scopedSlots.isEmpty()) emptyList() else listOf(scopeTypes.build())

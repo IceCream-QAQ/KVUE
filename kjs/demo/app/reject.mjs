@@ -93,6 +93,8 @@ fun staleWrite() { reactive(RowState(ref(1))).count = "bad" }
         /InvalidKeys\.kt:15:.*unresolved reference 'value'/i,
         /InvalidKeys\.kt:20:.*(?:readonly|reassigned|immutable)/i,
         /RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i,
+        /RejectPicker\.kt:9:\d+.*unknownSlot/i,
+        /RejectPicker\.kt:12:\d+.*missingField/i,
         /InvalidRef\.kt:4:.*unresolved reference 'value'/i,
         /InvalidRef\.kt:5:.*mismatch.*Int/i,
         /InvalidRef\.kt:6:.*unresolved reference 'value'/i,

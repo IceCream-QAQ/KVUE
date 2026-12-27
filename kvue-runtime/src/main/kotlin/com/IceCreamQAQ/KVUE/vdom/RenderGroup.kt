@@ -8,6 +8,11 @@ annotation class KVueDsl
 
 @KVueDsl
 open class RenderGroup {
+    /** Append a reusable block to this render pass without creating another group. */
+    fun render(content: RenderFun?) {
+        if (content != null) with(content) { this@RenderGroup.invoke() }
+    }
+
     // A group holds either a single node or a list, never both. Most text blocks stop at one.
     internal var singleChild: KNode? = null
         private set

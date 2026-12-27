@@ -190,7 +190,21 @@ AComponent {
 ```
 
 插槽内部可以正常使用条件、循环、嵌套组件和双向绑定。\
-若需要按条件决定是否提供整个插槽，可以配置返回的节点：
+按条件决定是否提供整个具名插槽时，可以先选出内容，再传给生成的类型化入口。
+
+```kotlin
+val actions: RenderFun? = if (canSave) RenderFun { button("保存") } else null
+val form = RenderFun { text("表单内容") }
+AComponent {
+    slots.header(actions)
+    render(form)
+    slots.footer { text("底部") }
+}
+```
+
+`slots.header(null)` 会省略该插槽。`slots.header(RenderFun {})` 会注册一个返回空内容的插槽。接收方可以观察到插槽是否存在。两者在使用 `fallback` 的出口上都能触发兜底内容。传入的块在插槽被渲染时才执行。
+
+名称要到运行时才能确定时，仍可以直接配置返回的节点。
 
 ```kotlin
 AComponent {
@@ -203,6 +217,14 @@ AComponent {
 ```
 
 ## 节点配置与复用
+
+| 场景 | 原有写法 | 现在也可以写 |
+| --- | --- | --- |
+| 复用表单块 | `with(form) { invoke() }` | `render(form)` |
+| 可选具名插槽 | `if (actions != null) node.slot("header", actions)` | `slots.header(actions)` |
+| 转发有类型的行 | `with(rowBlock) { invoke() }` | `renderSlot(rowBlock)` |
+
+`RenderGroup.render` 在当前容器中按调用顺序追加内容，传入 `null` 时不追加节点。转发需要行参数的插槽时，导入 `com.IceCreamQAQ.KVUE.vdom.renderSlot`。它沿用当前插槽的接收者，保留行、索引和回调。KMP 和 kjs 消费者共用[行插槽与面板示例](../kjs/demo/app/src/shared/PickerProbe.kt)。
 
 原有节点注册方式继续可用，并保留具体节点类型：
 

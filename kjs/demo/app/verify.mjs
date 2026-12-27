@@ -55,10 +55,35 @@ if (kmp) {
   console.log("kjs mount, KVUE + SFC slots, v-model, callbacks, refs and unmount OK")
 }
 // The exact same exported component lives in each independent consumer.
-const {pickerProbe}=kmp ?
+const {pickerProbe,panelProbe}=kmp ?
   (await import("./build/js/packages/dual-kmp/kotlin/dual-kmp.js")).default.dual :
   await import("./.kjs/current/kotlin_shelf/dual/PickerProbe.export.mjs")
 const {createApp,ref,nextTick}=await import("vue")
+const panelTitle=ref("Form")
+const mode=ref(0)
+const trace=[]
+let actions
+const panel=createApp({render:()=>{
+  const vnode=panelProbe(panelTitle.value,mode.value,name=>trace.push(name))
+  actions=Object.hasOwn(vnode.children,"actions")
+  return vnode
+}})
+panel.mount("#app")
+assert.equal(actions,false)
+assert.equal(text("#app"),"FormFallbackEnd")
+assert.deepEqual(trace.splice(0),["form","footer"])
+mode.value=1
+await nextTick()
+assert.equal(actions,true)
+assert.equal(text("#app"),"FormFallbackEnd")
+assert.deepEqual(trace.splice(0),["form","empty","footer"])
+mode.value=2
+panelTitle.value="Edit"
+await nextTick()
+assert.equal(text("#app"),"EditSaveEnd")
+assert.deepEqual(trace.splice(0),["form","actions","footer"])
+panel.unmount()
+console.log("PASS shared form, conditional named slots, fallback and execution order")
 const model=ref("first")
 const events=[]
 const fixture=createApp({render:()=>pickerProbe(model.value,title=>{
