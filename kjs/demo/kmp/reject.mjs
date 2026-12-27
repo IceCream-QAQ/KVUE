@@ -18,5 +18,6 @@ try {
   assert.notEqual(result.status,0)
   assert.match(out,/RejectPicker\.kt:4:\d+.*(?:parameter|argument).*rows/i)
   assert.match(out,/RejectPicker\.kt:6:\d+.*(?:mismatch|expected)/i)
+  assert.match(out,/RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i)
   console.log("KMP rejected missing required prop and incompatible event callback")
 } finally { rmSync(root,{recursive:true,force:true}) }

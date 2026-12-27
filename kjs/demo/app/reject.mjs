@@ -77,6 +77,7 @@ fun staleWrite() { reactive(RowState(ref(1))).count = "bad" }
         /InvalidKeys\.kt:7:.*(?:mismatch|TS2322)/i,
         /InvalidKeys\.kt:8:.*(?:readonly|reassigned|immutable)/i,
         /InvalidKeys\.kt:9:.*(?:TS23|TS27|keyof)/i,
+        /RejectPicker\.kt:8:\d+.*(?:reassigned|read-only|immutable)/i,
         /InvalidRef\.kt:4:.*unresolved reference 'value'/i,
         /InvalidRef\.kt:5:.*mismatch.*Int/i,
         /InvalidRef\.kt:6:.*unresolved reference 'value'/i,
