@@ -12,7 +12,7 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consumers
 ```
 
-使用已发布的配套版本时，可以通过 Maven Central 和 npm 解析依赖。单独打包时可用 `-Pkjs.annotationsRepo=/path/to/kjs/release/maven/repository` 指定本地注解。
+日常开发或 IDEA 同步时，可以把 `release/maven/repository/` 的内容复制到 KVUE 的 `kjs/.kjs/maven/`。这是 Git 忽略的项目本地仓库，Gradle 只从中解析 `kjs-annotations` 及其 JS 变体。也可以用 `-Pkjs.annotationsRepo=/path/to/kjs/release/maven/repository` 显式指定位置，优先级更高。配套版本发布后可移除本地副本，从 Maven Central 和 npm 解析依赖。
 
 ```sh
 ./gradlew packKjs

@@ -10,12 +10,17 @@ plugins {
 
 // A local kjs checkout can supply the unreleased JS annotations to both
 // the runtime and projects consuming its public KLIB dependencies.
-providers.gradleProperty("kjs.annotationsRepo").orNull?.let { path ->
-    val repo = rootProject.uri(path)
+val localAnnotations = file("kjs/.kjs/maven")
+val annotationsRepo = providers.gradleProperty("kjs.annotationsRepo").orNull?.let { uri(it) }
+    ?: localAnnotations.takeIf { it.isDirectory }?.toURI()
+annotationsRepo?.let { repo ->
     subprojects {
-        repositories.exclusiveContent {
-            forRepository { repositories.maven { url = repo } }
-            filter { includeGroup("com.evil-kt.kjs") }
+        repositories.maven {
+            url = repo
+            content {
+                includeModule("com.evil-kt.kjs", "kjs-annotations")
+                includeModule("com.evil-kt.kjs", "kjs-annotations-js")
+            }
         }
     }
 }
