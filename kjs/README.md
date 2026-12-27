@@ -80,6 +80,22 @@ npm run dev
 
 适配器改编自 Apache-2.0 许可的 [evil-kt/kjs](https://github.com/evil-kt/kjs) 示例，见 [KJS-LICENSE](KJS-LICENSE)。
 
+## 属性引用
+
+已有的 `toRefs(state)` 继续提供 Map，`toRef<Int>(state, "pages")` 可以直接用作 Kotlin 委托。需要原生属性对象时，显式选择 `nativeRefs` 或单个键的 `nativeRef`。只读输入使用 `nativeReadonlyRefs`，它在 Vue 中也通过只读代理读取。KMP 侧的这些原生入口返回 `dynamic`，原有强类型 Kotlin API 仍可使用。
+
+```kotlin
+val state = reactive(jso("title" to "A", "pages" to 5))
+val properties = nativeRefs(state)
+val title: String = properties.title.value
+val pages: Int = nativeRef(state, "pages").value
+properties.pages.value = pages + 1
+val view = nativeReadonlyRefs(state)
+check(view.pages.value == 6)
+```
+
+kjs 对已知键检查字段和赋值，动态键不保证精确。三个入口都要求 Vue 能访问实际的 JS 字段。不要把保留 Kotlin 私有存储名称的对象当作普通 JS 记录。
+
 ## 验证 RefValue 的运行时表示
 
 [RefProbe.kt](demo/app/src/shared/RefProbe.kt) 由两个下游编译，测试直接从 JavaScript 调用同一个 Kotlin 导出函数。两个工程的 `npm run verify` 对照以下行为。
