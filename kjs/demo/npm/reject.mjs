@@ -5,6 +5,10 @@ import {spawnSync} from "node:child_process"
 const path="src/Reject.kt"
 const cases=`package widgets
 import com.IceCreamQAQ.KVUE.vdom.RenderGroup
+import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import npm.\`sample-controls\`.Grid
+import npm.\`sample-controls\`.Choice
+import dev.kjs.jsObject
 import npm.\`sample-controls\`.Action
 import npm.\`sample-controls\`.Field
 fun RenderGroup.invalid() {
@@ -15,12 +19,25 @@ fun RenderGroup.invalid() {
     Field(modelValue = "value", onExpose = { it?.missing() })
 }
 fun outside() { Action(label = "outside") }
+fun RenderGroup.invalidRow(books: Array<Book>, authors: Array<Author>) {
+    Grid(data = books, rowKey = "penName", slotCell = { RenderFun {} })
+    Grid(data = books, rowKey = "title", slotCell = { c -> RenderFun { c.row.penName } })
+    Grid(data = authors, rowKey = "penName", onSelect = { it.title }, slotCell = { RenderFun {} })
+    Grid(data = authors, rowKey = "penName", slotCell = { c -> RenderFun { c.value.title } })
+    val options = arrayOf(jsObject("label" to "Entry", "value" to "abc"))
+    Choice(options = options, multiple = true, modelValue = "abc")
+    Choice(options = options, multiple = false, modelValue = 5)
+    Choice(options = options, multiple = false, modelValue = "abc", onUpdateModelValue = { n: Int -> println(n) })
+    Choice(options = options, multiple = false, modelValue = null)
+}
 `
 writeFileSync(path,cases,{flag:"wx"})
 try {
   const result=spawnSync(process.execPath,["node_modules/@evil-kt/kjs/bin/kjs.mjs","check"],{encoding:"utf8"})
   const diagnostics=result.stdout+"\n"+result.stderr
   assert.notEqual(result.status,0)
-  for (const line of [6,7,8,9,10,12]) assert.ok(diagnostics.includes("Reject.kt:"+line+":"),diagnostics)
+  for (const [i,line] of cases.split("\n").entries()) {
+    if (/^    \w+\(|^fun outside/.test(line)) assert.ok(diagnostics.includes("Reject.kt:"+(i+1)+":"),diagnostics)
+  }
   console.log("PASS missing props, wrong types, callbacks, instance and render context")
 } finally { unlinkSync(path) }
