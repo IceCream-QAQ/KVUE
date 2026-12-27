@@ -4,7 +4,15 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 ## 生成两组构件
 
-在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 从 Maven Central 引入 `com.evil-kt.kjs:kjs-annotations:0.0.1`。npm 应用使用 `@evil-kt/kjs@0.0.5` 内置的同名注解。
+在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.6`。npm 应用使用 `@evil-kt/kjs@0.0.6` 内置的同名注解。
+
+本地验证未发布的 kjs 版本时，先在 kjs 根目录执行 `npm ci --ignore-scripts`、`npm run pack:maven` 和 `npm run pack:npm`。在 KVUE 根目录运行以下命令。`--kjs-release` 指向 kjs 的产物目录，会将注解 Maven 仓库、CLI 和标准库随两个下游工程一起复制。
+
+```sh
+node kjs/dual.mjs --kjs-release /path/to/kjs/release --consumers ../kvue-consumers
+```
+
+使用已发布的配套版本时，可以通过 Maven Central 和 npm 解析依赖。单独打包时可用 `-Pkjs.annotationsRepo=/path/to/kjs/release/maven/repository` 指定本地注解。
 
 ```sh
 ./gradlew packKjs
@@ -33,7 +41,7 @@ npm ci
 npm run verify
 ```
 
-[Vite 示例](demo/app/package.json)从 `vendor/` 安装 npm 归档，kjs 从官方 registry 安装。构建不调用 Gradle。新的 kjs 工程可以直接安装本地归档，启用 [Vite 插件](demo/app/vite.config.ts) 和 [浏览器环境](demo/app/kotlin.json)。
+[Vite 示例](demo/app/package.json)从 `vendor/` 安装 KVUE，kjs 按以上选项从本地归档或配置的 npm registry 安装。构建不调用 Gradle。新的 kjs 工程可以直接安装本地归档，启用 [Vite 插件](demo/app/vite.config.ts) 和 [浏览器环境](demo/app/kotlin.json)。
 
 ```sh
 cd ../kvue-consumers/app
@@ -69,3 +77,18 @@ npm run dev
 - 使用 kjs 插件时，若插槽字段错误导致外层 KVUI 控件重载解析失败，IDEA 可能同时报告后续 `.property(...)` 无法解析。先检查内层字段。
 
 适配器改编自 Apache-2.0 许可的 [evil-kt/kjs](https://github.com/evil-kt/kjs) 示例，见 [KJS-LICENSE](KJS-LICENSE)。
+
+## 验证 RefValue 的运行时表示
+
+[RefProbe.kt](demo/app/src/shared/RefProbe.kt) 由两个下游编译，测试直接从 JavaScript 调用同一个 Kotlin 导出函数。两个工程的 `npm run verify` 对照以下行为。
+
+| 场景 | KMP | kjs |
+| --- | --- | --- |
+| `ref(1)` 与 `asVueRef()` 的身份 | 两个对象，包装对象标记为 `markRaw` | 同一份原生 Vue Ref |
+| Vue 直接读取 `reactive({ count: handle }).count` | 保留包装 | 自动解包并支持写回 |
+| 局部和成员属性委托、泛型容器、同步监听 | 通过包装访问 | 直接访问原生引用 |
+| 未标注的 `ReadonlyRef`、`ComponentRef` | 保留包装 | 保留包装和虚调用 |
+
+`ReadRef` 的 `boxedInit = true` 只允许在消除包装时跳过用于保护外壳的 `markRaw(this)`。需要从 `Any` 判断引用时用 `isRef`。原生 Ref 没有 `RefValue` 的运行时类身份。Vue 深层代理可能解包对象字段，Kotlin 的 `reactive<T>` 返回类型仍然是 `T`。需要保留字段上的 Ref 时可用 `shallowReactive`。
+
+在 `app` 工程运行 `node incremental.mjs` 会修改函数体内的委托写入、检查常驻编译器，并直接执行更新后的 JS。`node browser.mjs` 使用 Playwright 和本机 Chrome 检查 Vite 热更新。
