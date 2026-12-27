@@ -11,6 +11,19 @@ export declare const Field: new () => {
   focus(): void
 }
 export declare function upper(text: string): string
+export declare const Defaults: new () => {
+  $props: {
+    id: string
+    variant?: "outline" | "ghost" | null
+    enabled?: boolean
+    amount?: number
+    text?: string
+    modelValue?: string | null
+    "onUpdate:modelValue"?: (value: string | null) => void
+  }
+  $slots: {}
+  $emit: (event: "update:modelValue", value: string | null) => void
+}
 
 type GridProps<R> = {
   data: readonly R[]
