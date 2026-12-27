@@ -488,9 +488,12 @@ class KvueRuntimeResolveTest : LightJavaCodeInsightFixtureTestCase() {
                 input(false, "typo", vModel = current)
             }
         """.trimIndent())
-        val issues = myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description.orEmpty() }
+        val highlights = myFixture.doHighlighting(HighlightSeverity.ERROR)
+        val issues = highlights.map { it.description.orEmpty() }
         assertEquals(issues.toString(), 4, issues.size)
-        assertTrue(issues.toString(), issues.any { "String" in it })
+        // K2 may report only the diagnostic ID. Verify the offending expression.
+        val number = myFixture.file.text.indexOf("type = 42") + "type = ".length
+        assertTrue(issues.toString(), highlights.any { number in it.startOffset until it.endOffset })
         assertTrue(issues.toString(), issues.any { "width" in it && "requires" in it })
         assertTrue(issues.toString(), issues.any { "variant" in it && "requires" in it })
         assertTrue(issues.toString(), issues.any { "cannot be assigned" in it })
