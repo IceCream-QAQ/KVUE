@@ -86,6 +86,13 @@ function checkPackages() {
   const manifest = read(join(pkg,"package.json"))
   const graph = read(join(pkg,"distribution.json"))
   assert.equal(read(join(app,"node_modules/@evil-kt/kjs/package.json")).version, cliVersion)
+  if (!local && process.env.GITHUB_ACTIONS === "true") {
+    const installed = read(join(app,"package-lock.json")).packages["node_modules/@evil-kt/kjs"]
+    assert.equal(installed.version,cliVersion)
+    assert.equal(new URL(installed.resolved).origin,"https://registry.npmjs.org")
+    assert.ok(!lstatSync(join(app,"node_modules/@evil-kt/kjs")).isSymbolicLink())
+    console.log("Verified public npm CLI",installed.resolved)
+  }
   assert.equal(manifest.version,version)
   assert.ok(!manifest.private)
   verifyDistribution(manifest,graph)

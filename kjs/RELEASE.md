@@ -12,10 +12,10 @@ export KVUE_INPUT_MAVEN="$PWD/.gradle/kvue-demo-repository"
 ./gradlew --init-script tools/publish-demo.gradle -Pkvue.exposeGeneratedSources=true publishAllPublicationsToKvueDemoRepository :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
 ./gradlew packKjs
 node --test kjs/distribution.test.mjs kjs/release.test.mjs
-node kjs/dual.mjs --verify-only --browser --kjs-release /path/to/kjs/release
+node kjs/dual.mjs --verify-only --browser
 ```
 
-PR 只使用固定提交的候选工具链，不上传到 Maven 或 npm，也不部署站点。正式标签和 master 快照从公开仓库解析依赖。正式发布前请在干净环境确认 `@evil-kt/kjs@0.0.6`、`com.evil-kt.kjs:kjs-annotations:0.0.6` 及其 JS 变体均可解析。移除本地覆盖，使用不带 `--kjs-release` 的双端验收。核对独立 KMP、npm、浏览器、插件和版本矩阵，保留运行编号与两份归档。
+PR、master 和正式标签使用相同的公开上游依赖。应用从 npm 安装 `@evil-kt/kjs@0.0.6`，Gradle 从 Maven Central 直接解析 `com.evil-kt.kjs:kjs-annotations:0.0.6` 和 JS 变体。这两个模块不经过 CI 的 Google 镜像，以免新版本尚未同步。KVUE 自身始终使用同一次构建的两份归档。PR 只验收，不发布或部署。发版前核对独立 KMP、npm、浏览器、插件和版本矩阵，保留运行编号与归档。
 
 ## 正式投递
 
