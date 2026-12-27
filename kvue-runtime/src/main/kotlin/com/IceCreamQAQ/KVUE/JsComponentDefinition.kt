@@ -17,6 +17,7 @@ class JsComponentDefinition(override val vue: dynamic, description: String) : Vu
 }
 
 /** Handles both ESM default exports and CommonJS module.exports without cloning the component. */
+@dev.kjs.JsSignature("<T>(module: T): T extends { default: infer U } ? U : T")
 fun jsDefaultExport(module: dynamic): dynamic =
     if (module != null && jsTypeOf(module.default) != "undefined") module.default else module
 
