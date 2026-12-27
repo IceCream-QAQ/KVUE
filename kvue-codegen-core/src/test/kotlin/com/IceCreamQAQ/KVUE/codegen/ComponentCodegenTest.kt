@@ -64,8 +64,8 @@ class ComponentCodegenTest {
             assertEquals(ClassName("com.IceCreamQAQ.KVUE.vdom", "ComponentContentScope"), scopes.getValue("Content").superclass)
             val slots = scopes.getValue("Slots").funSpecs.associateBy { it.name }
             val contentType = ClassName("com.IceCreamQAQ.KVUE.vdom", "SlotContent").parameterizedBy(ClassName("com.IceCreamQAQ.KVUE.vdom", "SlotScope"))
-            assertEquals(contentType, slots.getValue("header").parameters.single().type)
-            assertEquals(contentType, slots.getValue("footer").parameters.single().type)
+            assertEquals(contentType.copy(nullable = true), slots.getValue("header").parameters.single().type)
+            assertEquals(contentType.copy(nullable = true), slots.getValue("footer").parameters.single().type)
             types.getValue("PanelNode").funSpecs.filter { it.name == "slot" }.forEach { assertEquals(model.nodeName, it.returnType) }
             val content = file.members.filterIsInstance<FunSpec>().single().parameters.single { it.name == "content" }
             assertEquals(ClassName("com.IceCreamQAQ.KVUE.vdom", "ComponentContent").parameterizedBy(model.contentName).copy(nullable = true), content.type)
@@ -83,7 +83,7 @@ class ComponentCodegenTest {
         ))
         for (editor in listOf(false, true)) {
             val generated = ComponentCodegen.generate(model, editor).single().toString()
-            assertTrue(generated.contains("SlotContent<SlotScopes.default>"), generated)
+            assertTrue(generated.contains("SlotContent<SlotScopes.default>?"), generated)
             assertTrue(generated.contains("val row: String"), generated)
             assertTrue(generated.contains("val slotPropsProp: Int"), generated)
         }
