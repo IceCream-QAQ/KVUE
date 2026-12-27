@@ -2,6 +2,8 @@
 
 KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 Maven 仓库生成运行库、KVUI、KSP、编译器和 Gradle 插件。Node 从同一次构建取出 kjs 所需文件，加入 Vue、KVUE 和编辑器适配器。kjs 应用可以独立使用 npm 和 Vite。
 
+正式标签、归档验收、可信发布与失败恢复见[双渠道发布说明](RELEASE.md)。
+
 ## 生成两组构件
 
 在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.6`。npm 应用使用 `@evil-kt/kjs@0.0.6` 内置的同名注解。

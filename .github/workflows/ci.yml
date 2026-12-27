@@ -34,7 +34,7 @@ jobs:
       - name: 测试快照版本、标签解析和发布状态处理
         run: python3 -B tools/test_central.py
       - name: 验证 npm 与 Maven 双栈清单的兼容性诊断
-        run: node --test kjs/distribution.test.mjs
+        run: node --test kjs/distribution.test.mjs kjs/release.test.mjs
       - name: 测试 Kotlin 兼容性检查的限流重试
         run: node --test tools/kotlin-compatibility/verify.test.cjs
       - name: 测试 EdgeOne 首次上线与后续预览
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: evil-kt/kjs
-          ref: 89ae64c2795c5f7179aa108b0b7ead2bc699e44d
+          ref: b27791b6c1dc0ba2ee198177e2df137159ff4fe6
           path: .gradle/kjs-source
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -122,6 +122,28 @@ jobs:
           -Pkvue.exposeGeneratedSources=true
           publishAllPublicationsToKvueDemoRepository
           :kvue-gradle-plugin:publishAllPublicationsToKvueDemoRepository
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: 从已验证的 Maven 仓库制备 npm 归档
+        env:
+          KVUE_INPUT_MAVEN: ${{ github.workspace }}/.gradle/kvue-demo-repository
+        run: |
+          ./gradlew --no-daemon --console=plain --max-workers=2 packKjs
+          cd build/dual/npm
+          sha256sum --check ./*.tgz.sha256
+          npm publish ./*.tgz --tag ci-check --dry-run --offline --ignore-scripts --access public
+      - name: 保存已核对的 npm 构件与摘要
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: kvue-npm
+          path: |
+            build/dual/npm/*.tgz
+            build/dual/npm/*.tgz.sha256
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
       - name: 校验 Central 发布文件
         if: github.ref_type == 'tag'
         run: python3 tools/central.py check "$GITHUB_REF_NAME"
@@ -143,6 +165,92 @@ jobs:
             **/build/reports/tests/
             **/build/test-results/**/*.xml
           retention-days: 14
+
+  dual:
+    name: 独立 KMP 与 kjs 双栈验收
+    needs: [version, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ORG_GRADLE_PROJECT_kvueVersion: ${{ needs.version.outputs.kvue }}
+      KVUE_INPUT_MAVEN: ${{ github.workspace }}/.gradle/kvue-demo-repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: kvue-maven
+          path: .gradle/kvue-demo-repository/com/icecreamqaq/kvue/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: kvue-npm
+          path: build/dual/npm
+      - name: 使用 PR 依赖的 kjs 源码
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: evil-kt/kjs
+          ref: b27791b6c1dc0ba2ee198177e2df137159ff4fe6
+          path: .gradle/kjs-source
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: github.event_name == 'pull_request'
+        with:
+          name: kjs-pr-annotations
+          path: .gradle/kjs-source/release/maven/repository/
+      - name: 取用 kjs 锁定的标准库补充源码
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: JetBrains/kotlin
+          ref: 9e595e8c8769c928d75875e38cf9daa27f10105e
+          persist-credentials: false
+          path: .gradle/kotlin-source
+          sparse-checkout: |
+            libraries/stdlib/common-js-wasmjs/src
+            libraries/stdlib/common-non-jvm/src
+            libraries/stdlib/js/builtins
+            libraries/stdlib/jvm/builtins
+      - name: 仅在 PR 中制备候选 kjs 与运行时
+        if: github.event_name == 'pull_request'
+        working-directory: .gradle/kjs-source
+        run: |
+          export KJS_CACHE="$RUNNER_TEMP/kjs-cache"
+          echo "KJS_CACHE=$KJS_CACHE" >> "$GITHUB_ENV"
+          node <<'NODE'
+          const fs = require("node:fs")
+          const {createHash}=require("node:crypto")
+          const {sources}=require("./compiler/stdlib/sources.json")
+          for(const [path,hash] of Object.entries(sources)){
+            const data=fs.readFileSync("../kotlin-source/libraries/stdlib/"+path)
+            if(createHash("sha256").update(data).digest("hex")!==hash) throw Error("Bad stdlib source "+path)
+            const dir=process.env.KJS_CACHE+"/files/"+hash
+            fs.mkdirSync(dir,{recursive:true})
+            fs.writeFileSync(dir+"/"+require("node:path").basename(path),data)
+          }
+          NODE
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run pack:npm
+      - name: 对照同一批构件并运行 Chrome 和 Vite 检查
+        run: |
+          bash .github/gradle/setup.sh
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          export KJS_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs"
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            flags+=(--kjs-release "$GITHUB_WORKSPACE/.gradle/kjs-source/release")
+          fi
+          node kjs/dual.mjs --verify-only --browser "${flags[@]}"
 
   compatibility:
     name: Kotlin ${{ matrix.kotlin }} 消费工程
@@ -317,7 +425,7 @@ jobs:
 
   central:
     name: 签名并发布到 Maven Central
-    needs: [check, compatibility, idea]
+    needs: [check, compatibility, idea, dual]
     if: >-
       github.event_name == 'push' && github.ref_type == 'tag' &&
       startsWith(github.ref, 'refs/tags/v') && github.repository == 'IceCream-QAQ/KVUE'
