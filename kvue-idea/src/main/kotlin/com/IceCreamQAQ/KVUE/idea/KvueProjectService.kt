@@ -19,7 +19,10 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleUtilCore
+import com.intellij.openapi.roots.LibraryOrderEntry
+import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.roots.ModuleRootEvent
 import com.intellij.openapi.roots.ModuleRootListener
@@ -135,7 +138,22 @@ class KvueProjectService(private val project: Project, private val scope: Corout
         addAll(diagnostics.take(20).ifEmpty { listOf("No analysis errors.") })
     }.joinToString("\n")
 
+    // A project can contain both a Gradle import and a kjs environment.
+    // Use the imported module model, never the project directory or a plugin ID.
+    private fun Module.hasKjsModel(): Boolean {
+        if (isDisposed) return false
+        val roots = ModuleRootManager.getInstance(this)
+        return roots.sourceRoots.any { "/.kjs-idea/" in it.path } &&
+            roots.orderEntries.filterIsInstance<LibraryOrderEntry>().any { it.libraryName?.startsWith("kjs / ") == true }
+    }
+
+    internal fun managedByKjs(file: KtFile): Boolean {
+        val source = file.virtualFile ?: return false
+        return ModuleUtilCore.findModuleForFile(source, project)?.hasKjsModel() == true
+    }
+
     internal fun diagnosticsFor(file: KtFile, feature: String): KvueDiagnostics? {
+        if (managedByKjs(file)) return null
         val state = integrations
         if (state.rules.isEmpty()) return KvueDiagnostics.bundled
         val source = file.virtualFile?.takeIf { it.isInLocalFileSystem } ?: return KvueDiagnostics.bundled
@@ -193,7 +211,10 @@ class KvueProjectService(private val project: Project, private val scope: Corout
         val moduleFiles = linkedMapOf<KaModule, MutableList<KtFile>>()
         val ownedNames = snapshots.mapValues { it.value.componentNames.toMutableSet() }.toMutableMap()
         val problems = imports.diagnostics.toMutableList()
+        val ownership = mutableMapOf<Module, Boolean>()
         for (file in files) {
+            val owner = ModuleUtilCore.findModuleForFile(file.virtualFile, project)
+            if (owner != null && ownership.getOrPut(owner) { owner.hasKjsModel() }) continue
             if (isGeneratedImplementation(file) || isGeneratedSchema(file)) continue
             val module = KaModuleProvider.getModule(project, file, null) as? KaSourceModule ?: continue
             moduleFiles.getOrPut(module) { mutableListOf() }.add(file)
