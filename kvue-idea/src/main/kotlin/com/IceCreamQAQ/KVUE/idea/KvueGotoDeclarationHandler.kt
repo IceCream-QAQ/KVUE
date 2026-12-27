@@ -20,7 +20,7 @@ class KvueGotoDeclarationHandler : GotoDeclarationHandler {
     override fun getGotoDeclarationTargets(sourceElement: PsiElement?, offset: Int, editor: Editor): Array<PsiElement>? {
         val expression = PsiTreeUtil.getParentOfType(sourceElement, KtSimpleNameExpression::class.java, false) ?: return null
         val project = expression.project
-        if (DumbService.isDumb(project)) return null
+        if (DumbService.isDumb(project) || project.service<KvueProjectService>().managedByKjs(expression.containingKtFile)) return null
         val reference = expression.mainReference
         val resolved = reference.multiResolve(false).mapNotNull { it.element }.filterIsInstance<KtElement>()
             .filter { it.containingKtFile.name.endsWith("KVueGenerated.kt") || it.containingKtFile.name.endsWith("JsSchema.kt") }
