@@ -6,6 +6,22 @@ import com.IceCreamQAQ.KVUE.`fun`.jso
 
 class RowState(var count: RefValue<Int>)
 fun existing() = ref(ref(1))
+fun rawCount() = toRaw(reactive(RowState(ref(5)))).count
+fun singleProperty() = nativeRef(reactive(jso("pages" to 5)), "pages")
+fun fieldReferences() = nativeRefs(reactive(jso("pages" to 5, "title" to "A")))
+fun readonlyFields() = nativeReadonlyRefs(reactive(jso("pages" to 5)))
+fun shallowProperty(): Int {
+    val row = shallowReactive(jso("pages" to ref(5)))
+    val selected = nativeRef(row, "pages")
+    val columns = nativeRefs(row)
+    val first: Int = selected.value
+    check(first == 5 && columns.pages.value == 5)
+    var page by selected
+    page = 6
+    check(row.pages.value == 6)
+    columns.pages.value = 7
+    return page
+}
 fun typedProperties() {
     val state = reactive(jso("title" to "A", "pages" to 5))
     val refs = nativeRefs(state)
@@ -25,6 +41,9 @@ fun nativeRows(): RefValue<Int> {
     val once: Int = existing().value
     val state = RowState(handle)
     val proxy = reactive(state)
+    val restored: RowState = toRaw(proxy)
+    check(restored === state && restored.count === handle)
+    check(toRaw(readonly(state)) === state)
     val visible: Int = proxy.count
     check(visible == once && visible == 1)
     check(shallowReactive(state).count === handle)
@@ -32,6 +51,8 @@ fun nativeRows(): RefValue<Int> {
     val raw = jso("count" to handle)
     val original: RefValue<Int> = raw.count
     val projected: Int = reactive(raw).count
+    val recovered: RefValue<Int> = toRaw(reactive(raw)).count
+    check(recovered === handle)
     check(original === handle && projected == 1)
     val shallow = shallowReadonly(state)
     check(shallow.count.value == 1)
