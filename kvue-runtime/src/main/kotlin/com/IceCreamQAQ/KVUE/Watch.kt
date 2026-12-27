@@ -58,6 +58,8 @@ class WatchContext internal constructor(
     fun onCleanup(callback: () -> Unit) = registerCleanup(callback)
 }
 
+@dev.kjs.JsType("vue", "WatchHandle")
+@dev.kjs.KjsInline
 class WatchHandle internal constructor(private val handle: com.IceCreamQAQ.KVUE.vue.WatchHandle) {
     fun stop() = handle.stop()
     fun pause() = handle.pause()
