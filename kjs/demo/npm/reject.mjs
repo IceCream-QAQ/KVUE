@@ -7,6 +7,8 @@ const cases=`package widgets
 import com.IceCreamQAQ.KVUE.vdom.RenderGroup
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.\`sample-controls\`.CamelFirst
+import \`components/ShelfGrid.vue\`.default as LocalGrid
+import \`components/ShelfGrid.vue\`.ShelfGridVue
 import npm.\`sample-controls\`.Grid
 import npm.\`sample-controls\`.GridVue
 import npm.\`sample-controls\`.Choice
@@ -53,6 +55,11 @@ fun RenderGroup.invalidRow(books: Array<Book>, authors: Array<Author>) {
     GridVue.ref<Book>().value?.active = Author("Ada")
     GridVue.ref<Book>().value?.size = 2.0
     GridVue.ref<Book>().value?.missing()
+    LocalGrid(rows = books, modelValue = books[0])
+    LocalGrid(rows = books, vModel = books.first()) { slots.item {} }
+    LocalGrid(rows = books, modelValue = books[0]) { slots.item { info.current.penName } }
+    LocalGrid(rows = books, modelValue = books[0]) { slots.item {} }.onSelect { it.penName }
+    LocalGrid(rows = books, modelValue = books[0]) { slots.item {} }.ref(ShelfGridVue.ref<Author>())
     Grid(data = books, rowKey = "title")
     Grid(data = books, rowKey = "title") { slots.cell { row.penName } }
     Grid(data = authors, rowKey = "penName") { slots.cell { row.title } }

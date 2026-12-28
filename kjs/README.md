@@ -43,6 +43,20 @@ action(label = "保存", key = "save") { span("提交") }
 
 宿主支持 [FIR 作用域](https://github.com/evil-kt/kjs/pull/161) 和[可选输入](https://github.com/evil-kt/kjs/pull/162) 时，适配器为每个导出提供作用域和成员信息，所有组件共享同一组运行时函数。尾随块提供默认内容，旧的 `slotDefault` 仍然可用。`ActionVue.definition.vue` 与原始导出相同，`ActionVue.ref()` 可交给节点的 `.ref(...)`。可选属性接受 `provided(value)` 及其局部只读别名，`OptionalProp.Omitted` 不生成键，明确传入的 `undefined` 会保留键。
 
+本地 `.vue` 文件与 npm 默认导出同样可以用组件内容块、实例、模型和链式事件。默认导出的伴生名称取文件或包名的末段，转为首字母大写的 Kotlin 名称。例如下列导入可直接使用 `ShelfGridVue.ref<Book>()`。已有的显式 `slotItem` 调用和手写 `@JsComponent` 路径继续可用。
+
+```kotlin
+import `components/ShelfGrid.vue`.default as Table
+import `components/ShelfGrid.vue`.ShelfGridVue
+
+// 在 RenderFun 内
+Table(rows = books, key = "books", vModel = selected) {
+    slots.item { span(row.title) }
+}.onSelect { select(it.title) }
+```
+
+本地 SFC 仍由 Vue 插件执行和热更新。kjs 只读取声明，IDEA 中已导入的文件使用编辑缓冲区更新作用域。案例见 [Widgets.kt](demo/npm/src/Widgets.kt) 和 [浏览器回归](demo/npm/browser.mjs)。
+
 适配器检查构造签名中的 `$props`、`$emit` 与 `$slots`，把公开实例方法投影给可空的 `onExpose`。原始 Vue 对象由模块直接导出，普通函数保持原有调用方式。只对无法投影的字段使用宽类型，并在组件元数据的 `vue.widened` 中记录对应 TS 类型。当前不提供模板编译或完整的 Vue 类型检查。
 
 双向绑定的更新值默认必须能赋给目标变量。非空 Boolean 模型沿用 KVUE 的布尔转换。kjs 的 npm 投影另支持文本控件的一个窄化约定。输入和更新事件均明确为 `string | number` 时，非空 `String` 左值按文本接收数字。可空值、未知载荷和具名绑定不套用此规则。需要其他转换时可以显式传值和事件回调。

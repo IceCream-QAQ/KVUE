@@ -74,3 +74,4 @@ export declare const Grid: <R>(props: GridProps<R>) => VNode & {
     slots: { cell(scope: { row: R, index: number, value: unknown }): unknown }
   }
 }
+export default Action
