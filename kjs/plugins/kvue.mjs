@@ -79,6 +79,18 @@ internal fun <V> booleanModel(props: dynamic, valueKey: String, eventKey: String
     props[eventKey] = change
 }
 
+// Only selected for an exact string | number pair and a non-null String.
+internal fun <V> textModel(props: dynamic, valueKey: String, eventKey: String,
+    @VBind(prop="value",event="change") target: Any? = null,
+    value: Any? = null, change: ((String)->Unit)? = null) {
+    val update = checkNotNull(change) { "The framework binding transform did not run" }
+    props[valueKey] = value
+    props[eventKey] = { next: Any ->
+        require(next is String || next is Number)
+        update(next.toString())
+    }
+}
+
 internal fun <V> bind(props: dynamic, valueKey: String, eventKey: String,
     @VBind(prop="value",event="change") target: Any? = null,
     value: Any? = null, change: ((V)->Unit)? = null) {
@@ -178,9 +190,13 @@ function projectDsl(symbol,{packageName,kotlin}) {
     const prop=vue.props.find(p=>p.key===match[1])
     if(!prop)continue
     const value=argumentName(prop.name)
+    const text=cb.textUpdate && prop.type[0]==="union" && prop.type.length===4 &&
+      prop.type.slice(2).map(t=>t[0]).sort().join(",")==="number,string"
+    const coerce=text?{target:"kotlin.String",writer:entry("textModel")}:
+      {target:"kotlin.Boolean",writer:entry("booleanModel")}
     for(const input of ["bind"+upper(value),...(value==="modelValue"?["vModel"]:[])])
       if(!vue.props.some(p=>p.name===input)) writes.push({name:input,value,change:cb.name,
-        ...(value==="modelValue"?{coerce:{target:"kotlin.Boolean",writer:entry("booleanModel")}}:{})})
+        ...(value==="modelValue"?{coerce}:{})})
   }
   methods.push({name:"ref",returns:exported(result),adapter:entry("attach"),
     parameters:[{name:"target",type:ref}]})
