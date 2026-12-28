@@ -9,6 +9,11 @@ export const Field={
   methods:{focus(){this.$el.focus()}},
   render(){return h("input",{value:this.modelValue,onInput:e=>this.$emit("update:modelValue",e.target.value)})}
 }
+export const TextBox={
+  props:["modelValue"],emits:["update:modelValue"],
+  render() { return h("button",{id:"textBox",onClick:()=>this.$emit("update:modelValue",42)},
+    [typeof this.modelValue,this.modelValue].join("|")) }
+}
 export const Toggle={
   props:["modelValue","visible"],emits:["update:modelValue","update:visible"],
   render() {

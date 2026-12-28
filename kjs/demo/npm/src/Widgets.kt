@@ -6,6 +6,7 @@ import com.IceCreamQAQ.KVUE.annotation.Prop
 import com.IceCreamQAQ.KVUE.kvui.span
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.`sample-controls`.Action as Button
+import npm.`sample-controls`.TextBox
 import npm.`sample-controls`.Toggle
 import npm.`sample-controls`.Field
 import com.IceCreamQAQ.KVUE.vdom.knode.css
@@ -45,6 +46,7 @@ class Widgets : Component() {
         Button(label = "compat", slotDefault = { RenderFun { span("ible") } })
         Field(vModel = form.text,
             onExpose = { if (it == null) released = true else { released = false; it.focus() } })
+        TextBox(vModel = form.text)
         Toggle(bindModelValue = enabled, bindVisible = visible)
         val table = keep(Table)
         table(data = books, rowKey = "title",
