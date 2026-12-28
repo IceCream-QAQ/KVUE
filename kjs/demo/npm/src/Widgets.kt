@@ -9,15 +9,14 @@ import npm.`sample-controls`.Action as Button
 import npm.`sample-controls`.Field
 import com.IceCreamQAQ.KVUE.vdom.knode.css
 import npm.`sample-controls`.Grid as Table
+import npm.`sample-controls`.GridVue
+import com.IceCreamQAQ.KVUE.vdom.SlotContent
 import npm.`sample-controls`.Choice
 import npm.`sample-controls`.Defaults
 import dev.kjs.jsObject
 import npm.`sample-controls`.upper
 
 private fun <T> keep(value: T) = value
-
-class Book(val title: String)
-class Author(val penName: String)
 
 @VueComponent
 class Widgets : Component() {
@@ -31,6 +30,7 @@ class Widgets : Component() {
     private var clearable by ref<String?>("old")
     private var optional by ref<String?>("saved")
     private var picked by ref("")
+    private val cell = SlotContent<GridVue.SlotScopes.cell<Book>> { span(row.title + index.toInt()) }
     override val body = RenderFun {
         val action = keep(Button)
         val click: (String) -> Unit = { form.count++; form.text = it }
@@ -44,12 +44,13 @@ class Widgets : Component() {
             onExpose = { if (it == null) released = true else { released = false; it.focus() } })
         val table = keep(Table)
         table(data = books, rowKey = "title",
-            onSelect = { check(it === books.first { b -> b.title == it.title }); picked = it.title }) {
-            slots.cell { span(row.title + index.toInt()) }
-        }
+            onSelect = { check(it === books.first { b -> b.title == it.title }) }) {
+            slots.cell(cell)
+        }.onSelect { picked = it.title }.ref(grid)
         table(data = authors, rowKey = "penName",
             onSelect = { picked = it.penName },
             slotCell = { cell -> RenderFun { span(cell.row.penName) } })
+            .onSelect { check(it.penName == picked) }
         span(picked, id = "picked")
         Choice(options = options, multiple = false, modelValue = choice, onUpdateModelValue = { choice = it })
         Choice(options = options, multiple = true, modelValue = many, onUpdateModelValue = { many = it })

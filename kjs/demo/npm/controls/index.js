@@ -34,7 +34,9 @@ export const Choice={
 }
 export const Grid={
   props:["data","rowKey"],emits:["select"],
-  data(){return {reverse:false,filter:""}},
+  data(){return {reverse:false,filter:"",active:this.data[0]}},
+  computed:{size(){return this.data.length}},
+  methods:{first(){return this.data[0]}},
   render(){
     if(this.$slots.default) throw Error("Named cell created an empty default slot")
     const key=this.rowKey

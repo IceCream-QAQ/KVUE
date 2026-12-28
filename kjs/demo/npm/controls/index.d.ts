@@ -43,6 +43,7 @@ export declare const Grid: <R>(props: GridProps<R>) => VNode & {
   __ctx?: {
     props: GridProps<R>
     emit: (event: "select", row: R) => void
+    expose(instance: {first(): R, readonly size: number, active: R}): void
     slots: { cell(scope: { row: R, index: number, value: unknown }): unknown }
   }
 }
