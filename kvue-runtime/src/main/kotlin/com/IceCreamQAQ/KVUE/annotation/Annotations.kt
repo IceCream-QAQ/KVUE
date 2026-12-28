@@ -3,7 +3,10 @@ package com.IceCreamQAQ.KVUE.annotation
 /** Generates a Vue definition and a RenderGroup extension named after this class. */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.BINARY)
-annotation class VueComponent
+annotation class VueComponent(
+    /** Optional additional ESM component name. The Kotlin class keeps its own name. */
+    val exportName: String = "",
+)
 
 /** Schema for an existing JS export. Usually generated from a library's TypeScript declarations. */
 @Target(AnnotationTarget.CLASS)

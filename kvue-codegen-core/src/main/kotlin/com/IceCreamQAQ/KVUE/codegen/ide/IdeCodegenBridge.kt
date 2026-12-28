@@ -47,7 +47,12 @@ object IdeCodegenBridge {
         )
     }
 
-    @JvmStatic fun generateDeclarations(request: Fields): Fields = declarations(decodeModel(request))
+    @JvmStatic fun generateDeclarations(request: Fields): Fields {
+        val model = decodeModel(request)
+        val result = declarations(model)
+        if (request["publicValue"] != true) return result
+        return result + ("publicType" to model.vuePublicType())
+    }
 
     fun declarations(model: ComponentModel): Fields = linkedMapOf(
         "source" to ComponentCodegen.generate(model, declarationsOnly = true).single().toString(),
