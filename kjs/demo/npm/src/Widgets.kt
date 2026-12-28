@@ -13,6 +13,8 @@ import npm.`sample-controls`.Choice
 import npm.`sample-controls`.Defaults
 import dev.kjs.jsObject
 import npm.`sample-controls`.upper
+import npm.`sample-controls`.CamelFirst
+import npm.`sample-controls`.DashFirst
 
 private fun <T> keep(value: T) = value
 
@@ -67,5 +69,8 @@ class Widgets : Component() {
         Defaults(id = "supplied", variant = style, enabled = false, amount = 0, text = next(),
             modelValue = optional, onUpdateModelValue = { optional = it })
         check(calls == 1)
+        CamelFirst(ariaLabel = "first", ariaLabelProp = 2, contentProp = "a",
+            contentPropProp = 42, slotDefaultProp = "x", onClickProp = 5)
+        DashFirst(ariaLabel = "second", ariaLabelProp = 3)
     }
 }

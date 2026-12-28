@@ -1,4 +1,15 @@
 import type {VNode} from "vue"
+type WireProps = {
+  content?: string, contentProp?: number, slotDefault?: string, "on-click"?: number,
+  key?: string, ref?: string
+}
+type Wire<P> = new () => {
+  $props: P & WireProps
+  $emit: (event: "click", value: string) => void
+  $slots: { default?(): VNode[] }
+}
+export declare const CamelFirst: Wire<{ariaLabel: string, "aria-label": number}>
+export declare const DashFirst: Wire<{"aria-label": string, ariaLabel: number}>
 export declare const Action: new () => {
   $props: {label: string, disabled?: boolean}
   $emit: (event: "click", value: string) => void

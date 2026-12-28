@@ -1,4 +1,13 @@
 import {h} from "vue"
+function wire(id) {
+  return {inheritAttrs:false,emits:["click"],render(){
+    const raw=this.$.vnode.props
+    return h("output",{id,"aria-label":this.$attrs["aria-label"]},
+      [raw.ariaLabel,raw["aria-label"],raw.content,raw.contentProp,raw.slotDefault,raw["on-click"]].join("|"))
+  }}
+}
+export const CamelFirst=wire("camel")
+export const DashFirst=wire("dash")
 export const Action={
   props:["label","disabled"],emits:["click"],
   render(){ return h("button",{disabled:this.disabled,onClick:()=>this.$emit("click",this.label)},

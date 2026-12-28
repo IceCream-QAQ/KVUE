@@ -6,6 +6,7 @@ const path="src/Reject.kt"
 const cases=`package widgets
 import com.IceCreamQAQ.KVUE.vdom.RenderGroup
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import npm.\`sample-controls\`.CamelFirst
 import npm.\`sample-controls\`.Grid
 import npm.\`sample-controls\`.Choice
 import npm.\`sample-controls\`.Defaults
@@ -13,6 +14,12 @@ import dev.kjs.jsObject
 import npm.\`sample-controls\`.Action
 import npm.\`sample-controls\`.Field
 fun RenderGroup.invalid() {
+    CamelFirst(ariaLabel = 1, ariaLabelProp = "bad")
+    CamelFirst(ariaLabel = "a", ariaLabelProp = 1, onClick = 1)
+    CamelFirst(ariaLabel = "a", ariaLabelProp = 1, content = "bad")
+    CamelFirst(ariaLabel = "a", ariaLabelProp = 1, slotDefault = "bad")
+    CamelFirst(ariaLabel = "a", ariaLabelProp = 1, ref = "bad")
+    CamelFirst(ariaLabel = "a", ariaLabelProp = 1, key = "a", key = "b")
     Action()
     Defaults()
     Defaults(id = "bad", variant = "missing")
