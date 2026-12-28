@@ -52,12 +52,32 @@ class ReactivityTest {
         assertTrue(isReadonly(getterRef))
         assertEquals(8, getterRef.value)
 
-        // A ref facade stored in reactive state must not have its internal native ref auto-unwrapped.
-        val box = reactive(jso("handle" to handle))
-        val sameHandle = box.handle.unsafeCast<com.IceCreamQAQ.KVUE.reactive.RefValue<Int>>()
-        assertTrue(sameHandle === handle)
-        sameHandle.value = 6
+        // The consumer harness selects its expected representation independently of the value under test.
+        val nativeStack = js("globalThis.__kvueNativeRefs === true").unsafeCast<Boolean>()
+        fun handleOf(target: Any): dynamic = target.asDynamic().handle
+        val raw = handle.asVueRef()
+        val source = jso("handle" to handle)
+        val box = reactive(source)
+        val shallow = shallowReactive(source)
+        assertTrue(handleOf(shallow) === handle.asDynamic())
+        assertTrue(handleOf(toRaw(box)) === handle.asDynamic())
+        val list = com.IceCreamQAQ.KVUE.vue.reactive(arrayOf(handle))
+        assertTrue(list[0] === handle)
+        if (nativeStack) {
+            assertTrue(handle.asDynamic() === raw.asDynamic())
+            assertEquals(5, handleOf(box) as Int)
+            val writable: dynamic = box
+            writable.handle = 6
+        } else {
+            assertTrue(handle.asDynamic() !== raw.asDynamic())
+            val sameHandle = box.handle.unsafeCast<com.IceCreamQAQ.KVUE.reactive.RefValue<Int>>()
+            assertTrue(sameHandle === handle)
+            sameHandle.value = 6
+        }
+        assertTrue(handleOf(toRaw(box)) === handle.asDynamic())
+        assertEquals(6, raw.value)
         assertEquals(6, local)
+        assertEquals(12, result)
     }
 
     @Test
