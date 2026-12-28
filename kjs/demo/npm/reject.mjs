@@ -7,7 +7,9 @@ const cases=`package widgets
 import com.IceCreamQAQ.KVUE.vdom.RenderGroup
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.\`sample-controls\`.CamelFirst
+import npm.\`sample-controls\`.CamelFirstVue
 import npm.\`sample-controls\`.Grid
+import npm.\`sample-controls\`.GridVue
 import npm.\`sample-controls\`.Choice
 import npm.\`sample-controls\`.Defaults
 import dev.kjs.jsObject
@@ -28,6 +30,7 @@ private fun RenderGroup.invalidModel(lock:Locked) {
     Field(vModel=writable,onUpdateModelValue={})
 }
 fun RenderGroup.invalid() {
+    CamelFirstVue.ref().value?.internal()
     CamelFirst(ariaLabel = 1, ariaLabelProp = "bad")
     CamelFirst(ariaLabel = "a", ariaLabelProp = 1, onClick = 1)
     CamelFirst(ariaLabel = "a", ariaLabelProp = 1, content = "bad")
@@ -45,6 +48,13 @@ fun RenderGroup.invalid() {
 }
 fun outside() { Action(label = "outside") }
 fun RenderGroup.invalidRow(books: Array<Book>, authors: Array<Author>) {
+    Grid(data = books, rowKey = "title", slotCell = { RenderFun {} }).onSelect { it.penName }
+    Grid(data = authors, rowKey = "penName", slotCell = { RenderFun {} }).onSelect { it.title }
+    Grid(data = books, rowKey = "title", slotCell = { RenderFun {} }).ref(GridVue.ref<Author>())
+    GridVue.ref<Book>().value?.first()?.penName
+    GridVue.ref<Book>().value?.active = Author("Ada")
+    GridVue.ref<Book>().value?.size = 2.0
+    GridVue.ref<Book>().value?.missing()
     Grid(data = books, rowKey = "title")
     Grid(data = books, rowKey = "title") { slots.cell { row.penName } }
     Grid(data = authors, rowKey = "penName") { slots.cell { row.title } }
@@ -71,7 +81,7 @@ try {
   const diagnostics=result.stdout+"\n"+result.stderr
   assert.notEqual(result.status,0)
   for (const [i,line] of cases.split("\n").entries()) {
-    if (/^    \w+\(|^fun outside/.test(line)) assert.ok(diagnostics.includes("Reject.kt:"+(i+1)+":"),diagnostics)
+    if (/^    (?:\w+\(|GridVue\.|CamelFirstVue\.)|^fun outside/.test(line)) assert.ok(diagnostics.includes("Reject.kt:"+(i+1)+":"),diagnostics)
   }
   console.log("PASS missing props, wrong types, callbacks, instance and render context")
 } finally { unlinkSync(path) }

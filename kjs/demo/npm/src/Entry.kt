@@ -7,6 +7,17 @@ import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.`sample-controls`.Action
 
 import npm.`sample-controls`.ActionVue
+import npm.`sample-controls`.GridVue
+
+class Book(val title: String)
+class Author(val penName: String)
+
+internal val grid = GridVue.ref<Book>()
+fun gridSummary(): String {
+    val table = grid.value ?: return "unmounted"
+    table.active = Book("updated")
+    return table.first().title + "/" + table.active.title + "/" + table.size.toInt()
+}
 
 internal val button = ActionVue.ref()
 fun hasButton() = button.value != null

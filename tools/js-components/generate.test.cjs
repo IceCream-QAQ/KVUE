@@ -364,6 +364,28 @@ test('concrete, open, bounded and any arguments have different generated contrac
   assert.equal(report.diagnosticSummary.reduce((n, item) => n + item.count, 0), report.diagnostics.length);
 });
 
+test('a non-null generic row remains bound across slots and the public instance', t => {
+  const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kvue-generic-'));
+  t.after(() => fs.rmSync(directory, {recursive:true, force:true}));
+  const declarations = path.join(directory, 'bridge.d.ts');
+  fs.writeFileSync(declarations, `
+    export declare const Table: <T extends {}>(props: {rows: readonly T[]}) => {
+      __ctx?: {
+        props: {rows: readonly T[]}
+        emit: (event:"select", row:T)=>void
+        slots: {item(scope:{row:T}):unknown}
+        expose(instance:{first():T}):void
+      }
+    }
+  `);
+  const table = analyze({libraries:[{module:'bridge',package:'bridge',declarations}]}, nodeModules).components[0];
+  const source = require('./generate.cjs').renderSchema(table);
+  assert.match(source, /interface Table<T : Any>/);
+  assert.match(source, /interface Slot0<T : Any>/);
+  assert.match(source, /fun first\(\): T/);
+  assert.match(source, /val row: T/);
+});
+
 test('finite intersections keep generic inputs and original JS keys without conflating aliases', () => {
   const picker = component('MergedPicker');
   assert.deepEqual(picker.typeParameters, ['T']);
