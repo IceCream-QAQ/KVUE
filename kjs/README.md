@@ -4,6 +4,29 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 正式标签、归档验收、可信发布与失败恢复见[双渠道发布说明](RELEASE.md)。
 
+## 从 Vue 使用 KVUE 组件
+
+[RowPicker](demo/app/src/shared/RowPicker.kt) 使用 `@VueComponent(exportName = "RowPickerComponent")` 公开额外的 Vue 组件值。该名称须与原类和其他 JS 导出区分开。Kotlin 保留 `RowPicker<T>`、`RowPickerVue.definition` 和 `RowPickerVue.ref<T>()`。没有指定公开名的组件不会生成工厂。
+
+- 支持 [projectExports](https://github.com/evil-kt/kjs/pull/168) 的 kjs 工程会在原类的文件模块和包入口导出组件。公开的 0.0.6 尚无此接口。
+- KMP 使用 Kotlin/JS ES 模块输出。在本仓库根目录运行 `node kjs/export-vue.mjs <KSP生成目录> <编译后的入口.mjs> <组件入口.mjs>`。保留原模块及其依赖，发布生成的组件入口和同名 `.d.mts`。相对路径会从组件入口指回原始模块。
+
+两边都从组件模型提取参数、事件、作用域插槽、`@SlotProp` 原名和 `@Expose` 成员。仅运行模块时读取 Vue 定义。当前处理常用标量、泛型变量、数组、Promise 与函数，不能安全表达的类型为 `unknown`。
+
+```vue
+<script setup lang="ts">
+import {RowPickerComponent as Picker} from "./widgets.mjs"
+const rows = [{title:"Vue"}]
+</script>
+<template>
+  <Picker :rows="rows">
+    <template #item="{row,choose}"><button @click="choose()">{{ row.title }}</button></template>
+  </Picker>
+</template>
+```
+
+运行 `./gradlew packKjs` 后执行 `node kjs/demo/exports/run.mjs <候选kjs.tgz>`。脚本在临时目录构建 KMP 和 kjs 消费工程，逐项检查 TS 6、严格模板与原生 Vue 对照、SSR、实际 Chrome 交互和卸载。可通过 `CHROME_BIN` 指定 Chrome。
+
 ## 直接导入 npm Vue 组件
 
 在支持 [kjs 导出绑定](https://github.com/evil-kt/kjs/pull/143) 的宿主中，普通 npm 导入即可取得组件。无需维护额外的组件清单。KSP 仍然生成 Kotlin 自定义组件。KMP 导入器和已有的本地 Vue 单文件组件路径继续使用原有配置。

@@ -264,9 +264,15 @@ private class ComponentProcessor(
                 scopedSlots[name] = SlotModel(name, fields)
             }
         }
+        val export = component.annotation(COMPONENT_ANNOTATION)?.argument("exportName") as? String ?: ""
+        if (export.isNotEmpty() && (export == className.simpleName || !export.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) ||
+                component.getVisibility() != Visibility.PUBLIC)) {
+            logger.error("Vue component exports need a public class and a distinct JS identifier", component)
+            return null
+        }
         val model = ComponentModel(className, props.sortedBy { !it.required }, events, jsImport,
             if (component.getVisibility() == Visibility.INTERNAL) KModifier.INTERNAL else KModifier.PUBLIC,
-            methods, exposedProperties, jsAnnotation?.argument("hasInstance") as? Boolean ?: true, slotNames, scopedSlots.values.toList(), typeParameters)
+            methods, exposedProperties, jsAnnotation?.argument("hasInstance") as? Boolean ?: true, slotNames, scopedSlots.values.toList(), typeParameters, export)
         rules.model(model.diagnosticSignature()) { issue, member -> report(issue, memberSources[member] ?: component) }
         if (!valid) return null
         return ParsedComponent(

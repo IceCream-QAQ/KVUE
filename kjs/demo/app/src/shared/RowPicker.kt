@@ -4,7 +4,7 @@ import com.IceCreamQAQ.KVUE.Component
 import com.IceCreamQAQ.KVUE.annotation.*
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 
-@VueComponent
+@VueComponent(exportName = "RowPickerComponent")
 class RowPicker<T : Any> : Component() {
     @Prop(required = true) private val rows: Array<T> by property()
     @Emit private val selected: (T) -> Unit by event()

@@ -2,6 +2,9 @@
 // The original default export remains a Vue object, including across aliases.
 export default {
   name:"kvue",
+  projectExports({files}) {
+    return files.filter(f=>f.file.endsWith("KVueGenerated.kt")).flatMap(file=>vueExports(file.read()))
+  },
   projectDsl,
   dslOwner(name) { return /^([A-Z]\w*?)(Vue|Node|Instance)$/.exec(name)?.[1] },
   lowerings:{
@@ -107,6 +110,18 @@ internal fun configure(node: ElementNode, props: dynamic) {
     }
 }
 `
+}
+
+// KSP owns the contract. Neither consumer has to parse Kotlin declarations.
+export function vueExports(source) {
+  const records=[]
+  for (const match of source.matchAll(/^\/\/\s*KVUE_EXPORT_V1\s+([a-zA-Z0-9+/=]+)\s*$/gm)) {
+    const [name,origin,factory,type,...rest]=Buffer.from(match[1],"base64").toString("utf8").split("\t")
+    if (!type || rest.length || ![name,origin,factory].every(s=>/^[a-zA-Z_]\w*$/.test(s)))
+      throw Error("Invalid KVUE export record")
+    records.push({name,origin,factory,type})
+  }
+  return records
 }
 
 const runtime="com.IceCreamQAQ.KVUE"

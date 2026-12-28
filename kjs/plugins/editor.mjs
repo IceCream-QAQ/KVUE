@@ -19,7 +19,7 @@ function type(t) {
 const classId=c=>c.package ? c.package+"."+c.name : c.name
 
 async function project({classes,calls},{invoke,signal}) {
-  const files=[],links=[],diagnostics=[],owners=new Map()
+  const files=[],links=[],exports=[],diagnostics=[],owners=new Map()
   async function check(request,anchors) {
     const data=await invoke(core+"IdeDiagnosticBridge","diagnose",request)
     for (const d of data) diagnostics.push({...d,anchor:anchors[d.anchor]})
@@ -72,11 +72,13 @@ async function project({classes,calls},{invoke,signal}) {
       }
     }
     signal.throwIfAborted()
-    const input={class:{kind:"class",package:cls.package,names:[cls.name],nullable:false},
+    const name=cls.annotations[component]?.exportName
+    const input={publicValue:!!name,class:{kind:"class",package:cls.package,names:[cls.name],nullable:false},
       visibility:cls.visibility,parameters:cls.parameters,bounds:cls.bounds?.map(group=>group.map(type)),
       instance:js?.hasInstance!==false,slots,scoped,props,events,methods,properties,
       ...(js ? {module:js.module,export:js.exportName || "default"} : {})}
     const virtual=await invoke(core+"IdeCodegenBridge","generateDeclarations",input)
+    if(name && virtual.publicType) exports.push({owner:cls.anchor,name,type:virtual.publicType})
     for(const [key,name] of Object.entries(virtual.bindings))
       if (origins[name]!=null) origins[key]=origins[name]
     for(const [scope,members] of Object.entries(virtual.slots))
@@ -108,7 +110,7 @@ async function project({classes,calls},{invoke,signal}) {
       enclosingResolved:c.parentResolved,parameterType:c.parentParameter,resultType:c.parentResult,
       direct:c.direct,capturesLocal:c.capturesLocal},[c.anchor])
   }
-  return {files,links,diagnostics}
+  return {files,links,diagnostics,exports}
 }
 export default {
   name:"kvue-editor",

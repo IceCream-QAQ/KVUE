@@ -23,6 +23,7 @@ data class ComponentModel(
     val slotNames: List<String> = emptyList(),
     val scopedSlots: List<SlotModel> = emptyList(),
     val typeParameters: List<TypeVariableName> = emptyList(),
+    val exportName: String = "",
 ) {
     fun applied(name: ClassName): TypeName = if (typeParameters.isEmpty()) name else name.parameterizedBy(typeParameters)
     val generatedName = ClassName(className.packageName, className.simpleName + "Vue")
