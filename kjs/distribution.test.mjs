@@ -3,6 +3,27 @@ import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
 import {roles,verifyDistribution} from "./distribution.mjs"
 
+test("the same provider owns disk and unsaved Vue exports",async()=>{
+  const {default:provider}=await import("./plugins/editor.mjs")
+  const type="<T>(props: {rows: T[]}) => T"
+  const raw=Buffer.from(["PickerComponent","Picker","__kvue_export_PickerComponent",type].join("\t")).toString("base64")
+  const values=provider.projectExports({files:[{file:"PickerKVueGenerated.kt",read:()=>"// KVUE_EXPORT_V1 "+raw}]})
+  assert.equal(values.length,1)
+  const cls={package:"demo",name:"Picker",anchor:7,annotations:{
+    "com.IceCreamQAQ.KVUE.annotation.VueComponent":{exportName:values[0].name}
+  },parameters:["T"],properties:[],methods:[]}
+  const project=classes=>provider.editor.project({classes,calls:[]},{
+    signal:new AbortController().signal,
+    invoke(owner,method,input) {
+      assert.equal(method,"generateDeclarations")
+      assert.equal(input.publicValue,true)
+      return {bindings:{},slots:{},publicType:type}
+    }
+  })
+  assert.deepEqual((await project([cls])).exports,[{owner:7,name:"PickerComponent",type:values[0].type}])
+  assert.deepEqual((await project([])).exports,[])
+})
+
 function fixture() {
   const pkg=JSON.parse(readFileSync(new URL("./package.json",import.meta.url)))
   pkg.version="0.0.3"

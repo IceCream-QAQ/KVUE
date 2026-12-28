@@ -2,9 +2,6 @@
 // The original default export remains a Vue object, including across aliases.
 export default {
   name:"kvue",
-  projectExports({files}) {
-    return files.filter(f=>f.file.endsWith("KVueGenerated.kt")).flatMap(file=>vueExports(file.read()))
-  },
   projectDsl,
   dslOwner(name,ctx) {
     const owner=/^([A-Z]\w*?)(Vue|Node|Instance)$/.exec(name)?.[1]
