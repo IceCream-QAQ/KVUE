@@ -43,6 +43,9 @@ async function project({classes,calls},{invoke,signal}) {
         origins["slot:"+spec.name+":"+p.name]=p.anchor
         return {name:p.name,wire:p.annotations[field]?.name || p.name,type:type(p.type)}
       })
+      // KSP sorts by Kotlin field name before applying @SlotProp.
+      // Keep the editor's initial declaration identical to the disk output.
+      fields.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
       scoped.push({name:spec.name,fields})
     }
     for(const fn of cls.methods ?? []) {

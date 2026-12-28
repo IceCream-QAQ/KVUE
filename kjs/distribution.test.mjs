@@ -11,12 +11,17 @@ test("the same provider owns disk and unsaved Vue exports",async()=>{
   assert.equal(values.length,1)
   const cls={package:"demo",name:"Picker",anchor:7,annotations:{
     "com.IceCreamQAQ.KVUE.annotation.VueComponent":{exportName:values[0].name}
-  },parameters:["T"],properties:[],methods:[]}
+  },parameters:["T"],properties:[],methods:[],nested:[{
+    name:"Item",interface:true,parameters:["T"],annotations:{"com.IceCreamQAQ.KVUE.annotation.Slot":{name:"item"}},
+    properties:["row","index","select"].map((name,i)=>({name,anchor:i+10,type:{kind:"variable",name:"T"},
+      annotations:i===2?{"com.IceCreamQAQ.KVUE.annotation.SlotProp":{name:"choose"}}:{}}))
+  }]}
   const project=classes=>provider.editor.project({classes,calls:[]},{
     signal:new AbortController().signal,
     invoke(owner,method,input) {
       assert.equal(method,"generateDeclarations")
       assert.equal(input.publicValue,true)
+      assert.deepEqual(input.scoped[0].fields.map(f=>f.wire),["index","row","choose"])
       return {bindings:{},slots:{},publicType:type}
     }
   })
