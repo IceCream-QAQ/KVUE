@@ -23,7 +23,7 @@ class ComponentDiagnostics(private val jsImport: JsImportFacts?, private val typ
         if (jsImport != null) {
             if (!isInterface || jsImport.module.isBlank() || jsImport.exportName.isBlank())
                 add(KvueDiagnostic("JS_IMPORT", "@JsComponent requires an interface and a non-empty import."))
-            if (bounded) add(KvueDiagnostic("JS_TYPE_BOUNDS", "@JsComponent only supports unconstrained type parameters."))
+            if (bounded) add(KvueDiagnostic("JS_TYPE_BOUNDS", "@JsComponent supports unbounded type parameters and the non-null Any bound."))
         } else {
             if (!isClass || isAbstract || sealed) add(KvueDiagnostic("COMPONENT_CLASS", "@VueComponent requires a concrete class."))
             if ("com.IceCreamQAQ.KVUE.Component" !in supertypes)

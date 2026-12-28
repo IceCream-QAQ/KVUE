@@ -119,7 +119,7 @@ private class ComponentProcessor(
             isClass = component.classKind == ClassKind.CLASS, isAbstract = Modifier.ABSTRACT in component.modifiers,
             sealed = Modifier.SEALED in component.modifiers,
             bounded = component.typeParameters.any { p -> p.bounds.any { it.resolve().let { b ->
-                b.declaration.qualifiedName?.asString() != "kotlin.Any" || !b.isMarkedNullable
+                b.declaration.qualifiedName?.asString() != "kotlin.Any"
             } } },
             supertypes = component.getAllSuperTypes().mapNotNull { it.declaration.qualifiedName?.asString() }.toList(),
             noArgConstructors = component.getConstructors().filter { constructor ->

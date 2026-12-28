@@ -59,7 +59,7 @@ internal object KotlinComponentReader {
         val facts = ComponentFacts(vue = vue != null, topLevel = declaration.parent is KtFile,
             visibility = symbol.visibility.name, isInterface = declaration.isInterface(), isClass = symbol.classKind == KaClassKind.CLASS,
             isAbstract = declaration.hasModifier(KtTokens.ABSTRACT_KEYWORD), sealed = declaration.hasModifier(KtTokens.SEALED_KEYWORD),
-            bounded = symbol.typeParameters.any { parameter -> parameter.upperBounds.any { it != builtinTypes.nullableAny } },
+            bounded = symbol.typeParameters.any { parameter -> parameter.upperBounds.any { it != builtinTypes.nullableAny && it != builtinTypes.any } },
             supertypes = symbol.defaultType.allSupertypes.mapNotNull { (it as? KaClassType)?.classId?.asFqNameString() }.toList(),
             noArgConstructors = symbol.declaredMemberScope.constructors.filter { constructor ->
                 constructor.valueParameters.all { it.hasDefaultValue || it.isVararg }
