@@ -107,7 +107,7 @@ export default {
         if (present.length===1) type=present[0]
         else if (!present.some(t=>t.flags & ts.TypeFlags.Null)) type=checker.getNonNullableType(type)
       }
-      return {name:prop.name,optional,type:convert(type)}
+      return {name:prop.name,key:prop.name,optional,type:convert(type)}
     })
     // Vue accepts both an event tuple map and overloaded call signatures.
     // Require one literal name per fixed payload so K2 never guesses an overload.
@@ -128,7 +128,7 @@ export default {
     })
     for(const model of models) {
       const type=convert(checker.getTypeAtLocation(contract("model_"+model.name)))
-      props.push({...model,type})
+      props.push({...model,key:model.name,type})
       events.push({name:"update:"+model.name,args:[type]})
     }
     if (new Set(events.map(e=>e.name)).size !== events.length)
