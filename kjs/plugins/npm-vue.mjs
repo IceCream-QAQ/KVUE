@@ -128,7 +128,17 @@ export default {
       if (pair) alternative={name,type:pair.getter,optional:false,key:p.name}
       const type=pair?.key ?? fieldType(p)
       if (/^on[A-Z]/.test(name) && type[0]==="function" && type.at(-1)[0]==="dynamic") type[type.length-1]=["void",""]
-      fields.push({name,key:p.name,optional:optional(p),type})
+      // A text input may accept and emit exactly string | number. Inspect
+      // the event's original TS domain before general projection widens it.
+      let textUpdate=false
+      if (p.name==="onUpdate:modelValue") {
+        const [fn,...overloads]=checker.getNonNullableType(read(p)).getCallSignatures()
+        const args=fn && !overloads.length && parameters(fn.parameters)
+        const value=args?.length===1 && args[0]
+        textUpdate=!!value && value.isUnion() && value.types.length===2 &&
+          value.types.some(t=>t.flags & ts.TypeFlags.String) && value.types.some(t=>t.flags & ts.TypeFlags.Number)
+      }
+      fields.push({name,key:p.name,optional:optional(p),type,...textUpdate?{textUpdate}:{}})
     }
     const events=[]
     for (const call of emits.getCallSignatures()) {
