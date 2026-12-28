@@ -180,7 +180,7 @@ export default {
       scopes.push({name:p.name,optional:optional(p),args:calls[0].parameters.map(arg=>readable(read(arg)))})
     }
     const methods=[]
-    const exposed=generic && scope.getProperty("expose")
+    const exposed=generic ? scope.getProperty("expose") : undefined
     const signature=exposed && checker.getNonNullableType(read(exposed)).getCallSignatures()[0]
     const instance=signature?.parameters.length===1 ? read(signature.parameters[0]) : component
     for (const p of instance?.getProperties() ?? []) {
