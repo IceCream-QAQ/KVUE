@@ -24,6 +24,15 @@ fun RenderGroup.invalid() {
 }
 fun outside() { Action(label = "outside") }
 fun RenderGroup.invalidRow(books: Array<Book>, authors: Array<Author>) {
+    Grid(data = books, rowKey = "title")
+    Grid(data = books, rowKey = "title") { slots.cell { row.penName } }
+    Grid(data = authors, rowKey = "penName") { slots.cell { row.title } }
+    Grid(data = books, rowKey = "title") { slots.unknown {} }
+    Grid(data = books, rowKey = "title") { if (books.isNotEmpty()) slots.cell {} }
+    Grid(data = books, rowKey = "title") { slots.cell {}; slots.cell {} }
+    Grid(data = books, rowKey = "title", slotCell = { RenderFun {} }) { slots.cell {} }
+    Grid(data = books, rowKey = "title") { Grid(data = books, rowKey = "title") { slots.cell {} } }
+    Action(label = "bad", slotDefault = { RenderFun {} }) { println("duplicate") }
     Grid(data = books, rowKey = "penName", slotCell = { RenderFun {} })
     Grid(data = books, rowKey = "title", slotCell = { c -> RenderFun { c.row.penName } })
     Grid(data = authors, rowKey = "penName", onSelect = { it.title }, slotCell = { RenderFun {} })

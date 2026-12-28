@@ -36,6 +36,7 @@ export const Grid={
   props:["data","rowKey"],emits:["select"],
   data(){return {reverse:false,filter:""}},
   render(){
+    if(this.$slots.default) throw Error("Named cell created an empty default slot")
     const key=this.rowKey
     const rows=this.data.filter(r=>String(r[key]).includes(this.filter))
       .sort((a,b)=>String(a[key]).localeCompare(String(b[key])))

@@ -53,6 +53,13 @@ try {
   assert.equal(await state("supplied"),"outline|outline|false|0||saved")
   await page.locator("#supplied").click()
   assert.equal(await state("supplied"),"outline|outline|false|0||null")
+  const broken=source.replace("span(row.title + index", "span(row.unknown + index")
+  assert.notEqual(broken,source)
+  writeFileSync(file,broken)
+  await page.waitForFunction(()=>document.querySelector("vite-error-overlay")?.shadowRoot?.textContent?.includes("unknown"))
+  writeFileSync(file,source)
+  await page.waitForFunction(()=>!document.querySelector("vite-error-overlay"))
+  await label("ADAClicks: 1")
   assert.notEqual(edited,source)
   writeFileSync(file,edited)
   await label("ADATotal: 1")
@@ -72,6 +79,8 @@ try {
     await browser?.close()
     await server.close()
   } finally {
-    if (readFileSync(file,"utf8")===edited) writeFileSync(file,source)
+    const current=readFileSync(file,"utf8")
+    if (current===edited || current===source.replace("span(row.title + index", "span(row.unknown + index"))
+      writeFileSync(file,source)
   }
 }
