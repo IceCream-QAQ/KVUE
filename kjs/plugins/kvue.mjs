@@ -69,6 +69,16 @@ internal fun invokeExposed(instance: ComponentInstance, name: String, vararg arg
     val proxy = instance.asDynamic()
     return proxy[name].apply(proxy, args)
 }
+// Use the same @VBind model policy as the generated KMP entry. The event
+// is intentionally broad here so the KVUE transform converts on update.
+internal fun <V> booleanModel(props: dynamic, valueKey: String, eventKey: String,
+    @VBind(prop="modelValue",event="change") target: Any? = null,
+    modelValue: Any? = null, change: ((Any?)->Unit)? = null) {
+    checkNotNull(change) { "The framework binding transform did not run" }
+    props[valueKey] = modelValue
+    props[eventKey] = change
+}
+
 internal fun <V> bind(props: dynamic, valueKey: String, eventKey: String,
     @VBind(prop="value",event="change") target: Any? = null,
     value: Any? = null, change: ((V)->Unit)? = null) {
@@ -165,11 +175,12 @@ function projectDsl(symbol,{packageName,kotlin}) {
       parameters:[{name:"handler",type:eraseFree(cb.type)}]})
     const match=/^onUpdate:(.+)$/.exec(cb.key)
     if(!match||cb.type.length!==4)continue
-    const prop=vue.props.find(p=>p.optional && p.key===match[1])
+    const prop=vue.props.find(p=>p.key===match[1])
     if(!prop)continue
     const value=argumentName(prop.name)
     for(const input of ["bind"+upper(value),...(value==="modelValue"?["vModel"]:[])])
-      if(!vue.props.some(p=>p.name===input))writes.push({name:input,value,change:cb.name})
+      if(!vue.props.some(p=>p.name===input)) writes.push({name:input,value,change:cb.name,
+        ...(value==="modelValue"?{coerce:{target:"kotlin.Boolean",writer:entry("booleanModel")}}:{})})
   }
   methods.push({name:"ref",returns:exported(result),adapter:entry("attach"),
     parameters:[{name:"target",type:ref}]})
