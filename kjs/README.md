@@ -4,6 +4,29 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 正式标签、归档验收、可信发布与失败恢复见[双渠道发布说明](RELEASE.md)。
 
+## 从 Vue 使用 KVUE 组件
+
+[RowPicker](demo/app/src/shared/RowPicker.kt) 使用 `@VueComponent(exportName = "RowPickerComponent")` 公开额外的 Vue 组件值。该名称须与原类和其他 JS 导出区分开。Kotlin 保留 `RowPicker<T>`、`RowPickerVue.definition` 和 `RowPickerVue.ref<T>()`。没有指定公开名的组件不会生成工厂。
+
+- 支持 [projectExports](https://github.com/evil-kt/kjs/pull/168) 的 kjs 工程会在原类的文件模块和包入口导出组件。公开的 0.0.6 尚无此接口。
+- KMP 使用 Kotlin/JS ES 模块输出。在本仓库根目录运行 `node kjs/export-vue.mjs <KSP生成目录> <编译后的入口.mjs> <组件入口.mjs>`。保留原模块及其依赖，发布生成的组件入口和同名 `.d.mts`。相对路径会从组件入口指回原始模块。
+
+两边都从组件模型提取参数、事件、作用域插槽、`@SlotProp` 原名和 `@Expose` 成员。仅运行模块时读取 Vue 定义。当前处理常用标量、泛型变量、数组、Promise 与函数，不能安全表达的类型为 `unknown`。
+
+```vue
+<script setup lang="ts">
+import {RowPickerComponent as Picker} from "./widgets.mjs"
+const rows = [{title:"Vue"}]
+</script>
+<template>
+  <Picker :rows="rows">
+    <template #item="{row,choose}"><button @click="choose()">{{ row.title }}</button></template>
+  </Picker>
+</template>
+```
+
+运行 `./gradlew packKjs` 后执行 `node kjs/demo/exports/run.mjs <候选kjs.tgz>`。脚本在临时目录构建 KMP 和 kjs 消费工程，逐项检查 TS 6、严格模板与原生 Vue 对照、SSR、实际 Chrome 交互和卸载。可通过 `CHROME_BIN` 指定 Chrome。
+
 ## 直接导入 npm Vue 组件
 
 在支持 [kjs 导出绑定](https://github.com/evil-kt/kjs/pull/143) 的宿主中，普通 npm 导入即可取得组件。无需维护额外的组件清单。KSP 仍然生成 Kotlin 自定义组件。KMP 导入器和已有的本地 Vue 单文件组件路径继续使用原有配置。
@@ -21,6 +44,8 @@ action(label = "保存", key = "save") { span("提交") }
 宿主支持 [FIR 作用域](https://github.com/evil-kt/kjs/pull/161) 和[可选输入](https://github.com/evil-kt/kjs/pull/162) 时，适配器为每个导出提供作用域和成员信息，所有组件共享同一组运行时函数。尾随块提供默认内容，旧的 `slotDefault` 仍然可用。`ActionVue.definition.vue` 与原始导出相同，`ActionVue.ref()` 可交给节点的 `.ref(...)`。可选属性接受 `provided(value)` 及其局部只读别名，`OptionalProp.Omitted` 不生成键，明确传入的 `undefined` 会保留键。
 
 适配器检查构造签名中的 `$props`、`$emit` 与 `$slots`，把公开实例方法投影给可空的 `onExpose`。原始 Vue 对象由模块直接导出，普通函数保持原有调用方式。只对无法投影的字段使用宽类型，并在组件元数据的 `vue.widened` 中记录对应 TS 类型。当前不提供模板编译或完整的 Vue 类型检查。
+
+双向绑定的更新值默认必须能赋给目标变量。非空 Boolean 模型沿用 KVUE 的布尔转换。kjs 的 npm 投影另支持文本控件的一个窄化约定。输入和更新事件均明确为 `string | number` 时，非空 `String` 左值按文本接收数字。可空值、未知载荷和具名绑定不套用此规则。需要其他转换时可以显式传值和事件回调。
 
 公开的 kjs 0.0.6 尚不包含这个入口。可使用含上述改动的 kjs npm 归档运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
 

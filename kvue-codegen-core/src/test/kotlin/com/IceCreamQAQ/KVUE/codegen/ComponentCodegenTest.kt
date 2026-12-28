@@ -28,6 +28,14 @@ class ComponentCodegenTest {
             typeParameters = listOf(row),
         )
         val request = IdeCodegenBridge.request(picker)
+        val publicType = IdeCodegenBridge.generateDeclarations(request + ("publicValue" to true))["publicType"] as String
+        assertEquals(picker.vuePublicType(), publicType)
+        assertTrue(publicType.contains("ReadonlyArray<T>"))
+        assertTrue(publicType.contains("\"first\"(): T"))
+        assertFalse(ComponentCodegen.generate(picker).single().toString().contains("KVUE_EXPORT_V1"))
+        val exported = ComponentCodegen.generate(picker.copy(exportName = "PickerComponent")).single().toString()
+        assertTrue(exported.contains("__kvue_export_PickerComponent"))
+        assertTrue(exported.contains("KVUE_EXPORT_V1"))
         assertEquals(picker.typeParameters, IdeCodegenBridge.decodeModel(request).typeParameters)
         assertEquals(IdeCodegenBridge.declarations(picker), IdeCodegenBridge.generateDeclarations(request))
         // Earlier v1 clients sent names without an upper-bound list.

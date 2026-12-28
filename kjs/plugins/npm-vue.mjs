@@ -106,22 +106,39 @@ export default {
     }
     let alternative
     const fields=[]
-    // Vue can declare a prop and a fallthrough HTML attribute with the
-    // same camel spelling. Exact names win, but retain both wire keys.
-    const usedNames=new Set()
+    // Match the KMP importer: the first declaration owns the Kotlin name.
+    // Keep every raw JS key, even when Vue normalizes them to the same prop.
+    const usedNames=new Set(["key","ref","content","onExpose"])
+    for (const slot of checker.getPropertiesOfType(slots)) {
+      if (slot.name!=="_") usedNames.add("slot"+capital(kotlinName(slot.name)))
+    }
+    for (const call of emits.getCallSignatures()) {
+      const tag=call.parameters[0] && read(call.parameters[0])
+      if (!tag?.isStringLiteral()) continue
+      const key="on"+capital(tag.value)
+      if (!props.getProperty(key)) usedNames.add(kotlinName(key))
+    }
     for (const p of checker.getPropertiesOfType(props)) {
       if (reserved.has(p.name) || p.name.startsWith("onVnode")) continue
       let name=kotlinName(p.name)
       if (!safe(name)) continue
-      if (name!==p.name) {
-        while (props.getProperty(name) || usedNames.has(name)) name+="Attr"
-      }
+      while (usedNames.has(name)) name+="Prop"
       usedNames.add(name)
       const pair=alternative?undefined:keyOrGetter(p)
       if (pair) alternative={name,type:pair.getter,optional:false,key:p.name}
       const type=pair?.key ?? fieldType(p)
       if (/^on[A-Z]/.test(name) && type[0]==="function" && type.at(-1)[0]==="dynamic") type[type.length-1]=["void",""]
-      fields.push({name,key:p.name,optional:optional(p),type})
+      // A text input may accept and emit exactly string | number. Inspect
+      // the event's original TS domain before general projection widens it.
+      let textUpdate=false
+      if (p.name==="onUpdate:modelValue") {
+        const [fn,...overloads]=checker.getNonNullableType(read(p)).getCallSignatures()
+        const args=fn && !overloads.length && parameters(fn.parameters)
+        const value=args?.length===1 && args[0]
+        textUpdate=!!value && value.isUnion() && value.types.length===2 &&
+          value.types.some(t=>t.flags & ts.TypeFlags.String) && value.types.some(t=>t.flags & ts.TypeFlags.Number)
+      }
+      fields.push({name,key:p.name,optional:optional(p),type,...textUpdate?{textUpdate}:{}})
     }
     const events=[]
     for (const call of emits.getCallSignatures()) {

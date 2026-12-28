@@ -1,4 +1,15 @@
 import type {VNode} from "vue"
+type WireProps = {
+  content?: string, contentProp?: number, slotDefault?: string, "on-click"?: number,
+  key?: string, ref?: string
+}
+type Wire<P> = new () => {
+  $props: P & WireProps
+  $emit: (event: "click", value: string) => void
+  $slots: { default?(): VNode[] }
+}
+export declare const CamelFirst: Wire<{ariaLabel: string, "aria-label": number}>
+export declare const DashFirst: Wire<{"aria-label": string, ariaLabel: number}>
 export declare const Action: new () => {
   $props: {label: string, disabled?: boolean}
   $emit: (event: "click", value: string) => void
@@ -9,6 +20,22 @@ export declare const Field: new () => {
   $emit: (event: "update:modelValue", value: string) => void
   $slots: {}
   focus(): void
+}
+type TextValue = string | number
+export declare const TextBox: new () => {
+  $props: {modelValue: TextValue, "onUpdate:modelValue"?: (value: TextValue) => void}
+  $slots: {}
+  $emit: (event: "update:modelValue", value: TextValue) => void
+}
+export declare const Toggle: new () => {
+  $props: {
+    modelValue: boolean | string | number
+    "onUpdate:modelValue"?: (value: boolean | string | number) => void
+    visible: boolean
+    "onUpdate:visible"?: (value: boolean) => void
+  }
+  $slots: {}
+  $emit: (event: "update:visible", value: boolean) => void
 }
 export declare function upper(text: string): string
 export declare const Defaults: new () => {
