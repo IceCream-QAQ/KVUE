@@ -111,6 +111,21 @@ npm run dev
 
 两个工程各自编译一份相同的 [RowPicker](demo/app/src/shared/RowPicker.kt)。验证脚本对照两个渠道中六个 KVUE 二进制文件及 KSP 生成文件，并测试泛型约束、错列名、事件、插槽和实例方法。两个示例使用 Kotlin 2.5.0。KMP 侧使用 KSP 2.3.12，kjs 使用 2.3.15。
 
+## 对照运行库和 KVUI 的原始测试
+
+[parity.mjs](parity.mjs) 使用已有的独立 kjs 消费工程和对应 Kotlin 版本的 `kotlin-test-js` KLIB。测试直接取自两个模块的 `src/jsTest/kotlin`，不在应用内维护另一套副本。请先在 KMP 跑浏览器基准，再用单独安装的 kjs 消费工程复测。
+
+```sh
+./gradlew :kvue-runtime:jsBrowserTest :kvui:jsBrowserTest
+node kjs/parity.mjs /path/to/app /path/to/kotlin-test-js-2.5.0.klib parity.json
+```
+
+消费工程需要从 npm 归档安装 KVUE 与 kjs，另有 Vue、Vite 和 Playwright Core。可通过 `KJS_PLAYWRIGHT` 指定 Playwright Core 的 ESM 入口，`CHROME_BIN` 指定浏览器。选择含 evil-kt/kjs#154 和 evil-kt/kjs#156 的 kjs 构件。当前公共 0.0.6 不包含这两项修复。
+
+脚本按方法名逐项比对 Gradle XML，先检查失败、跳过和清单差异。它只将测试注解替换成顺序调用入口，保留每个方法的源码与断言。测试模块获得运行库和 KVUI 的内部可见性。编译失败记录阶段并返回非零状态，运行失败逐项报告，不能通过删除测试或忽略失败来通过。
+
+深层 reactive 的对象属性在 Vue 中会解包原生 ref。KMP 使用包装对象，kjs 使用原生 ref。测试按调用端独立指定预期，在浅层代理、数组和原始对象中核对身份，再检查双向写回、委托与 computed 的最终值。这个差异与模板或组件 DSL 的兼容性分开记录。
+
 ## 同时使用两个 IDEA 插件
 
 在 KMP 项目中保留 KVUE 插件。kjs 项目只需安装配套 kjs 插件，编辑器声明由 KVUE 的 npm 适配器提供。两个插件可以同时启用。KVUE 插件按模块检查 kjs 导入的生成源码根和模块库，匹配时让出组件生成、诊断与跳转。单独存在 `kotlin.json` 或旧的缓存目录不会改变 KMP 分析。
