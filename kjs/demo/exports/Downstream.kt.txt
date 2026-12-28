@@ -1,0 +1,41 @@
+@file:OptIn(kotlin.js.ExperimentalJsExport::class)
+package consumer
+
+import com.IceCreamQAQ.KVUE.*
+import com.IceCreamQAQ.KVUE.annotation.VueComponent
+import com.IceCreamQAQ.KVUE.kvui.button
+import com.IceCreamQAQ.KVUE.kvui.span
+import com.IceCreamQAQ.KVUE.vdom.*
+/* imports */
+
+class Book(val title:String)
+class Author(val penName:String)
+private val handle=RoundtripVue.ref<Book>()
+
+@VueComponent
+class Consumer : Component() {
+    private val books=arrayOf(Book("Kotlin"),Book("Vue"))
+    private val authors=arrayOf(Author("Ada"))
+    private var chosen by ref(books[0])
+    private var author by ref(authors[0])
+    private var calls by ref(0)
+    private var selected by ref("")
+    private var firstTitle by ref("")
+    override val body=RenderFun {
+        Roundtrip(rows=books,vModel=chosen,onSelected={ calls++; selected=it.title }) {
+            slots.item {
+                button(row.title + ":" + index.toInt(),onClick={ choose() }).property("class","item")
+            }
+        }.ref(handle)
+        Roundtrip(rows=authors,bindModelValue=author,onSelected={ selected=it.penName }) {
+            slots.item { button(row.penName,onClick={ choose() }).property("id","author") }
+        }
+        button("first",id="first",onClick={ firstTitle=handle.value!!.first().title })
+        span(chosen.title,id="model")
+        span(calls.toString()+"/"+selected,id="event")
+        span(firstTitle,id="initial")
+    }
+}
+
+@JsExport fun screen():dynamic=ConsumerVue.definition.vue
+@JsExport fun mounted():Boolean=handle.value!=null
