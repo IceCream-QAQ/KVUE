@@ -4,6 +4,8 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 正式标签、归档验收、可信发布与失败恢复见[双渠道发布说明](RELEASE.md)。
 
+两种 Kotlin 生产端、Vue 中间包与两种 Kotlin 下游的重现命令及检查项见[双栈往返验收](demo/exports/README.md)。
+
 ## 从 Vue 使用 KVUE 组件
 
 [RowPicker](demo/app/src/shared/RowPicker.kt) 使用 `@VueComponent(exportName = "RowPickerComponent")` 公开额外的 Vue 组件值。该名称须与原类和其他 JS 导出区分开。Kotlin 保留 `RowPicker<T>`、`RowPickerVue.definition` 和 `RowPickerVue.ref<T>()`。没有指定公开名的组件不会生成工厂。

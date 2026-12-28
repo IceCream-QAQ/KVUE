@@ -51,4 +51,8 @@ try {
     'import {compileProject} from "./node_modules/@evil-kt/kjs/tool/compile.mjs";await compileProject(process.cwd())')
   for(const name of ["widgets.mjs","widgets.d.mts"]) save(js,name,'export * from "./.kjs/current/widgets.mjs"\n')
   run(js,process.execPath,"verify.mjs")
+  if (process.argv.includes("--roundtrip")) {
+    const {matrix}=await import("./matrix.mjs")
+    matrix({home,temp,kmp,js,run,save})
+  }
 } finally { rmSync(temp,{force:true,recursive:true}) }
