@@ -44,8 +44,9 @@ class Widgets : Component() {
             onExpose = { if (it == null) released = true else { released = false; it.focus() } })
         val table = keep(Table)
         table(data = books, rowKey = "title",
-            onSelect = { check(it === books.first { b -> b.title == it.title }); picked = it.title },
-            slotCell = { cell -> RenderFun { span(cell.row.title + cell.index.toInt()) } })
+            onSelect = { check(it === books.first { b -> b.title == it.title }); picked = it.title }) {
+            slots.cell { span(row.title + index.toInt()) }
+        }
         table(data = authors, rowKey = "penName",
             onSelect = { picked = it.penName },
             slotCell = { cell -> RenderFun { span(cell.row.penName) } })
