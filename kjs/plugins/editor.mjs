@@ -1,5 +1,7 @@
 // This adapter owns KVUE naming and all calls to KVUE's v1 bridges.
 // It consumes the existing package's KSP classpath, with no IDE dependency.
+import {vueExports} from "./kvue.mjs"
+
 const prefix="com.IceCreamQAQ.KVUE."
 const annotation=prefix+"annotation."
 const component=annotation+"VueComponent", prop=annotation+"Prop", emit=annotation+"Emit"
@@ -41,6 +43,9 @@ async function project({classes,calls},{invoke,signal}) {
         origins["slot:"+spec.name+":"+p.name]=p.anchor
         return {name:p.name,wire:p.annotations[field]?.name || p.name,type:type(p.type)}
       })
+      // KSP sorts by Kotlin field name before applying @SlotProp.
+      // Keep the editor's initial declaration identical to the disk output.
+      fields.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
       scoped.push({name:spec.name,fields})
     }
     for(const fn of cls.methods ?? []) {
@@ -114,5 +119,9 @@ async function project({classes,calls},{invoke,signal}) {
 }
 export default {
   name:"kvue-editor",
-  editor:{version:1,annotations:[component,prop,emit,imported,names,schema,field,expose,optional],callAnnotations:[bind,slot],project}
+  // Both disk and live declarations must belong to the same provider.
+  projectExports({files}) {
+    return files.filter(f=>f.file.endsWith("KVueGenerated.kt")).flatMap(file=>vueExports(file.read()))
+  },
+  editor:{version:1,projectionAnnotations:[component,field],annotations:[component,prop,emit,imported,names,schema,field,expose,optional],callAnnotations:[bind,slot],project}
 }

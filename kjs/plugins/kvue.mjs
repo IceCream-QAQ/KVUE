@@ -2,11 +2,12 @@
 // The original default export remains a Vue object, including across aliases.
 export default {
   name:"kvue",
-  projectExports({files}) {
-    return files.filter(f=>f.file.endsWith("KVueGenerated.kt")).flatMap(file=>vueExports(file.read()))
-  },
   projectDsl,
-  dslOwner(name) { return /^([A-Z]\w*?)(Vue|Node|Instance)$/.exec(name)?.[1] },
+  dslOwner(name,ctx) {
+    const owner=/^([A-Z]\w*?)(Vue|Node|Instance)$/.exec(name)?.[1]
+    if(owner && ctx && !ctx.exports.has(owner) && defaultName(ctx.module)===owner) return "default"
+    return owner
+  },
   lowerings:{
     render:{
       adapter:"com.IceCreamQAQ.KVUE.kjs.render",
@@ -28,14 +29,14 @@ export default {
         const fn=["function","",...args,["kotlin","com.IceCreamQAQ.KVUE.vdom.RenderFun"]]
         return {
           name:"slot"+name.split(/[-:]/).map(capital).join(""),key:"slot:"+name,optional,
-          type:optional && symbol.module.startsWith("npm.") ? ["nullable","",fn] : fn
+          type:optional ? ["nullable","",fn] : fn
         }
       })
       const ref=vue.expose ? [{name:"onExpose",key:"ref",optional:true,
         type:["function","",["nullable","",vue.expose],["void",""]]}] : []
-      const props=symbol.module.startsWith("npm.")?vue.props.map(p=>({
+      const props=vue.props.map(p=>({
         ...p,name:argumentName(p.name),type:flag(p)?["nullable","",p.type]:p.type
-      })):vue.props
+      }))
       return {operation:"render",generics:vue.generics,parameters:[...props,...handlers,...ref,...slots]}
     }
   },
@@ -159,10 +160,16 @@ const nullable=t=>t[0]==="nullable"?t:["nullable","",t]
 const unique=(used,key,suffix)=>{while(used.has(key))key+=suffix;used.add(key);return key}
 const voidType=["void",""],unknown=["unknown",""]
 
+function defaultName(module) {
+  const base=module.replace(/\.[Vv][Uu][Ee]$/,"").split(/[./]/).at(-1)
+  return base.split(/[-_]/).filter(Boolean).map(upper).join("")
+}
+
 // Build type data only. A component contributes no Kotlin or JS source.
 function projectDsl(symbol,{packageName,kotlin}) {
-  const vue=symbol.metadata?.vue, name=symbol.export
-  if (!vue || !symbol.module.startsWith("npm.") || !id(name)) return
+  const vue=symbol.metadata?.vue
+  const name=symbol.export==="default"?defaultName(symbol.module):symbol.export
+  if (!vue || !id(name)) return
   const vars=vue.generics.map(g=>g.name)
   const args=vars.map(n=>["param",n])
   const exported=n=>kotlin(symbol.module+"."+n,...args)

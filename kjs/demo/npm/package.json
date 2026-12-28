@@ -9,6 +9,7 @@
     "vue": "3.5.44"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.2",
     "@evil-kt/kjs": "file:./kjs.tgz",
     "playwright-core": "1.56.1",
     "typescript": "6.0.3",

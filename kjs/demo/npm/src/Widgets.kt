@@ -6,10 +6,14 @@ import com.IceCreamQAQ.KVUE.annotation.Prop
 import com.IceCreamQAQ.KVUE.kvui.span
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.`sample-controls`.Action as Button
+import npm.`sample-controls`.default as DefaultButton
 import npm.`sample-controls`.TextBox
 import npm.`sample-controls`.Toggle
 import npm.`sample-controls`.Field
 import com.IceCreamQAQ.KVUE.vdom.knode.css
+import `components/ShelfGrid.vue`.default as LocalGrid
+import `components/ShelfGrid.vue`.ShelfGridVue
+import com.IceCreamQAQ.KVUE.kvui.button
 import npm.`sample-controls`.Grid as Table
 import npm.`sample-controls`.GridVue
 import com.IceCreamQAQ.KVUE.vdom.SlotContent
@@ -34,6 +38,8 @@ class Widgets : Component() {
     private var clearable by ref<String?>("old")
     private var optional by ref<String?>("saved")
     private var picked by ref("")
+    private var selected by ref(books.first())
+    private val handle = ShelfGridVue.ref<Book>()
     private val cell = SlotContent<GridVue.SlotScopes.cell<Book>> { span(row.title + index.toInt()) }
     private var visible by ref(false)
     private var enabled by ref(true)
@@ -46,6 +52,7 @@ class Widgets : Component() {
         }.slot("extra", RenderFun { span("extra") }).css { +"primary" }
             .onClick(click).onClick { check(form.text == it) }.ref(button)
         Button(label = "compat", slotDefault = { RenderFun { span("ible") } })
+        keep(DefaultButton)(label = "from") { span(" default") }.css { +"default-action" }
         Field(vModel = form.text,
             onExpose = { if (it == null) released = true else { released = false; it.focus() } })
         TextBox(vModel = form.text)
@@ -60,6 +67,18 @@ class Widgets : Component() {
             slotCell = { cell -> RenderFun { span(cell.row.penName) } })
             .onSelect { check(it.penName == picked) }
         span(picked, id = "picked")
+        val local = keep(LocalGrid)
+        local(rows = books, key = "local", vModel = selected) {
+            slots.item {
+                val previousTitle = previous?.title ?: "-"
+                button(row.title + "/" + info.current.title + "/" + previousTitle, onClick = { select() })
+            }
+            slots.footer { span("local:" + count.toInt()) }
+        }.onSelect { picked = it.title }.ref(handle)
+        span(selected.title, id = "selected")
+        button("first", id = "first-local", onClick = { picked = handle.value!!.first().title })
+        local(rows = authors, modelValue = authors.first(),
+            slotItem = { author -> RenderFun { span(author.row.penName) } })
         Choice(options = options, multiple = false, modelValue = choice, onUpdateModelValue = { choice = it })
         Choice(options = options, multiple = true, modelValue = many, onUpdateModelValue = { many = it })
         Choice(options = empty, multiple = false, modelValue = clearable, onUpdateModelValue = { clearable = it })

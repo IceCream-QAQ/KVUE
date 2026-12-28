@@ -1,2 +1,3 @@
 import {kotlinJs} from "@evil-kt/kjs/vite"
-export default {plugins:[kotlinJs()], optimizeDeps:{include:["vue"]}}
+import vue from "@vitejs/plugin-vue"
+export default {plugins:[vue(),kotlinJs()], optimizeDeps:{include:["vue"]}}
