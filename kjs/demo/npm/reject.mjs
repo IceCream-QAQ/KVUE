@@ -9,6 +9,7 @@ import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.\`sample-controls\`.CamelFirst
 import \`components/ShelfGrid.vue\`.default as LocalGrid
 import \`components/ShelfGrid.vue\`.ShelfGridVue
+import npm.\`sample-controls\`.CamelFirstVue
 import npm.\`sample-controls\`.Grid
 import npm.\`sample-controls\`.GridVue
 import npm.\`sample-controls\`.Choice
@@ -31,6 +32,7 @@ private fun RenderGroup.invalidModel(lock:Locked) {
     Field(vModel=writable,onUpdateModelValue={})
 }
 fun RenderGroup.invalid() {
+    CamelFirstVue.ref().value?.internal()
     CamelFirst(ariaLabel = 1, ariaLabelProp = "bad")
     CamelFirst(ariaLabel = "a", ariaLabelProp = 1, onClick = 1)
     CamelFirst(ariaLabel = "a", ariaLabelProp = 1, content = "bad")
@@ -86,7 +88,7 @@ try {
   const diagnostics=result.stdout+"\n"+result.stderr
   assert.notEqual(result.status,0)
   for (const [i,line] of cases.split("\n").entries()) {
-    if (/^    (?:\w+\(|GridVue\.)|^fun outside/.test(line)) assert.ok(diagnostics.includes("Reject.kt:"+(i+1)+":"),diagnostics)
+    if (/^    (?:\w+\(|GridVue\.|CamelFirstVue\.)|^fun outside/.test(line)) assert.ok(diagnostics.includes("Reject.kt:"+(i+1)+":"),diagnostics)
   }
   console.log("PASS missing props, wrong types, callbacks, instance and render context")
 } finally { unlinkSync(path) }

@@ -8,7 +8,12 @@ type Wire<P> = new () => {
   $emit: (event: "click", value: string) => void
   $slots: { default?(): VNode[] }
 }
-export declare const CamelFirst: Wire<{ariaLabel: string, "aria-label": number}>
+// A constrained callable may coexist with a concrete Vue constructor.
+// Its internal expose signature must not replace the selected instance.
+export declare const CamelFirst: Wire<{ariaLabel: string, "aria-label": number}> &
+  (<T extends readonly unknown[]>(props: {data:T}) => VNode & {
+    __ctx?: {props:{data:T},emit:{},slots:{},expose(instance:{internal():T}):void}
+  })
 export declare const DashFirst: Wire<{"aria-label": string, ariaLabel: number}>
 export declare const Action: new () => {
   $props: {label: string, disabled?: boolean}
