@@ -13,9 +13,12 @@ import npm.`sample-controls`.Action as Button
 
 // 在 RenderFun 内
 val action = keep(Button)
-action(label = "保存", onClick = { message = it },
-    slotDefault = { RenderFun { span("提交") } })
+action(label = "保存", key = "save") { span("提交") }
+    .css { +"primary" }
+    .onClick { message = it }
 ```
+
+宿主支持 [FIR 作用域](https://github.com/evil-kt/kjs/pull/161) 和[可选输入](https://github.com/evil-kt/kjs/pull/162) 时，适配器为每个导出提供作用域和成员信息，所有组件共享同一组运行时函数。尾随块提供默认内容，旧的 `slotDefault` 仍然可用。`ActionVue.definition.vue` 与原始导出相同，`ActionVue.ref()` 可交给节点的 `.ref(...)`。可选属性接受 `provided(value)` 及其局部只读别名，`OptionalProp.Omitted` 不生成键，明确传入的 `undefined` 会保留键。
 
 适配器检查构造签名中的 `$props`、`$emit` 与 `$slots`，把公开实例方法投影给可空的 `onExpose`。原始 Vue 对象由模块直接导出，普通函数保持原有调用方式。只对无法投影的字段使用宽类型，并在组件元数据的 `vue.widened` 中记录对应 TS 类型。当前不提供模板编译或完整的 Vue 类型检查。
 

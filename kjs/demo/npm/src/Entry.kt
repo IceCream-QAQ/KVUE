@@ -6,6 +6,12 @@ import com.IceCreamQAQ.KVUE.ref
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.`sample-controls`.Action
 
+import npm.`sample-controls`.ActionVue
+
+internal val button = ActionVue.ref()
+fun hasButton() = button.value != null
+fun definition(): dynamic = ActionVue.definition.vue
+
 internal var released = false
 
 class FormState {

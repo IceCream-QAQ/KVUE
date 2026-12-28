@@ -7,6 +7,7 @@ import com.IceCreamQAQ.KVUE.kvui.span
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.`sample-controls`.Action as Button
 import npm.`sample-controls`.Field
+import com.IceCreamQAQ.KVUE.vdom.knode.css
 import npm.`sample-controls`.Grid as Table
 import npm.`sample-controls`.Choice
 import npm.`sample-controls`.Defaults
@@ -32,8 +33,13 @@ class Widgets : Component() {
     private var picked by ref("")
     override val body = RenderFun {
         val action = keep(Button)
-        action(label = upper(form.text), onClick = { form.count++; form.text = it },
-            slotDefault = { RenderFun { span("Clicks: "); span(form.count.toString()) } })
+        val click: (String) -> Unit = { form.count++; form.text = it }
+        action(label = upper(form.text), key = "primary", onClick = click) {
+            span("Clicks: ")
+            span(form.count.toString())
+        }.slot("extra", RenderFun { span("extra") }).css { +"primary" }
+            .onClick(click).onClick { check(form.text == it) }.ref(button)
+        Button(label = "compat", slotDefault = { RenderFun { span("ible") } })
         Field(modelValue = form.text, onUpdateModelValue = { form.text = it },
             onExpose = { if (it == null) released = true else { released = false; it.focus() } })
         val table = keep(Table)
@@ -51,6 +57,9 @@ class Widgets : Component() {
         val style = "outline"
         var calls = 0
         fun next(): String { calls++; return "" }
+        val stored = provided("outline")
+        Defaults(id = "stored", variant = keep(stored))
+        Defaults(id = "skip", variant = OptionalProp.Omitted)
         Defaults(id = "omitted")
         Defaults(id = "undefined", variant = kotlin.js.undefined)
         Defaults(id = "null", variant = null)
