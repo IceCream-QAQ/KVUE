@@ -135,7 +135,7 @@ function projectDsl(symbol,{packageName,kotlin}) {
   const body=name+"Content", ns=name+"Slots", result=name+"Node", instance=name+"Instance"
   const ref=kotlin(runtime+".ComponentRef",exported(instance))
   const scopes=[],slotMethods=[],methods=[],writes=[]
-  const members=new Set()
+  const members=new Set(), provisions=[]
   for(const slot of vue.slots) {
     const key=slot.name.replace(/[-:](\w)/g,(_,s)=>s.toUpperCase())
     if(!id(key))continue
@@ -152,8 +152,11 @@ function projectDsl(symbol,{packageName,kotlin}) {
     scopes.push({name:type,base:dom+"SlotScope",parameters:vars,members:props,
       sam:{type:dom+"SlotContent",factory:entry("slotBlock")}})
     const receiver=local(type)
+    const parameter="slot"+slot.name.split(/[-:]/).map(upper).join("")
+    provisions.push({parameter,scope:ns,method:fn})
+    const block=kotlin(dom+"SlotContent",receiver)
     slotMethods.push({name:fn,returns:voidType,adapter:entry("namedSlot"),key:slot.name,
-      parameters:[{name:"content",type:nullable(kotlin(dom+"SlotContent",receiver))}]})
+      parameters:[{name:"content",type:slot.optional?nullable(block):block}]})
   }
   const callbacks=[...vue.props.filter(flag),...vue.events.map(e=>({
     name:"on"+e.name.split(/[-:]/).map(upper).join(""),key:"on"+upper(e.name),
@@ -193,5 +196,6 @@ function projectDsl(symbol,{packageName,kotlin}) {
     samFactories:{[dom+"RenderFun"]:entry("renderBlock")},
     inputBox:{type:runtime+".OptionalProp",factory:runtime+".provided",omitted:runtime+".OptionalProp.Omitted"},
     parameters:[{name:"key",type:unknown,optional:true}],
+    content:{members:provisions,body:vue.slots.some(s=>s.name==="default")?"slotDefault":undefined},
     trailing:{name:"content",key:"dsl:content",optional:true,type:kotlin(dom+"ComponentContent",local(body))}}
 }
