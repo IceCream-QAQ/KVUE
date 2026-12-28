@@ -2,6 +2,8 @@
 // The original default export remains a Vue object, including across aliases.
 export default {
   name:"kvue",
+  projectDsl,
+  dslOwner(name) { return /^([A-Z]\w*?)(Vue|Node|Instance)$/.exec(name)?.[1] },
   lowerings:{
     render:{
       adapter:"com.IceCreamQAQ.KVUE.kjs.render",
@@ -19,35 +21,177 @@ export default {
         name:"on"+name.split(/[-:]/).map(capital).join(""),key:"on"+capital(name),
         optional:true,type:["function","",...args,["void",""]]
       }))
-      const slots=vue.slots.map(({name,args,optional})=>({
-        name:"slot"+name.split(/[-:]/).map(capital).join(""),key:"slot:"+name,optional,
-        type:["function","",...args,["kotlin","com.IceCreamQAQ.KVUE.vdom.RenderFun"]]
-      }))
+      const slots=vue.slots.map(({name,args,optional})=>{
+        const fn=["function","",...args,["kotlin","com.IceCreamQAQ.KVUE.vdom.RenderFun"]]
+        return {
+          name:"slot"+name.split(/[-:]/).map(capital).join(""),key:"slot:"+name,optional,
+          type:optional && symbol.module.startsWith("npm.") ? ["nullable","",fn] : fn
+        }
+      })
       const ref=vue.expose ? [{name:"onExpose",key:"ref",optional:true,
         type:["function","",["nullable","",vue.expose],["void",""]]}] : []
-      return {operation:"render",generics:vue.generics,parameters:[...vue.props,...handlers,...ref,...slots]}
+      const props=symbol.module.startsWith("npm.")?vue.props.map(p=>({
+        ...p,name:argumentName(p.name),type:flag(p)?["nullable","",p.type]:p.type
+      })):vue.props
+      return {operation:"render",generics:vue.generics,parameters:[...props,...handlers,...ref,...slots]}
     }
   },
   kotlin:`package com.IceCreamQAQ.KVUE.kjs
 
-import com.IceCreamQAQ.KVUE.vdom.RenderGroup
-import com.IceCreamQAQ.KVUE.vdom.RenderFun
+import com.IceCreamQAQ.KVUE.ComponentInstance
+import com.IceCreamQAQ.KVUE.ComponentRef
+import com.IceCreamQAQ.KVUE.JsComponentDefinition
+import com.IceCreamQAQ.KVUE.annotation.SlotDeclaration
+import com.IceCreamQAQ.KVUE.annotation.VBind
+import com.IceCreamQAQ.KVUE.vdom.*
 import com.IceCreamQAQ.KVUE.vdom.knode.ElementNode
 import dev.kjs.jsinfer
 
+// All projections use these same operations. No per-export adapter is compiled.
+internal fun renderBlock(block: RenderGroup.() -> Unit) = RenderFun(block)
+internal fun contentBlock(block: ComponentContentScope.() -> Unit) = ComponentContent<ComponentContentScope>(block)
+internal fun slotBlock(block: SlotScope.() -> Unit) = SlotContent<SlotScope>(block)
+
+@SlotDeclaration
+internal fun namedSlot(scope: ComponentContentScope, key: String, block: SlotContent<SlotScope>?) {
+    if (block != null) scope.slot(key, block)
+}
+internal fun readSlot(scope: SlotScope, key: String): dynamic = scope.slotProp<Any?>(key)
+internal fun event(node: ElementNode, key: String, handler: Any): ElementNode =
+    node.apply { listener(key, handler) }
+internal fun callback(node: ElementNode, key: String, handler: Any): ElementNode =
+    node.apply { appendCallback(key, handler) }
+internal fun attach(node: ElementNode, ref: ComponentRef<*>): ElementNode =
+    node.apply { componentRef(ref) }
+internal fun definition(component: jsinfer, label: String) = JsComponentDefinition(component, label)
+internal fun reference(component: jsinfer) = ComponentRef(::ComponentInstance)
+internal fun invokeExposed(instance: ComponentInstance, name: String, vararg args: Any?): dynamic {
+    val proxy = instance.asDynamic()
+    return proxy[name].apply(proxy, args)
+}
+internal fun <V> bind(props: dynamic, valueKey: String, eventKey: String,
+    @VBind(prop="value",event="change") target: Any? = null,
+    value: Any? = null, change: ((V)->Unit)? = null) {
+    checkNotNull(change) { "The framework binding transform did not run" }
+    props[valueKey] = value
+    props[eventKey] = change
+}
+
 internal fun render(component: jsinfer, group: RenderGroup, props: dynamic): ElementNode {
     val node = ElementNode(component)
+    configure(node, props)
+    val content = props["dsl:content"].unsafeCast<ComponentContent<ComponentContentScope>?>()
+    if (content != null) bindComponentContent(node, content, ::ComponentContentScope)
+    group.addElement(node)
+    return node
+}
+
+internal fun configure(node: ElementNode, props: dynamic) {
     for (key in js("Object.keys")(props).unsafeCast<Array<String>>()) {
+        if (key == "dsl:content") continue
         if (key.startsWith("slot:")) {
             val callback = props[key]
+            if (callback == null) continue
             node.slot(key.removePrefix("slot:")) {
                 val block = callback(slotProps).unsafeCast<RenderFun>()
                 with(block) { (this@slot as RenderGroup).invoke() }
             }
-        } else node.property(key, props[key])
+        } else {
+            val input: Any? = props[key]
+            when {
+                input is com.IceCreamQAQ.KVUE.OptionalProp.Value<*> -> node.property(key, input.value)
+                input === com.IceCreamQAQ.KVUE.OptionalProp.Omitted -> continue
+                else -> node.property(key, input)
+            }
+        }
     }
-    group.addElement(node)
-    return node
 }
 `
+}
+
+const runtime="com.IceCreamQAQ.KVUE"
+const entry=name=>runtime+".kjs."+name
+const dom=runtime+".vdom."
+const upper=s=>s[0].toUpperCase()+s.slice(1)
+const id=s=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(s)
+const argumentName=s=>s==="content"?"contentProp":s
+const flag=p=>p.optional&&/^on[A-Z]/.test(p.name)&&p.type[0]==="function"
+const nullable=t=>t[0]==="nullable"?t:["nullable","",t]
+const unique=(used,key,suffix)=>{while(used.has(key))key+=suffix;used.add(key);return key}
+const voidType=["void",""],unknown=["unknown",""]
+function eraseFree(t){
+  if(t[0]==="param")return unknown
+  return [t[0],t[1],...t.slice(2).map(eraseFree)]
+}
+
+// Build type data only. A component contributes no Kotlin or JS source.
+function projectDsl(symbol,{packageName,kotlin}) {
+  const vue=symbol.metadata?.vue, name=symbol.export
+  if (!vue || !symbol.module.startsWith("npm.") || !id(name)) return
+  const vars=vue.generics.map(g=>g.name)
+  const args=vars.map(n=>["param",n])
+  const local=n=>kotlin(packageName+"."+n,...args)
+  const exported=n=>kotlin(symbol.module+"."+n)
+  const body=name+"Content", ns=name+"Slots", result=name+"Node", instance=name+"Instance"
+  const ref=kotlin(runtime+".ComponentRef",exported(instance))
+  const scopes=[],slotMethods=[],methods=[],writes=[]
+  const members=new Set()
+  for(const slot of vue.slots) {
+    const key=slot.name.replace(/[-:](\w)/g,(_,s)=>s.toUpperCase())
+    if(!id(key))continue
+    const fn=unique(members,key,"Slot")
+    const record=slot.args[0]
+    const fields=new Set(["slotProps","slotProp","render","addElement","addVNode","slot"])
+    const props=record?.[0]==="record"?record.slice(2).flatMap(([mode,field,t])=>{
+      const normalized=field.replace(/^\$/,"")
+      if(!id(normalized))return []
+      return [{name:unique(fields,normalized,"Prop"),returns:mode.endsWith("?")?nullable(t):t,
+        adapter:entry("readSlot"),key:field}]
+    }):[]
+    const type=name+"Slot"+upper(fn)
+    scopes.push({name:type,base:dom+"SlotScope",parameters:vars,members:props,
+      sam:{type:dom+"SlotContent",factory:entry("slotBlock")}})
+    const receiver=local(type)
+    slotMethods.push({name:fn,returns:voidType,adapter:entry("namedSlot"),key:slot.name,
+      parameters:[{name:"content",type:nullable(kotlin(dom+"SlotContent",receiver))}]})
+  }
+  const callbacks=[...vue.props.filter(flag),...vue.events.map(e=>({
+    name:"on"+e.name.split(/[-:]/).map(upper).join(""),key:"on"+upper(e.name),
+    type:["function","",...e.args,voidType]
+  }))]
+  for(const cb of callbacks){
+    const event=cb.key.startsWith("onUpdate:")||vue.events.some(e=>"on"+upper(e.name)===cb.key)
+    methods.push({name:cb.name,returns:exported(result),key:cb.key,adapter:entry(event?"event":"callback"),
+      parameters:[{name:"handler",type:eraseFree(cb.type)}]})
+    const match=/^onUpdate:(.+)$/.exec(cb.key)
+    if(!match||cb.type.length!==4)continue
+    const prop=vue.props.find(p=>p.optional && p.key===match[1])
+    if(!prop)continue
+    const value=argumentName(prop.name)
+    for(const input of ["bind"+upper(value),...(value==="modelValue"?["vModel"]:[])])
+      if(!vue.props.some(p=>p.name===input))writes.push({name:input,value,change:cb.name})
+  }
+  methods.push({name:"ref",returns:exported(result),adapter:entry("attach"),
+    parameters:[{name:"target",type:ref}]})
+  const exposed=[]
+  for(const [,field,t] of vue.expose?.slice(2)??[]) {
+    if(!id(field)||t[0]!=="function")continue
+    exposed.push({name:field,returns:eraseFree(t.at(-1)),adapter:entry("invokeExposed"),key:field,
+      parameters:t.slice(2,-1).map((v,i)=>({name:"p"+i,type:eraseFree(v)}))})
+  }
+  scopes.push(
+    {name:body,base:dom+"ComponentContentScope",parameters:vars,
+      sam:{type:dom+"ComponentContent",factory:entry("contentBlock"),preserveAnnotation:runtime+".annotation.SlotDeclaration"},
+      members:[{name:"slots",returns:local(ns)}]},
+    {name:ns,base:dom+"ComponentContentScope",parameters:vars,members:slotMethods},
+    {name:instance,base:runtime+".ComponentInstance",exported:true,members:exposed},
+    {name:name+"Vue",base:"dev.kjs.jsinfer",exported:true,object:true,members:[
+      {name:"definition",returns:kotlin(runtime+".JsComponentDefinition"),adapter:entry("definition"),key:symbol.runtime+":"+name},
+      {name:"ref",returns:ref,adapter:entry("reference"),parameters:[]}]},
+    {name:result,base:dom+"knode.ElementNode",exported:true,returnsSelf:["slot"],members:methods})
+  return {scopes,result,adapter:entry("render"),writer:entry("bind"),writes,
+    samFactories:{[dom+"RenderFun"]:entry("renderBlock")},
+    inputBox:{type:runtime+".OptionalProp",factory:runtime+".provided",omitted:runtime+".OptionalProp.Omitted"},
+    parameters:[{name:"key",type:unknown,optional:true}],
+    trailing:{name:"content",key:"dsl:content",optional:true,type:kotlin(dom+"ComponentContent",local(body))}}
 }
