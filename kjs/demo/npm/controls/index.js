@@ -9,6 +9,15 @@ export const Field={
   methods:{focus(){this.$el.focus()}},
   render(){return h("input",{value:this.modelValue,onInput:e=>this.$emit("update:modelValue",e.target.value)})}
 }
+export const Toggle={
+  props:["modelValue","visible"],emits:["update:modelValue","update:visible"],
+  render() {
+    return h("button",{id:"toggle",onClick:()=>{
+      this.$emit("update:modelValue",this.modelValue ? 0 : "false")
+      this.$emit("update:visible",!this.visible)
+    }},[typeof this.modelValue,this.modelValue,this.visible].join("|"))
+  }
+}
 export function upper(text){return text.toUpperCase()}
 export const Defaults={
   props:{

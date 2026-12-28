@@ -6,6 +6,7 @@ import com.IceCreamQAQ.KVUE.annotation.Prop
 import com.IceCreamQAQ.KVUE.kvui.span
 import com.IceCreamQAQ.KVUE.vdom.RenderFun
 import npm.`sample-controls`.Action as Button
+import npm.`sample-controls`.Toggle
 import npm.`sample-controls`.Field
 import com.IceCreamQAQ.KVUE.vdom.knode.css
 import npm.`sample-controls`.Grid as Table
@@ -31,6 +32,8 @@ class Widgets : Component() {
     private var clearable by ref<String?>("old")
     private var optional by ref<String?>("saved")
     private var picked by ref("")
+    private var visible by ref(false)
+    private var enabled by ref(true)
     override val body = RenderFun {
         val action = keep(Button)
         val click: (String) -> Unit = { form.count++; form.text = it }
@@ -40,8 +43,9 @@ class Widgets : Component() {
         }.slot("extra", RenderFun { span("extra") }).css { +"primary" }
             .onClick(click).onClick { check(form.text == it) }.ref(button)
         Button(label = "compat", slotDefault = { RenderFun { span("ible") } })
-        Field(modelValue = form.text, onUpdateModelValue = { form.text = it },
+        Field(vModel = form.text,
             onExpose = { if (it == null) released = true else { released = false; it.focus() } })
+        Toggle(bindModelValue = enabled, bindVisible = visible)
         val table = keep(Table)
         table(data = books, rowKey = "title",
             onSelect = { check(it === books.first { b -> b.title == it.title }); picked = it.title },
@@ -64,7 +68,7 @@ class Widgets : Component() {
         Defaults(id = "undefined", variant = kotlin.js.undefined)
         Defaults(id = "null", variant = null)
         Defaults(id = "supplied", variant = style, enabled = false, amount = 0, text = next(),
-            modelValue = optional, onUpdateModelValue = { optional = it })
+            bindModelValue = optional)
         check(calls == 1)
     }
 }

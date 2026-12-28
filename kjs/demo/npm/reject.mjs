@@ -12,6 +12,20 @@ import npm.\`sample-controls\`.Defaults
 import dev.kjs.jsObject
 import npm.\`sample-controls\`.Action
 import npm.\`sample-controls\`.Field
+private class Locked {
+    var value=""
+        private set
+}
+private fun RenderGroup.invalidModel(lock:Locked) {
+    var writable="a"
+    val frozen="b"
+    Field()
+    Field(vModel=frozen)
+    Field(bindModelValue=lock.value)
+    Field(vModel=writable,bindModelValue=writable)
+    Field(vModel=writable,modelValue=writable)
+    Field(vModel=writable,onUpdateModelValue={})
+}
 fun RenderGroup.invalid() {
     Action()
     Defaults()

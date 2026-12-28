@@ -10,6 +10,16 @@ export declare const Field: new () => {
   $slots: {}
   focus(): void
 }
+export declare const Toggle: new () => {
+  $props: {
+    modelValue: boolean | string | number
+    "onUpdate:modelValue"?: (value: boolean | string | number) => void
+    visible: boolean
+    "onUpdate:visible"?: (value: boolean) => void
+  }
+  $slots: {}
+  $emit: (event: "update:visible", value: boolean) => void
+}
 export declare function upper(text: string): string
 export declare const Defaults: new () => {
   $props: {
