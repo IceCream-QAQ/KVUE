@@ -65,6 +65,8 @@ internal fun attach(node: ElementNode, ref: ComponentRef<*>): ElementNode =
     node.apply { componentRef(ref) }
 internal fun definition(component: jsinfer, label: String) = JsComponentDefinition(component, label)
 internal fun reference(component: jsinfer) = ComponentRef(::ComponentInstance)
+internal fun field(instance: ComponentInstance, name: String): dynamic = instance.asDynamic()[name]
+internal fun updateField(instance: ComponentInstance, name: String, value: Any?) { instance.asDynamic()[name] = value }
 internal fun invokeExposed(instance: ComponentInstance, name: String, vararg args: Any?): dynamic {
     val proxy = instance.asDynamic()
     return proxy[name].apply(proxy, args)
@@ -119,10 +121,6 @@ const flag=p=>p.optional&&/^on[A-Z]/.test(p.name)&&p.type[0]==="function"
 const nullable=t=>t[0]==="nullable"?t:["nullable","",t]
 const unique=(used,key,suffix)=>{while(used.has(key))key+=suffix;used.add(key);return key}
 const voidType=["void",""],unknown=["unknown",""]
-function eraseFree(t){
-  if(t[0]==="param")return unknown
-  return [t[0],t[1],...t.slice(2).map(eraseFree)]
-}
 
 // Build type data only. A component contributes no Kotlin or JS source.
 function projectDsl(symbol,{packageName,kotlin}) {
@@ -130,9 +128,9 @@ function projectDsl(symbol,{packageName,kotlin}) {
   if (!vue || !symbol.module.startsWith("npm.") || !id(name)) return
   const vars=vue.generics.map(g=>g.name)
   const args=vars.map(n=>["param",n])
-  const local=n=>kotlin(packageName+"."+n,...args)
-  const exported=n=>kotlin(symbol.module+"."+n)
-  const body=name+"Content", ns=name+"Slots", result=name+"Node", instance=name+"Instance"
+  const exported=n=>kotlin(symbol.module+"."+n,...args)
+  const host=name+"Vue", body="Content", ns="Slots", result=name+"Node", instance=name+"Instance"
+  const local=n=>exported(host+"."+n)
   const ref=kotlin(runtime+".ComponentRef",exported(instance))
   const scopes=[],slotMethods=[],methods=[],writes=[]
   const members=new Set(), provisions=[]
@@ -148,10 +146,9 @@ function projectDsl(symbol,{packageName,kotlin}) {
       return [{name:unique(fields,normalized,"Prop"),returns:mode.endsWith("?")?nullable(t):t,
         adapter:entry("readSlot"),key:field}]
     }):[]
-    const type=name+"Slot"+upper(fn)
-    scopes.push({name:type,base:dom+"SlotScope",parameters:vars,members:props,
+    scopes.push({name:fn,nestedIn:host+".SlotScopes",base:dom+"SlotScope",parameters:vars,members:props,
       sam:{type:dom+"SlotContent",factory:entry("slotBlock")}})
-    const receiver=local(type)
+    const receiver=local("SlotScopes."+fn)
     const parameter="slot"+slot.name.split(/[-:]/).map(upper).join("")
     provisions.push({parameter,scope:ns,method:fn})
     const block=kotlin(dom+"SlotContent",receiver)
@@ -165,7 +162,7 @@ function projectDsl(symbol,{packageName,kotlin}) {
   for(const cb of callbacks){
     const event=cb.key.startsWith("onUpdate:")||vue.events.some(e=>"on"+upper(e.name)===cb.key)
     methods.push({name:cb.name,returns:exported(result),key:cb.key,adapter:entry(event?"event":"callback"),
-      parameters:[{name:"handler",type:eraseFree(cb.type)}]})
+      parameters:[{name:"handler",type:cb.type}]})
     const match=/^onUpdate:(.+)$/.exec(cb.key)
     if(!match||cb.type.length!==4)continue
     const prop=vue.props.find(p=>p.optional && p.key===match[1])
@@ -177,21 +174,24 @@ function projectDsl(symbol,{packageName,kotlin}) {
   methods.push({name:"ref",returns:exported(result),adapter:entry("attach"),
     parameters:[{name:"target",type:ref}]})
   const exposed=[]
-  for(const [,field,t] of vue.expose?.slice(2)??[]) {
-    if(!id(field)||t[0]!=="function")continue
-    exposed.push({name:field,returns:eraseFree(t.at(-1)),adapter:entry("invokeExposed"),key:field,
-      parameters:t.slice(2,-1).map((v,i)=>({name:"p"+i,type:eraseFree(v)}))})
+  for(const [mode,field,t] of vue.expose?.slice(2)??[]) {
+    if(!id(field))continue
+    if (t[0]==="function") exposed.push({name:field,returns:t.at(-1),adapter:entry("invokeExposed"),key:field,
+      parameters:t.slice(2,-1).map((type,i)=>({name:"p"+i,type}))})
+    else exposed.push({name:field,returns:mode.endsWith("?")?nullable(t):t,adapter:entry("field"),key:field,
+      ...mode.startsWith("var")?{setter:entry("updateField")}:{}})
   }
-  scopes.push(
-    {name:body,base:dom+"ComponentContentScope",parameters:vars,
+  scopes.unshift(
+    {name:host,base:"dev.kjs.jsinfer",exported:true,object:true,members:[
+      {name:"definition",returns:kotlin(runtime+".JsComponentDefinition"),adapter:entry("definition"),key:symbol.runtime+":"+name},
+      {name:"ref",generics:vue.generics,returns:ref,adapter:entry("reference"),parameters:[]}]},
+    {name:"SlotScopes",nestedIn:host,base:"dev.kjs.jsinfer",members:[]},
+    {name:body,nestedIn:host,base:dom+"ComponentContentScope",parameters:vars,
       sam:{type:dom+"ComponentContent",factory:entry("contentBlock"),preserveAnnotation:runtime+".annotation.SlotDeclaration"},
       members:[{name:"slots",returns:local(ns)}]},
-    {name:ns,base:dom+"ComponentContentScope",parameters:vars,members:slotMethods},
-    {name:instance,base:runtime+".ComponentInstance",exported:true,members:exposed},
-    {name:name+"Vue",base:"dev.kjs.jsinfer",exported:true,object:true,members:[
-      {name:"definition",returns:kotlin(runtime+".JsComponentDefinition"),adapter:entry("definition"),key:symbol.runtime+":"+name},
-      {name:"ref",returns:ref,adapter:entry("reference"),parameters:[]}]},
-    {name:result,base:dom+"knode.ElementNode",exported:true,returnsSelf:["slot"],members:methods})
+    {name:ns,nestedIn:host,base:dom+"ComponentContentScope",parameters:vars,members:slotMethods},
+    {name:instance,base:runtime+".ComponentInstance",parameters:vars,exported:true,members:exposed},
+    {name:result,base:dom+"knode.ElementNode",parameters:vars,exported:true,returnsSelf:["slot"],members:methods})
   return {scopes,result,adapter:entry("render"),writer:entry("bind"),writes,
     samFactories:{[dom+"RenderFun"]:entry("renderBlock")},
     inputBox:{type:runtime+".OptionalProp",factory:runtime+".provided",omitted:runtime+".OptionalProp.Omitted"},

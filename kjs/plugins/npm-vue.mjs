@@ -163,10 +163,19 @@ export default {
       scopes.push({name:p.name,optional:optional(p),args:calls[0].parameters.map(arg=>readable(read(arg)))})
     }
     const methods=[]
-    for (const p of component?.getProperties() ?? []) {
+    const exposed=generic && scope.getProperty("expose")
+    const signature=exposed && checker.getNonNullableType(read(exposed)).getCallSignatures()[0]
+    const instance=signature?.parameters.length===1 ? read(signature.parameters[0]) : component
+    for (const p of instance?.getProperties() ?? []) {
       if (!safe(p.name) || props.getProperty(p.name) || p.name.startsWith("_")) continue
-      const method=read(p)
-      if (method.getCallSignatures().length===1) methods.push(["val",p.name,convert(method)])
+      const value=read(p)
+      if (value.getCallSignatures().length===1) methods.push(["val",p.name,convert(value)])
+      else if (p.declarations?.length && !value.getCallSignatures().length) {
+        const writable=p.declarations.some(d=>ts.isSetAccessorDeclaration(d) ||
+          (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) &&
+          !(ts.getCombinedModifierFlags(d)&ts.ModifierFlags.Readonly))
+        methods.push([(writable?"var":"val")+(optional(p)?"?":""),p.name,fieldType(p)])
+      }
     }
     const expose=methods.length?["record","",...methods]:undefined
     const common={props:fields,events,slots:scopes,expose}
