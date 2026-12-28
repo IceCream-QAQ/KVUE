@@ -67,7 +67,7 @@ export default {
       if (depth<3 && calls.length===1 && !calls[0].typeParameters?.length) {
         const call=calls[0]
         const params=parameters(call.parameters)
-        if (params) return ["function","",...params.map(p=>convert(p,depth+1)),convert(call.getReturnType(),depth+1)]
+        if (params) return ["function","",...params.map(p=>depth===0?readable(p,1):convert(p,depth+1)),convert(call.getReturnType(),depth+1)]
       }
       try { return project(checker,t) }
       catch(error) {
@@ -76,21 +76,50 @@ export default {
         return ["unknown",""]
       }
     }
-    const fieldType = p=>{
+    const fieldType = (p,depth=0)=>{
       const t=read(p)
+      const input=v=>(depth===0 ? ctx.projectInput?.(checker,v) : undefined) ?? convert(v,depth)
       if (optional(p) && t.isUnion()) {
         const present=t.types.filter(m=>!(m.flags & ts.TypeFlags.Undefined))
-        if (present.length===1) return convert(present[0])
-        if (!present.some(m=>m.flags & ts.TypeFlags.Null)) return convert(checker.getNonNullableType(t))
+        if (present.length===1) return input(present[0])
+        if (!present.some(m=>m.flags & ts.TypeFlags.Null)) return input(checker.getNonNullableType(t))
       }
-      return convert(t)
+      return input(t)
     }
+    // Preserve both arms of Extract<keyof T, string> | ((x: T) => K).
+    // The accessor is required in the second overload so omission is unique.
+    function keyOrGetter(p) {
+      const t=read(p)
+      if (!generic || !t.isUnion()) return
+      const arms=t.types.filter(v=>!(v.flags & ts.TypeFlags.Undefined))
+      if (arms.length!==2) return
+      const key=arms.find(v=>v.aliasSymbol?.name==="Extract" &&
+        v.aliasSymbol.declarations?.some(d=>ctx.program.isSourceFileDefaultLibrary(d.getSourceFile())))
+      if (!key || !(key.aliasTypeArguments?.[0].flags & ts.TypeFlags.Index) ||
+          !(key.aliasTypeArguments?.[1].flags & ts.TypeFlags.String)) return
+      const row=key.aliasTypeArguments[0].type
+      if (!call.typeParameters.some(t=>t.symbol===row.symbol)) return
+      const getter=arms.find(v=>v!==key)
+      const calls=getter.getCallSignatures()
+      if (calls.length!==1 || calls[0].parameters.length!==1 || read(calls[0].parameters[0]).symbol!==row.symbol) return
+      return {key:["keys","",["param",row.symbol.name]],getter:convert(getter)}
+    }
+    let alternative
     const fields=[]
+    // Vue can declare a prop and a fallthrough HTML attribute with the
+    // same camel spelling. Exact names win, but retain both wire keys.
+    const usedNames=new Set()
     for (const p of checker.getPropertiesOfType(props)) {
       if (reserved.has(p.name) || p.name.startsWith("onVnode")) continue
-      const name=kotlinName(p.name)
+      let name=kotlinName(p.name)
       if (!safe(name)) continue
-      const type=fieldType(p)
+      if (name!==p.name) {
+        while (props.getProperty(name) || usedNames.has(name)) name+="Attr"
+      }
+      usedNames.add(name)
+      const pair=alternative?undefined:keyOrGetter(p)
+      if (pair) alternative={name,type:pair.getter,optional:false,key:p.name}
+      const type=pair?.key ?? fieldType(p)
       if (/^on[A-Z]/.test(name) && type[0]==="function" && type.at(-1)[0]==="dynamic") type[type.length-1]=["void",""]
       fields.push({name,key:p.name,optional:optional(p),type})
     }
@@ -102,24 +131,36 @@ export default {
       if (events.some(e=>e.name===event.value)) throw Error("Overloaded Vue event "+record.export+"."+event.value)
       const payload=parameters(args)
       if (!payload) throw Error("Expected fixed event arguments for "+record.export+"."+event.value)
-      events.push({name:event.value,args:payload.map(p=>convert(p))})
+      events.push({name:event.value,args:payload.map(p=>readable(p,1))})
     }
     const scopes=[]
-    function slotArgument(p) {
-      const scope=read(p)
-      const shape=convert(scope)
-      if (shape[0]!=="unknown" || !scope.getProperties().length || scope.isUnion() ||
-          checker.getIndexInfosOfType(scope).length || scope.getCallSignatures().length) return shape
-      // A complex column descriptor must not erase the independent row field.
-      const fields=scope.getProperties().filter(f=>safe(f.name))
-      return ["record","",...fields.map(f=>[optional(f)?"val?":"val",f.name,fieldType(f)])]
+    // A callback receives a value. Its readable fields can be preserved even
+    // if a sibling has a recursive or heterogeneous type. Never synthesize
+    // write access or merge disjoint branches into a single required shape.
+    function readable(scope,depth=0) {
+      const shape=convert(scope,depth)
+      if (depth>=2 || !["record","unknown"].includes(shape[0]) ||
+          scope.getCallSignatures().length || checker.getIndexInfosOfType(scope).length) return shape
+      if (shape[0]==="record" && !shape.slice(2).some(p=>p[2]?.[0]==="unknown")) return shape
+      const actual=checker.getNonNullableType(scope)
+      if (actual!==scope || checker.isArrayType(scope) || scope.isTypeParameter()) return shape
+      // The common members of primitive unions (e.g. string | number)
+      // describe boxed prototypes. They are not fields of a Vue payload.
+      const scalar=ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike | ts.TypeFlags.BooleanLike |
+        ts.TypeFlags.ESSymbolLike | ts.TypeFlags.BigIntLike
+      if ((scope.isUnion()?scope.types:[scope]).some(t=>t.flags & scalar)) return shape
+      const fields=checker.getPropertiesOfType(scope).filter(f=>safe(f.name) && !f.name.startsWith("__") &&
+        f.declarations?.some(d=>!ctx.program.isSourceFileDefaultLibrary(d.getSourceFile())))
+      if (!fields.length || fields.length>48) return shape
+      return ["record","",...fields.map(f=>[optional(f)?"val?":"val",f.name,
+        depth===0 && !optional(f) ? readable(read(f),depth+1) : fieldType(f,depth+1)])]
     }
     for (const p of checker.getPropertiesOfType(slots)) {
       if (!safe(kotlinName(p.name)) || p.name==="_") continue
       const calls=checker.getNonNullableType(read(p)).getCallSignatures()
       if (!calls.length) continue
       if (calls.length!==1 || calls[0].parameters.length>1) throw Error("Expected one slot scope for "+record.export+"."+p.name)
-      scopes.push({name:p.name,optional:optional(p),args:calls[0].parameters.map(slotArgument)})
+      scopes.push({name:p.name,optional:optional(p),args:calls[0].parameters.map(arg=>readable(read(arg)))})
     }
     const methods=[]
     for (const p of component?.getProperties() ?? []) {
@@ -146,6 +187,10 @@ export default {
       }
     }
     if (switches.size) throw Error("Expected one boolean discriminant for "+record.export)
+    if (alternative) {
+      const variants=[complete(common),complete({...common,props:fields.map(p=>p.name===alternative.name?alternative:p)})]
+      return {valueType:["record",""],metadata:{vue:variants[0],variants}}
+    }
     return {valueType:["record",""],metadata:{vue:complete(common)}}
 
     function complete({props,events,slots,expose}) {
