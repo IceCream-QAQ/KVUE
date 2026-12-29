@@ -111,7 +111,7 @@ Exercise production code and invalid programs to detect binary incompatibilities
 
 ## Gradle plugin
 
-KVUE `0.0.1` is available on Maven Central.\
+Resolve the KVUE `0.0.3` plugin and dependencies from Maven Central.\
 Apply Kotlin Multiplatform and the official KSP plugin explicitly alongside `com.icecreamqaq.kvue`.\
 Configure the [plugin and dependency repositories](./guide/start.md#add-kvue-to-an-existing-project) first.
 
@@ -119,7 +119,7 @@ Configure the [plugin and dependency repositories](./guide/start.md#add-kvue-to-
 plugins {
     kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.icecreamqaq.kvue") version "0.0.1"
+    id("com.icecreamqaq.kvue") version "0.0.3"
 }
 
 kotlin { js { browser(); binaries.executable() } }
@@ -170,7 +170,7 @@ Skip this step for the release on Maven Central.
 For local testing only, put `mavenLocal()` before `mavenCentral()` in both repository lists.
 
 The plugin includes the JS importer.\
-To use HTML elements, add `implementation("com.icecreamqaq.kvue:kvui:0.0.1")` to `jsMain`.\
+To use HTML elements, add `implementation("com.icecreamqaq.kvue:kvui:0.0.3")` to `jsMain`.\
 The precompiled KVUI functions use the same `@VBind` contract as generated components.
 
 ## How bindings compile
@@ -444,7 +444,7 @@ node tools/js-components/generate.cjs --analyze --config tools/js-components/fix
 | `./gradlew :kvue-runtime:jsBrowserTest` | Instances, props, events, slot execution and nullable bindings |
 | `./gradlew :kvui:check` | DOM, forms and generated tag consistency |
 | `./gradlew :js-component-importer:check` | Static JS/TS analysis, external components and real Element Plus bindings |
-| `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.1 jsBrowserDistribution` | Production build of the demo using KVUE 0.0.1. Gradle checks the local demo repository first, then Maven Central. |
+| `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.3 jsBrowserDistribution` | Production build of the demo using KVUE 0.0.3. Gradle checks the local demo repository first, then Maven Central. |
 | `./gradlew -p kvue-gradle-plugin test validatePlugins` | Separate consumer builds, dependency and task ordering, visibility, KSP outputs and configuration cache reuse |
 | `./gradlew -p kvue-idea test buildPlugin verifyIdeaCompatibility` | Four IDE environments, K2 diagnostics, navigation, completion, unsaved edits, real KLIBs, project wizard and Gradle settings |
 

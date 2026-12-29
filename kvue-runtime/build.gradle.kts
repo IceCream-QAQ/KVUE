@@ -24,7 +24,7 @@ kotlin {
             dependencies {
                 api(npm("vue", "3.5.44"))
                 api(kotlin("dom-api-compat"))
-                api("com.evil-kt.kjs:kjs-annotations:0.0.6")
+                api("com.evil-kt.kjs:kjs-annotations:0.0.7")
             }
         }
         jsTest.dependencies { implementation(kotlin("test")) }

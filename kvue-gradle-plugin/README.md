@@ -19,7 +19,7 @@ Each module selects one Kotlin/JS target. An unrecognized compiler version stops
 
 ### Maven Central
 
-[KVUE 0.0.1](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-gradle-plugin/0.0.1) is available on Maven Central. No GitHub credentials or local publication are needed. Gradle resolves the [plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.1) separately from project dependencies. Include `mavenCentral()` in both repository lists. Keep `gradlePluginPortal()` for other plugins.
+Resolve [KVUE 0.0.3](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-gradle-plugin/0.0.3) from Maven Central. No GitHub credentials or local publication are needed. Gradle resolves the [plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.3) separately from project dependencies. Include `mavenCentral()` in both repository lists. Keep `gradlePluginPortal()` for other plugins.
 
 **`settings.gradle.kts`**
 
@@ -52,7 +52,7 @@ Use the project settings above and a Gradle 9.7.1 wrapper. The optional KVUI lib
 plugins {
     kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.icecreamqaq.kvue") version "0.0.1"
+    id("com.icecreamqaq.kvue") version "0.0.3"
 }
 
 kotlin {

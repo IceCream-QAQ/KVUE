@@ -70,7 +70,7 @@ export function verifyDistribution(pkg,graph){
   assert.equal(graph.version,pkg.version,"KVUE version")
   assert.equal(graph.producer.kotlin,"2.3.21","KLIB producer Kotlin")
   assert.equal(graph.producer.kspApi,"2.3.12","KSP processor API")
-  assert.equal(graph.producer.annotations,"0.0.6","kjs-annotations")
+  assert.equal(graph.producer.annotations,"0.0.7","kjs-annotations")
   assert.equal(graph.consumer.kotlin,"2.5.0","kjs consumer Kotlin")
   assert.equal(graph.consumer.ksp,"2.3.15","kjs consumer KSP")
   assert.equal(graph.consumer.compilerPlugin,"kvue-compiler-plugin","kjs compiler plugin variant")

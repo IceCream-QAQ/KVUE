@@ -15,11 +15,11 @@
 
 ## 用项目向导创建应用
 
-1. 从 [`v0.0.1` 的 GitHub Actions 构建](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478)下载 `kvue-idea-<提交号>` 附件。\
+1. 从 [`v0.0.3` 的 GitHub Actions 构建](https://github.com/IceCream-QAQ/KVUE/actions/workflows/ci.yml)下载 `kvue-idea-<提交号>` 附件。\
    若附件已过期，可以从该标签[构建 IDEA 插件](../ide-and-build.md#idea-插件兼容性)。
 2. 解开外层压缩包。\
-   在 IDEA 的插件设置中选择 **Install Plugin from Disk**，安装里面的 `kvue-idea-0.0.1.zip`。
-3. 选择 **新建项目 → KVUE** 和 KVUI 模板，将 **KVUE 版本** 设为 `0.0.1`，**依赖仓库** 选择 **Maven Central**。\
+   在 IDEA 的插件设置中选择 **Install Plugin from Disk**，安装里面的 `kvue-idea-0.0.3.zip`。
+3. 选择 **新建项目 → KVUE** 和 KVUI 模板，将 **KVUE 版本** 设为 `0.0.3`，**依赖仓库** 选择 **Maven Central**。\
    正式版插件默认使用这组设置。
 4. 等待 Gradle 同步，运行 **KVUE 开发服务器**。\
    打开 `App.kt`，试着修改问候语。
@@ -30,7 +30,7 @@
 ## 在已有工程里使用
 
 Gradle 分开解析插件和普通依赖。\
-在 `settings.gradle.kts` 的两个仓库列表中都加入 `mavenCentral()`，让 Gradle 能找到 [KVUE 插件标记](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.1)和运行库。\
+在 `settings.gradle.kts` 的两个仓库列表中都加入 `mavenCentral()`，让 Gradle 能找到 [KVUE 插件标记](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.3)和运行库。\
 保留 `gradlePluginPortal()` 以解析其他插件。
 
 ```kotlin [settings.gradle.kts]
@@ -52,13 +52,13 @@ dependencyResolutionManagement {
 
 在 `build.gradle.kts` 中启用 Kotlin Multiplatform、KSP 和 KVUE。\
 KVUE 会自动添加运行库、处理器和匹配的编译器插件。\
-示例显式添加 [KVUI](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.1)，通过 `kvue.version.get()` 跟随 KVUE 插件版本。
+示例显式添加 [KVUI](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.3)，通过 `kvue.version.get()` 跟随 KVUE 插件版本。
 
 ```kotlin [build.gradle.kts]
 plugins {
     kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.icecreamqaq.kvue") version "0.0.1"
+    id("com.icecreamqaq.kvue") version "0.0.3"
 }
 
 kotlin {

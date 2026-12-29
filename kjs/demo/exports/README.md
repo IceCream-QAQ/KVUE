@@ -1,10 +1,11 @@
 # KVUE 双栈往返验收
 
-从 KVUE 仓库根目录运行。两个 npm 归档和本地 Maven 仓库可以全部使用本次提交的候选产物。kjs 需要包含 [公开值投影](https://github.com/evil-kt/kjs/pull/168)、[泛型成员](https://github.com/evil-kt/kjs/pull/169) 和[空上界修复](https://github.com/evil-kt/kjs/pull/170)。这套验收不执行发布。
+从 KVUE 仓库根目录运行。使用本次构建的 KVUE 归档和 Maven 文件仓库。kjs 0.0.7 已包含 [公开值投影](https://github.com/evil-kt/kjs/pull/168)、[泛型成员](https://github.com/evil-kt/kjs/pull/169) 和[空上界修复](https://github.com/evil-kt/kjs/pull/170)。这套验收不执行发布。
 
 ```sh
 ./gradlew packKjs
-node kjs/demo/exports/run.mjs /path/to/kjs.tgz --roundtrip
+npm pack @evil-kt/kjs@0.0.7 --ignore-scripts
+node kjs/demo/exports/run.mjs ./evil-kt-kjs-0.0.7.tgz --roundtrip
 ```
 
 使用本机 Chrome 或通过 `CHROME_BIN` 指定浏览器。默认使用 Vue 3.5.44、TypeScript 6.0.3 和 vue-tsc 3.3.14。在已有 vue-tsc 的本地环境可以指定 `VUE_TSC` 的模块路径。省略 `--roundtrip` 只运行两个生产端到 Vue 的部分。

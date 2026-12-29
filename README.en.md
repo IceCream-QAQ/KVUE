@@ -25,9 +25,9 @@
 
 KVUE lets you use HTML elements, your own Kotlin components and third-party Vue components in the same `RenderFun`. Kotlin checks calls and bindings at compile time. Vue tracks dependencies, updates the DOM and manages component lifecycles.
 
-## Dual-stack preview for KVUE 0.0.3
+## Dual-stack setup for KVUE 0.0.3
 
-Run `node kjs/dual.mjs --consumers ../kvue-consumers` to verify generic components, scoped slots, events and Vue refs in independent KMP and kjs apps. The script installs kjs 0.0.6 from npm and resolves the matching annotations from Maven Central. Both apps use the same locally built KVUE 0.0.3 artifacts. See the [build guide](kjs/README.md).
+Run `node kjs/dual.mjs --consumers ../kvue-consumers` to verify generic components, scoped slots, events and Vue refs in independent KMP and kjs apps. The script installs kjs 0.0.7 from npm and resolves the matching annotations from Maven Central. Both apps use the same locally built KVUE 0.0.3 artifacts. See the [build guide](kjs/README.md).
 
 ## Write a component
 
@@ -54,10 +54,10 @@ Kotlin Symbol Processing (KSP) generates `GreetingVue`. To mount it, call `creat
 
 ## Run the demo
 
-Set `JAVA_HOME` to **JDK 21** and check out the release. Gradle downloads [KVUE 0.0.1 from Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1) without GitHub credentials or a local build.
+Set `JAVA_HOME` to **JDK 21** and check out the release. Gradle downloads [KVUE 0.0.3 from Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.3) without GitHub credentials or a local build.
 
 ```bash
-git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.3 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 cd KVUE
 ./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
@@ -66,7 +66,7 @@ cd KVUE
 <summary>Windows PowerShell</summary>
 
 ```powershell
-git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.3 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 Set-Location KVUE
 .\gradlew.bat -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
@@ -77,7 +77,7 @@ Open [localhost:5173](http://127.0.0.1:5173). Toggle the switch, focus the input
 
 ## Use KVUE in your own project
 
-For release `0.0.1`, add `mavenCentral()` to both plugin and dependency repositories. See the [Gradle plugin guide](kvue-gradle-plugin/README.md) for the repositories, plugins and dependencies, or [create a project in IntelliJ IDEA](docs/en/new-project.md). The plugin ID and Maven group use lowercase `com.icecreamqaq.kvue`. Kotlin imports use `com.IceCreamQAQ.KVUE`.
+For release `0.0.3`, add `mavenCentral()` to both plugin and dependency repositories. See the [Gradle plugin guide](kvue-gradle-plugin/README.md) for the repositories, plugins and dependencies, or [create a project in IntelliJ IDEA](docs/en/new-project.md). The plugin ID and Maven group use lowercase `com.icecreamqaq.kvue`. Kotlin imports use `com.IceCreamQAQ.KVUE`.
 
 | Topic | What you can do |
 | --- | --- |

@@ -14,7 +14,7 @@
     "vue": "3.5.44"
   },
   "devDependencies": {
-    "@evil-kt/kjs": "0.0.6",
+    "@evil-kt/kjs": "0.0.7",
     "@vitejs/plugin-vue": "6.1.2",
     "jsdom": "26.1.0",
     "typescript": "6.0.3",

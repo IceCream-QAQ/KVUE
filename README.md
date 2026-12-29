@@ -27,9 +27,9 @@
 
 [![KVUE Playground 左侧是 Kotlin 源码，右侧是运行中的 Element Plus 输入框、开关和计数器](.github/assets/playground.png)](#构建文档站)
 
-## KVUE 0.0.3 双栈预览
+## KVUE 0.0.3 双栈接入
 
-运行 `node kjs/dual.mjs --consumers ../kvue-consumers`，在独立的 KMP 和 kjs 工程中验证泛型组件、作用域插槽、事件和 Vue Ref。脚本从 npm 安装 kjs 0.0.6，从 Maven Central 解析同版注解。两端共用本次构建的 KVUE 0.0.3 构件。详见[双栈构建与接入](kjs/README.md)。
+运行 `node kjs/dual.mjs --consumers ../kvue-consumers`，在独立的 KMP 和 kjs 工程中验证泛型组件、作用域插槽、事件和 Vue Ref。脚本从 npm 安装 kjs 0.0.7，从 Maven Central 解析同版注解。两端共用本次构建的 KVUE 0.0.3 构件。详见[双栈构建与接入](kjs/README.md)。
 
 ## 写一个组件
 
@@ -58,10 +58,10 @@ Playground 使用 KVUI `0.0.2` 的[文本简写](kvui/README.md#直接传入文�
 
 ## 快速开始
 
-**[KVUE 0.0.1 已发布到 Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)**，无需 GitHub 令牌或本地打包。
+**[从 Maven Central 获取 KVUE 0.0.3](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.3)**，无需 GitHub 令牌或本地打包。
 
 - **已有 Kotlin/JS 工程**，在插件和普通依赖的仓库列表中都加入 `mavenCentral()`，再按[接入步骤](docs/guide/start.md#在已有工程里使用)启用 KVUE。
-- **新建 IDEA 工程**，在[项目向导](docs/new-project.md)中选择版本 `0.0.1` 和 **Maven Central**。
+- **新建 IDEA 工程**，在[项目向导](docs/new-project.md)中选择版本 `0.0.3` 和 **Maven Central**。
 
 Maven 组名和 Gradle 插件 ID 使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入保留 `com.IceCreamQAQ.KVUE`。
 
@@ -70,7 +70,7 @@ Maven 组名和 Gradle 插件 ID 使用小写的 `com.icecreamqaq.kvue`，Kotlin
 将 `JAVA_HOME` 指向 **JDK 21**，检出正式版并启动 Element Plus 示例。
 
 ```bash
-git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.3 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 cd KVUE
 ./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
@@ -79,7 +79,7 @@ cd KVUE
 <summary>Windows PowerShell</summary>
 
 ```powershell
-git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.3 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 Set-Location KVUE
 .\gradlew.bat -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
