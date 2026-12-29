@@ -92,13 +92,13 @@ gh secret set MAVEN_CENTRAL_PASSWORD --env maven-central
 
 ### 版本和触发方式
 
-[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.2`。推送 `v0.0.2` 或 `v0.0.2-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。发布正式版本后，可以把仓库版本更新为下一个开发版本，测试流水线会自动补齐后缀。
+[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.3`。推送 `v0.0.3` 或 `v0.0.3-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。发布正式版本后，可以把仓库版本更新为下一个开发版本，测试流水线会自动补齐后缀。
 
-[`v0.0.1` 发布流水线](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478)已将正式版发布到 [Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)。下一次发布请使用尚未发布的新版本号。下面以 `0.0.2` 为例，在已通过检查的提交上执行。
+[`v0.0.1` 发布流水线](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478)已将正式版发布到 [Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)。下一次发布请使用尚未发布的新版本号。下面以 `0.0.3` 为例，在已通过检查的提交上执行。
 
 ```bash
-git tag v0.0.2
-git push origin v0.0.2
+git tag -a v0.0.3 -m "KVUE 0.0.3"
+git push origin v0.0.3
 ```
 
 签名作业下载兼容性测试使用的同一个 `kvue-maven` 构建产物。[发布脚本](../tools/central.py) 校验 14 个坐标、POM、源码、Dokka API 文档和校验和，在临时密钥环中签名，然后一次上传一个 ZIP。只有签名步骤接触私钥，只有上传步骤接触 Portal Token。

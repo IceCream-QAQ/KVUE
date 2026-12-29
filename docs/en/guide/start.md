@@ -15,12 +15,12 @@ To analyze third-party JavaScript components in IntelliJ IDEA, make sure the IDE
 
 ## Create an app in IntelliJ IDEA
 
-1. Download the `kvue-idea-<commit>` artifact from the [GitHub Actions build for `v0.0.1`](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478).\
+1. Download the `kvue-idea-<commit>` artifact from the [GitHub Actions build for `v0.0.3`](https://github.com/IceCream-QAQ/KVUE/actions/workflows/ci.yml).\
    If the artifact has expired, [build the IDEA plugin](../ide-and-build.md#idea-compatibility) from that tag.
 2. Extract the outer archive.\
-   Under **Settings → Plugins → Install Plugin from Disk**, select the inner `kvue-idea-0.0.1.zip`.
+   Under **Settings → Plugins → Install Plugin from Disk**, select the inner `kvue-idea-0.0.3.zip`.
 3. Choose **New Project → KVUE** and the KVUI template.\
-   Select version `0.0.1` and **Maven Central**.\
+   Select version `0.0.3` and **Maven Central**.\
    These are the defaults in the release plugin.
 4. Wait for Gradle sync to finish, then run **KVUE 开发服务器** (the development server).\
    Open `App.kt` and try changing the greeting.
@@ -31,7 +31,7 @@ See [Create an IDEA project](../new-project.md) for template and repository opti
 ## Add KVUE to an existing project
 
 Gradle resolves plugins and ordinary dependencies separately.\
-Include `mavenCentral()` in both repository lists in `settings.gradle.kts` so Gradle can find the [KVUE plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.1) and the libraries.\
+Include `mavenCentral()` in both repository lists in `settings.gradle.kts` so Gradle can find the [KVUE plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.3) and the libraries.\
 Keep `gradlePluginPortal()` for other plugins.
 
 ```kotlin [settings.gradle.kts]
@@ -53,14 +53,14 @@ If your module declares dependency repositories in `build.gradle.kts`, include `
 
 Apply the Kotlin Multiplatform, KSP and KVUE plugins.\
 KVUE supplies the runtime, processor and compiler plugin automatically.\
-The example adds [KVUI](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.1) for typed HTML elements.\
+The example adds [KVUI](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvui/0.0.3) for typed HTML elements.\
 `kvue.version.get()` keeps it on the same version as the plugin.
 
 ```kotlin [build.gradle.kts]
 plugins {
     kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.icecreamqaq.kvue") version "0.0.1"
+    id("com.icecreamqaq.kvue") version "0.0.3"
 }
 
 kotlin {

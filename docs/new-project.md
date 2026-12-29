@@ -26,10 +26,10 @@ Element Plus 模板使用 `ElInput`、`ElButton` 和 `ElCard`，同时配置 npm
 
 ### Maven Central
 
-使用 KVUE `0.0.1` 正式版时，选择 **Maven Central**。\
+使用 KVUE `0.0.3` 正式版时，选择 **Maven Central**。\
 向导会在插件和普通依赖的仓库列表中都加入 `mavenCentral()`，无需 GitHub 令牌或本地打包。
 
-如果安装的是带 `-SNAPSHOT` 后缀的 IDEA 插件，请同时将 **KVUE 版本** 改为 `0.0.1`，并将 **依赖仓库** 改为 **Maven Central**。
+如果安装的是带 `-SNAPSHOT` 后缀的 IDEA 插件，请同时将 **KVUE 版本** 改为 `0.0.3`，并将 **依赖仓库** 改为 **Maven Central**。
 
 ### GitHub Packages
 

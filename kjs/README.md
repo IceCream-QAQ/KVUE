@@ -10,7 +10,7 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 [RowPicker](demo/app/src/shared/RowPicker.kt) 使用 `@VueComponent(exportName = "RowPickerComponent")` 公开额外的 Vue 组件值。该名称须与原类和其他 JS 导出区分开。Kotlin 保留 `RowPicker<T>`、`RowPickerVue.definition` 和 `RowPickerVue.ref<T>()`。没有指定公开名的组件不会生成工厂。
 
-- 支持 [projectExports](https://github.com/evil-kt/kjs/pull/168) 的 kjs 工程会在原类的文件模块和包入口导出组件。公开的 0.0.6 尚无此接口。
+- 支持 [projectExports](https://github.com/evil-kt/kjs/pull/168) 的 kjs 工程会在原类的文件模块和包入口导出组件。需要 kjs 0.0.7 或更高的兼容版本。
 - KMP 使用 Kotlin/JS ES 模块输出。在本仓库根目录运行 `node kjs/export-vue.mjs <KSP生成目录> <编译后的入口.mjs> <组件入口.mjs>`。保留原模块及其依赖，发布生成的组件入口和同名 `.d.mts`。相对路径会从组件入口指回原始模块。
 
 两边都从组件模型提取参数、事件、作用域插槽、`@SlotProp` 原名和 `@Expose` 成员。仅运行模块时读取 Vue 定义。当前处理常用标量、泛型变量、数组、Promise 与函数，不能安全表达的类型为 `unknown`。
@@ -27,7 +27,7 @@ const rows = [{title:"Vue"}]
 </template>
 ```
 
-运行 `./gradlew packKjs` 后执行 `node kjs/demo/exports/run.mjs <候选kjs.tgz>`。脚本在临时目录构建 KMP 和 kjs 消费工程，逐项检查 TS 6、严格模板与原生 Vue 对照、SSR、实际 Chrome 交互和卸载。可通过 `CHROME_BIN` 指定 Chrome。
+运行 `./gradlew packKjs` 后执行 `node kjs/demo/exports/run.mjs /path/to/evil-kt-kjs-0.0.7.tgz`。脚本在临时目录构建 KMP 和 kjs 消费工程，逐项检查 TS 6、严格模板与原生 Vue 对照、SSR、实际 Chrome 交互和卸载。可通过 `CHROME_BIN` 指定 Chrome。
 
 ## 直接导入 npm Vue 组件
 
@@ -63,10 +63,11 @@ Table(rows = books, key = "books", vModel = selected) {
 
 双向绑定的更新值默认必须能赋给目标变量。非空 Boolean 模型沿用 KVUE 的布尔转换。kjs 的 npm 投影另支持文本控件的一个窄化约定。输入和更新事件均明确为 `string | number` 时，非空 `String` 左值按文本接收数字。可空值、未知载荷和具名绑定不套用此规则。需要其他转换时可以显式传值和事件回调。
 
-公开的 kjs 0.0.6 尚不包含这个入口。可使用含上述改动的 kjs npm 归档运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
+使用与 kjs 0.0.7 配套的 IDEA 插件。可从 npm 获取正式 CLI 归档运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
 
 ```sh
-node kjs/demo/npm/verify.mjs /path/to/kjs.tgz build/dual/npm/icecreamqaq-kvue-0.0.3.tgz
+npm pack @evil-kt/kjs@0.0.7 --ignore-scripts
+node kjs/demo/npm/verify.mjs ./evil-kt-kjs-0.0.7.tgz build/dual/npm/icecreamqaq-kvue-0.0.3.tgz
 ```
 
 ### 可选属性
@@ -100,16 +101,16 @@ Defaults(id = "edit", variant = "outline", enabled = false, amount = 0, text = "
 
 ## 生成两组构件
 
-在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.6`。npm 应用使用 `@evil-kt/kjs@0.0.6` 内置的同名注解。
+在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.7`。npm 应用使用 `@evil-kt/kjs@0.0.7` 内置的同名注解。
 
-默认由 Gradle 从 Maven Central 解析注解，应用从 npm 安装 `@evil-kt/kjs@0.0.6`。日常构建和 IDEA 同步忽略旧的 `kjs/.kjs/maven/` 目录。仅 KVUE 本身使用当前构建的 Maven 仓库和 npm 归档。
+默认由 Gradle 从 Maven Central 解析注解，应用从 npm 安装 `@evil-kt/kjs@0.0.7`。日常构建和 IDEA 同步忽略旧的 `kjs/.kjs/maven/` 目录。仅 KVUE 本身使用当前构建的 Maven 仓库和 npm 归档。
 
 ```sh
 ./gradlew packKjs
 ```
 
 - `build/dual/maven/` 是文件型 Maven 仓库，包括 `com.icecreamqaq.kvue` Gradle 插件标记、插件实现、三个编译器变体和框架模块。若需要附带 Dokka 文档，执行 `./gradlew -PkvueCentral=true packKjs`。
-- `build/dual/npm/icecreamqaq-kvue-0.0.3.tgz` 是 npm 安装包。同目录的 `.sha256` 可用来校验下载。包内的 `distribution.json` 记录六个共用模块、KotlinPoet 依赖及三个适配器的来源和 SHA-256。
+- `build/dual/npm/icecreamqaq-kvue-0.0.3.tgz` 是 npm 安装包。同目录的 `.sha256` 可用来校验下载。包内的 `distribution.json` 记录六个共用模块、KotlinPoet 依赖及四个适配器的来源和 SHA-256。
 - 版本来自 [gradle/kvue.version](../gradle/kvue.version)。[package.json](package.json) 是私有模板，组装后的归档可供其他工程安装。以上命令只写本地文件。
 
 ### 核对构件
@@ -164,7 +165,7 @@ npm run dev
 node kjs/parity.mjs /path/to/app /path/to/kotlin-test-js-2.5.0.klib parity.json
 ```
 
-消费工程需要从 npm 归档安装 KVUE 与 kjs，另有 Vue、Vite 和 Playwright Core。可通过 `KJS_PLAYWRIGHT` 指定 Playwright Core 的 ESM 入口，`CHROME_BIN` 指定浏览器。选择含 evil-kt/kjs#154 和 evil-kt/kjs#156 的 kjs 构件。当前公共 0.0.6 不包含这两项修复。
+消费工程需要从 npm 归档安装 KVUE 与 kjs，另有 Vue、Vite 和 Playwright Core。可通过 `KJS_PLAYWRIGHT` 指定 Playwright Core 的 ESM 入口，`CHROME_BIN` 指定浏览器。使用已包含 evil-kt/kjs#154 和 evil-kt/kjs#156 修复的 kjs 0.0.7。
 
 脚本按方法名逐项比对 Gradle XML，先检查失败、跳过和清单差异。它只将测试注解替换成顺序调用入口，保留每个方法的源码与断言。测试模块获得运行库和 KVUI 的内部可见性。编译失败记录阶段并返回非零状态，运行失败逐项报告，不能通过删除测试或忽略失败来通过。
 

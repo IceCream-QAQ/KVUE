@@ -15,7 +15,7 @@ node --test kjs/distribution.test.mjs kjs/release.test.mjs
 node kjs/dual.mjs --verify-only --browser
 ```
 
-PR、master 和正式标签使用相同的公开上游依赖。应用从 npm 安装 `@evil-kt/kjs@0.0.6`，Gradle 从 Maven Central 直接解析 `com.evil-kt.kjs:kjs-annotations:0.0.6` 和 JS 变体。这两个模块不经过 CI 的 Google 镜像，以免新版本尚未同步。KVUE 自身始终使用同一次构建的两份归档。PR 只验收，不发布或部署。发版前核对独立 KMP、npm、浏览器、插件和版本矩阵，保留运行编号与归档。
+PR、master 和正式标签使用相同的公开上游依赖。应用从 npm 安装 `@evil-kt/kjs@0.0.7`，Gradle 从 Maven Central 直接解析 `com.evil-kt.kjs:kjs-annotations:0.0.7` 和 JS 变体。这两个模块不经过 CI 的 Google 镜像，以免新版本尚未同步。KVUE 自身始终使用同一次构建的两份归档。PR 只验收，不发布或部署。发版前核对独立 KMP、npm、浏览器、插件和版本矩阵，保留运行编号与归档。
 
 ## 正式投递
 
