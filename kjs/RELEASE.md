@@ -17,15 +17,31 @@ node kjs/dual.mjs --verify-only --browser
 
 PR、master 和正式标签使用相同的公开上游依赖。应用从 npm 安装 `@evil-kt/kjs@0.0.7`，Gradle 从 Maven Central 直接解析 `com.evil-kt.kjs:kjs-annotations:0.0.7` 和 JS 变体。这两个模块不经过 CI 的 Google 镜像，以免新版本尚未同步。KVUE 自身始终使用同一次构建的两份归档。PR 只验收，不发布或部署。发版前核对独立 KMP、npm、浏览器、插件和版本矩阵，保留运行编号与归档。
 
-## 正式投递
+## 正式标签自动发布
 
-1. 确认有权向 `@icecreamqaq` 发布公开包。首包如需人工引导，只使用已验证的标签归档，按 npm 授权要求操作。后续可信发布在 npm 指向 `IceCream-QAQ/KVUE` 的 `npm-publish.yml` 和 GitHub `npm` 环境。配置环境审核者和可用分支，保护发布权限。
-2. 使用既有正式标签流程。标签构建通过双端验收和版本矩阵后，由 Central 作业签名和上传。不要从开发分支重新打包。记录成功的标签 CI 运行编号。
-3. 从 master 手动运行[归档投递工作流](../.github/workflows/npm-publish.yml)，输入 `tag` 和 `run_id`。首次保留 `publish=false`。工作流检查仓库、工作流、标签、提交、关键任务、包名、版本、公开范围、对等依赖和摘要。使用 npm 的 dry-run 核对内容。
-4. 预演正确且已授权发布后，使用同一编号和标签启用 `publish`。只有此步骤的发布作业能申请 OIDC 身份。它重新下载原始归档并核对验证作业记录的 SHA-256，跳过生命周期脚本。发布后在新工程安装相同版本，禁止使用本地替代仓库做公开交付证明。
+将 `vX.Y.Z` 正式标签推送到 `IceCream-QAQ/KVUE` 后，[构建与发布](../.github/workflows/ci.yml) 按以下顺序运行。
 
-## 失败恢复
+1. CI 从同一次构建生成 Maven 和 npm 归档，通过独立 KMP、kjs 消费端、浏览器、IDEA 插件和 Kotlin 版本矩阵验收。
+2. 签名并发布 Maven 构件，等待 Central 报告 `PUBLISHED`。上传完成或校验通过时仍需继续等待。
+3. 核对标签提交和本次运行的 `kvue-npm` 归档，检查包名、仓库、版本、公开范围、对等依赖和 SHA-256，查询 npm 状态并离线预演。
+4. 仅在版本尚未发布时，上传作业重新下载同一归档，复核 SHA-256，再用 `npm publish --provenance` 发布到 `latest`。全程跳过包脚本。
 
-- Central 尚未成功时先按原工作流定位部署，避免重复上传。未通过 Central 检查的运行不能进入 npm 发布。
-- npm 失败或响应不确定时，保留同一份归档，先用原编号重新运行验证。已存在且 SHA-512 相同的版本直接跳过。版本相同但内容不同、registry 状态不明确或归档损坏均停止。不要覆盖已发布版本。
-- 归档保留 30 天。提前保留发布记录和原始文件，若已过期且来源无法验证，不要用重编文件冒充已验收版本。
+PR、`master` 和预发布标签（如 `v0.0.3-RC1`）均不会自动发布 npm。只有上传作业有 `id-token: write`。在 [npm 可信发布](https://docs.npmjs.com/trusted-publishers/) 中将 `@icecreamqaq/kvue` 绑定到 `IceCream-QAQ/KVUE`、工作流文件 `ci.yml`、环境 `npm`，允许直接发布。GitHub 的 `npm` 环境只允许 `v*.*.*` 标签部署。使用 GitHub 托管的运行器和 Node 24，无需配置 `NPM_TOKEN`。
+
+## 预演与失败恢复
+
+Central 尚未成功时，先检查 [Portal 部署](https://central.sonatype.com/publishing/deployments) 和工作流记录。若已成功且仅 npm 失败，保留原始标签和运行编号。进入 **Actions → 构建与发布 → Run workflow**，填写 `run_id` 和 `tag`，保持 `publish=false`，在 `master` 预演。下面以 0.0.3 的原始运行说明参数，归档保留 30 天。
+
+```sh
+gh workflow run ci.yml --ref master -f run_id=52428309662 -f tag=v0.0.3 -f publish=false
+```
+
+工作流会检查原仓库、工作流路径、标签推送事件、提交，以及双栈验收与 Central 的成功记录。同版本 SHA-512 一致时报告 `published` 并跳过，尚无该版本时报告 `ready`。内容不一致、无法确认 registry 状态、归档损坏或过期时停止。不要重编替换归档。
+
+仅当预演为 `ready` 且需要补发时，选择包含本工作流的**原版本标签**运行，使用相同输入并启用 `publish`。将 `TAG` 和 `RUN_ID` 设置为相应的标签与原始运行编号。
+
+```sh
+gh workflow run ci.yml --ref "${TAG:?}" -f run_id="${RUN_ID:?}" -f tag="$TAG" -f publish=true
+```
+
+指定 npm 参数后只处理已有归档，跳过构建、Central、快照与文档部署。留空时保留原有手动构建流程。发布后在新工程从公开仓库安装相同版本验证。
