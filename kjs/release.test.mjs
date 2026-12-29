@@ -26,7 +26,7 @@ test("validate packed bytes and skip only an identical published version",async 
   const path=join(dir,filename)
   mkdirSync(join(dir,"package"))
   const pkg={name:"@icecreamqaq/kvue",version:"0.0.3",publishConfig:{access:"public"},
-    peerDependencies:{vue:"^3","@evil-kt/kjs":">=0.0.6"}}
+    peerDependencies:{vue:"^3","@evil-kt/kjs":">=0.0.7"}}
   writeFileSync(join(dir,"package/package.json"),JSON.stringify(pkg))
   execFileSync("tar",["-czf",filename,"package"],{cwd:dir})
   writeFileSync(path+".sha256",createHash("sha256").update(readFileSync(path)).digest("hex")+"  "+filename)

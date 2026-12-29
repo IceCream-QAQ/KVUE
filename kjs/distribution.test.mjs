@@ -40,7 +40,7 @@ function fixture() {
     ...pkg.kjs.plugins.map(path=>part("KVUE/"+path.slice(2),path.slice(2)))
   ]
   pkg.kjs.integrity=Object.fromEntries(parts.map(p=>[p.path,p.sha256]))
-  const graph={version:pkg.version,producer:{kotlin:"2.3.21",kspApi:"2.3.12",annotations:"0.0.6"},
+  const graph={version:pkg.version,producer:{kotlin:"2.3.21",kspApi:"2.3.12",annotations:"0.0.7"},
     consumer:{kotlin:pkg.kjs.kotlin,ksp:pkg.kjs.ksp,compilerPlugin:"kvue-compiler-plugin"},parts}
   return {pkg,graph}
 }

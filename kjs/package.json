@@ -7,7 +7,7 @@
   "publishConfig": {"access":"public"},
   "description": "KVUE Kotlin/JS libraries and build plugins for kjs",
   "peerDependencies": {
-    "@evil-kt/kjs": ">=0.0.6",
+    "@evil-kt/kjs": ">=0.0.7",
     "vue": "^3.5.0"
   },
   "files": [

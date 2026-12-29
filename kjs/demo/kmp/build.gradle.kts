@@ -52,7 +52,7 @@ tasks.register("verifyArtifacts") {
         val klibs = libraries.get().files
         verify(klibs, "kvue-runtime-js", "klib")
         verify(klibs, "kvui-js", "klib")
-        check(klibs.count { it.name == "kjs-annotations-js-0.0.6.klib" } == 1)
+        check(klibs.count { it.name == "kjs-annotations-js-0.0.7.klib" } == 1)
         for (name in listOf("kotlin-dom-api-compat", "kotlin-stdlib-js")) {
             val files = klibs.filter { it.name.startsWith("$name-") && it.extension == "klib" }
             check(files.size == 1) { "Expected one $name KLIB, got $files" }
