@@ -12,6 +12,7 @@
 | 发布 GitHub Packages 快照 | `master` 推送或手动运行 `master`，检查成功后发布同一快照版本的全部 Maven 产物 |
 | 部署文档站到 EdgeOne Pages | 原仓库配置项目名后，`master` 推送或手动运行 `master`，检查成功后首次上线，后续仅部署到预览环境 |
 | 发布 Maven Central | 原仓库推送版本标签，所有检查成功后签名、上传并等待自动发布完成 |
+| 发布 npm | 原仓库推送正式标签 `vX.Y.Z` 且 Central 已报告 `PUBLISHED` 后，复用双栈验收通过的 npm 归档 |
 
 GitHub Actions 在运行 Gradle 前为当前运行器和 TestKit 的独立环境安装[初始化脚本](../.github/gradle/central-mirror.init.gradle)。为避免新版本同步延迟，`com.evil-kt.kjs` 下的 `kjs-annotations` 和 `kjs-annotations-js` 直接从 Maven Central 获取。其他 Central 依赖仍通过 [Google Cloud 镜像](https://docs.cloud.google.com/docs/buildpacks/java) 获取。兼容性测试只从本次构建的临时仓库读取 KVUE 组件。
 
@@ -104,6 +105,12 @@ git push origin v0.0.3
 签名作业下载兼容性测试使用的同一个 `kvue-maven` 构建产物。[发布脚本](../tools/central.py) 校验 14 个坐标、POM、源码、Dokka API 文档和校验和，在临时密钥环中签名，然后一次上传一个 ZIP。只有签名步骤接触私钥，只有上传步骤接触 Portal Token。
 
 工作流调用 [Central Publisher API](https://central.sonatype.org/publish/publish-portal-api/) 并设置 `publishingType=AUTOMATIC`。Central 校验通过后会自动上线，工作流等到 `PUBLISHED` 才成功。若校验失败，请看日志中的错误。若上传中断或等待超时，先到 [Deployments](https://central.sonatype.com/publishing/deployments) 核对部署 ID 和状态，再决定是否重跑。[已经发布的版本无法覆盖](https://central.sonatype.org/publish/requirements/immutability/)。
+
+### npm 可信发布
+
+推送正式版标签后，`ci.yml` 等待 Central 发布成功，核对标签提交和同一次构建的 `kvue-npm` 归档，再通过 GitHub 的 `npm` 环境以 OIDC 身份发布 [@icecreamqaq/kvue](https://www.npmjs.com/package/@icecreamqaq/kvue) 并附带来源证明。只有上传作业能请求身份令牌。预发布标签不会更新 npm 的 `latest`。
+
+如需核验或补发，在 **构建与发布** 中填写原标签和运行编号。默认仅核验，补发必须从同一标签运行，跳过 Maven Central 和构建。详见[双渠道发布与失败恢复](https://github.com/IceCream-QAQ/KVUE/blob/master/kjs/RELEASE.md)。
 
 ### 本地预检
 
