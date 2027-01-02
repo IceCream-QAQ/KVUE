@@ -15,6 +15,12 @@ KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 
 
 两种 Kotlin 生产端、Vue 中间包与两种 Kotlin 下游的重现命令及检查项见[双栈往返验收](demo/exports/README.md)。
 
+## 在 .vue 文件中编写 Kotlin（实验）
+
+用当前源码构建的 npm 包新增了 `@icecreamqaq/kvue/vite` 入口。它支持 `<script setup lang="kotlin">`、普通 `<script lang="kotlin">` 和 `kjs` 别名。默认将模板中的插值、属性、事件、条件、循环和双向绑定表达式交给 Kotlin 编译。Vue 继续处理模板结构和样式。
+
+[安装、示例及当前限制](demo/sfc/README.md) · [计数器](demo/sfc/src/Counter.vue) · [按书名过滤列表](demo/sfc/src/Books.vue)
+
 ## 从 Vue 使用 KVUE 组件
 
 [RowPicker](demo/app/src/shared/RowPicker.kt) 使用 `@VueComponent(exportName = "RowPickerComponent")` 公开额外的 Vue 组件值。该名称须与原类和其他 JS 导出区分开。Kotlin 保留 `RowPicker<T>`、`RowPickerVue.definition` 和 `RowPickerVue.ref<T>()`。没有指定公开名的组件不会生成工厂。

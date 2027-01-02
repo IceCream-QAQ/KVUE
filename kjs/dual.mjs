@@ -5,7 +5,7 @@ import {createRequire} from "node:module"
 import {mavenFile,verifyDistribution} from "./distribution.mjs"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { extname, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
@@ -138,6 +138,21 @@ try {
   console.log("TS 6 verified named Vue references, watch inference and readonly fields")
   for(const dir of [app,kmp])run(dir,process.execPath,"reject.mjs")
   if (args.browser) for (const consumer of [kmp,app]) run(consumer,process.execPath,"browser.mjs")
+  // Exercise the Vite entry from the exact archive that passed the checks
+  // above, in a separate Kotlin project with no pre-generated source.
+  const sfc = join(root,"sfc")
+  copy(join(demo,"sfc"),sfc,["index.html","main.js","ssr.js","kotlin.json","vite.config.mjs",
+    "verify.mjs","reject.mjs","browser.mjs","compiler.test.mjs"])
+  cpSync(join(demo,"sfc/src"),join(sfc,"src"),{recursive:true,filter:file=>!file.endsWith(".kvue-sfc")})
+  const sample = read(join(demo,"sfc/package.json"))
+  const installed = read(join(app,"package.json"))
+  sample.dependencies["@icecreamqaq/kvue"] = installed.dependencies["@icecreamqaq/kvue"]
+  sample.devDependencies["@evil-kt/kjs"] = installed.devDependencies["@evil-kt/kjs"]
+  writeFileSync(join(sfc,"package.json"),JSON.stringify(sample,null,2)+"\n")
+  symlinkSync(join(app,"node_modules"),join(sfc,"node_modules"),"junction")
+  symlinkSync(join(app,"vendor"),join(sfc,"vendor"),"junction")
+  run(sfc,"npm","test")
+  if (args.browser) run(sfc,process.execPath,"browser.mjs")
   console.log("Verified independent KVUE consumers, identical KSP output, generic slots and events")
 } finally {
   if (!args.consumers) rmSync(root,{recursive:true,force:true})

@@ -15,8 +15,15 @@ export default {
   },
   load({file,source,ts,options,project,watchFile}) {
     const {descriptor,errors} = parse(source,{filename:file})
-    if (errors.length) throw errors[0]
     const setup = descriptor.scriptSetup
+    if (["kotlin","kjs"].includes((setup ?? descriptor.script)?.lang)) {
+      // The Vite front end parses and type-checks Kotlin expressions. These
+      // components have no declared public props, events, slots or exposes yet.
+      const parsed = parse(source,{filename:file,templateParseOptions:{prefixIdentifiers:false}})
+      if (parsed.errors.length) throw parsed.errors[0]
+      return {exports:{default:{metadata:{vue:{props:[],events:[],slots:[],generics:[]}}}}}
+    }
+    if (errors.length) throw errors[0]
     if (setup?.lang!=="ts") throw Error("Expected <script setup lang=\"ts\"> in "+file)
     const path = file+".ts"
     const script = ts.createSourceFile(path,setup.content,ts.ScriptTarget.Latest,true)
