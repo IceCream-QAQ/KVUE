@@ -59,7 +59,7 @@ The generator creates a `CounterInstance` facade.\
 It connects functions and accessors bound to the current Kotlin instance to Vue's `expose()`.\
 Use `@Expose(name = "js-name")` to specify a JavaScript name.
 
-Methods must be accessible and cannot use type parameters, `suspend`, extension receivers, default arguments or `vararg`.\
+Methods can use the component's type parameters but cannot declare their own. They must be accessible and cannot use `suspend`, extension receivers, default arguments or `vararg`.\
 Expose a wrapper for more complex functions.\
 A property can be a `val` or a `var` with an accessible setter.\
 Keep `@Expose` separate from `@Prop` and `@Emit`.
@@ -120,8 +120,37 @@ val delayed = customRef<Int> { track, trigger ->
 }
 ```
 
-Pass `counter.asVueRef()` to JavaScript libraries expecting a native Vue ref.\
-KVUE marks its Kotlin wrapper as raw to prevent Vue from proxying and unwrapping its internal fields inside reactive objects.
+### Vue refs in KMP and KJS
+
+Both support `by`, `.value` and `watch(counter)`. Use `counter.asVueRef()` in either setup to pass a native Vue ref to a JavaScript library.
+
+| KVUE 0.0.3 | KMP with Gradle | KJS with Vite |
+| --- | --- | --- |
+| `val counter = ref(0)` | The `RefValue` wrapper is marked with `markRaw` and is distinct from the underlying Vue ref. | `counter` and `counter.asVueRef()` are the same Vue ref. |
+| `counter` as a field of a plain JS object passed to `reactive` | Reading the field returns the wrapper. | Vue's deep proxy unwraps the field. Assignments to that field write back to the ref. |
+| `ComponentRef` | Retains its component reference wrapper. | Also retains the wrapper. |
+
+Use `shallowReactive` to retain native refs on object fields. Use KVUE's `isRef` to check a value of unknown type.
+
+### Property refs for JS objects
+
+Since `0.0.3`, use `nativeRef` for a single property, `nativeRefs` for all properties or `nativeReadonlyRefs` for a read-only view.
+
+```kotlin
+import com.IceCreamQAQ.KVUE.*
+import com.IceCreamQAQ.KVUE.`fun`.jso
+
+fun verifyPropertyRefs() {
+    val state = reactive(jso("pages" to 5))
+    val fields = nativeRefs(state)
+    val page = nativeRef(state, "pages")
+    val view = nativeReadonlyRefs(state)
+    fields.pages.value = 6
+    check(page.value == 6 && view.pages.value == 6)
+}
+```
+
+These functions require actual JS field names. KMP returns `dynamic` and KJS infers types for known fields. Use `toRef<Int>(state, "pages")` for a Kotlin delegate. KVUE's `toRefs(state)` returns a Map on both stacks.
 
 ## Watch delegated properties
 

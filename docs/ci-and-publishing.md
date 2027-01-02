@@ -6,7 +6,8 @@
 
 | 作业 | 执行内容 |
 | --- | --- |
-| 检查与 Maven 打包 | 使用 JDK 21 执行主工程和 Gradle 插件检查，再将所有 Maven 发布产物写入工作区临时仓库 |
+| 检查与打包 | 使用 JDK 21 执行主工程和 Gradle 插件检查，将 Maven 产物写入临时仓库，再从该仓库生成 npm 归档和摘要 |
+| 独立 KMP 与 kjs 双栈验收 | 下载同一次构建的 `kvue-maven` 和 `kvue-npm`，核对共用构件、类型检查、浏览器交互与热更新 |
 | Kotlin 兼容性 | 从上述仓库下载同一批产物，在六个 Kotlin 版本上分别验证依赖、KSP、生产运行和错误诊断 |
 | IDEA 插件 | 使用 2026.1 首发 SDK 编译，在四个 IDEA 环境运行测试，完成结构和二进制兼容性校验后上传同一个 ZIP |
 | 发布 GitHub Packages 快照 | `master` 推送或手动运行 `master`，检查成功后发布同一快照版本的全部 Maven 产物 |
@@ -25,7 +26,7 @@ Kotlin 兼容性矩阵最多同时运行两个版本。Gradle 从 Maven Central 
 
 ## 测试包版本
 
-非标签构建通过 [快照版本脚本](../tools/snapshot-version.sh) 为 [仓库版本](../gradle/kvue.version) 添加一次 `-SNAPSHOT` 后缀。例如，`0.0.2` 和 `0.0.2-SNAPSHOT` 均生成 `0.0.2-SNAPSHOT`。GitHub Actions 将同一版本传给检查、Maven 打包、消费工程、IDEA 插件和 GitHub Packages 发布作业。Gradle 插件标记也指向这个快照版本。
+非标签构建通过 [快照版本脚本](../tools/snapshot-version.sh) 为 [仓库版本](../gradle/kvue.version) 添加一次 `-SNAPSHOT` 后缀。例如，`0.0.3` 和 `0.0.3-SNAPSHOT` 均生成 `0.0.3-SNAPSHOT`。GitHub Actions 将同一版本传给检查、Maven 和 npm 打包、消费工程、IDEA 插件和 GitHub Packages 发布作业。Gradle 插件标记也指向这个快照版本。
 
 本地默认版本保持不变。要在本地复现测试包构建，可在仓库根目录运行 `export ORG_GRADLE_PROJECT_kvueVersion="$(bash tools/snapshot-version.sh)"`，然后执行下方的本地打包和消费工程验证。完成后运行 `unset ORG_GRADLE_PROJECT_kvueVersion`。
 
@@ -93,13 +94,13 @@ gh secret set MAVEN_CENTRAL_PASSWORD --env maven-central
 
 ### 版本和触发方式
 
-[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本，当前为 `0.0.3`。推送 `v0.0.3` 或 `v0.0.3-RC1` 这样的标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。发布正式版本后，可以把仓库版本更新为下一个开发版本，测试流水线会自动补齐后缀。
+[gradle/kvue.version](../gradle/kvue.version) 集中管理仓库默认版本。推送版本标签时，CI 去掉开头的 `v`，通过 `ORG_GRADLE_PROJECT_kvueVersion` 覆盖本次构建版本。标签不能包含 `SNAPSHOT`。发布正式版本后，可以把仓库版本更新为下一个开发版本，测试流水线会自动补齐后缀。
 
-[`v0.0.1` 发布流水线](https://github.com/IceCream-QAQ/KVUE/actions/runs/49692772478)已将正式版发布到 [Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)。下一次发布请使用尚未发布的新版本号。下面以 `0.0.3` 为例，在已通过检查的提交上执行。
+`0.0.3` 已发布到 [Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.3) 和 [npm](https://www.npmjs.com/package/@icecreamqaq/kvue/v/0.0.3)。请勿移动或重推已发布标签。下一次正式发布时，把 `KVUE_RELEASE_VERSION` 设为尚未发布的新版本号（不含 `v`），在已通过检查的提交上执行。
 
 ```bash
-git tag -a v0.0.3 -m "KVUE 0.0.3"
-git push origin v0.0.3
+git tag -a "v${KVUE_RELEASE_VERSION:?}" -m "KVUE ${KVUE_RELEASE_VERSION}"
+git push origin "refs/tags/v${KVUE_RELEASE_VERSION:?}"
 ```
 
 签名作业下载兼容性测试使用的同一个 `kvue-maven` 构建产物。[发布脚本](../tools/central.py) 校验 14 个坐标、POM、源码、Dokka API 文档和校验和，在临时密钥环中签名，然后一次上传一个 ZIP。只有签名步骤接触私钥，只有上传步骤接触 Portal Token。
@@ -110,7 +111,7 @@ git push origin v0.0.3
 
 推送正式版标签后，`ci.yml` 等待 Central 发布成功，核对标签提交和同一次构建的 `kvue-npm` 归档，再通过 GitHub 的 `npm` 环境以 OIDC 身份发布 [@icecreamqaq/kvue](https://www.npmjs.com/package/@icecreamqaq/kvue) 并附带来源证明。只有上传作业能请求身份令牌。预发布标签不会更新 npm 的 `latest`。
 
-如需核验或补发，在 **构建与发布** 中填写原标签和运行编号。默认仅核验，补发必须从同一标签运行，跳过 Maven Central 和构建。详见[双渠道发布与失败恢复](https://github.com/IceCream-QAQ/KVUE/blob/master/kjs/RELEASE.md)。
+如需核验或补发，在 **构建与发布** 中填写原标签和运行编号。默认仅核验，补发必须从同一标签运行，跳过 Maven Central 和构建。详见[双渠道发布与失败恢复](../kjs/RELEASE.md)。
 
 ### 本地预检
 
@@ -154,12 +155,21 @@ GitHub Packages 作业通过 `GITHUB_REPOSITORY` 确定发布地址，例如 `ht
 
 ### Maven Central 正式版
 
-在 `settings.gradle.kts` 中为插件和普通依赖都配置 `mavenCentral()`，保留 `gradlePluginPortal()` 以解析其他 Gradle 插件。使用 [KVUE 0.0.1 正式版](guide/start.md#在已有工程里使用)时，将 KVUE 插件与 KVUI 依赖设为相同版本，无需 GitHub 凭据。
+使用 [KVUE 0.0.3 正式版](guide/start.md#在已有工程里使用)时，在 `settings.gradle.kts` 中为插件和项目依赖配置 `mavenCentral()`。将 KVUE 插件与 KVUI 依赖设为相同版本，无需 GitHub 凭据。
 
 ```kotlin
-pluginManagement { repositories { mavenCentral(); gradlePluginPortal() } }
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
 dependencyResolutionManagement { repositories { mavenCentral() } }
 ```
+
+### npm 正式版
+
+在独立的 Vite 应用中按 [KJS 接入指南](guide/kjs.md)安装 `@icecreamqaq/kvue@0.0.3` 和 `@evil-kt/kjs@0.0.7`。验收公开依赖时，确认应用从 npm 解析两个包，避免示例的本地 `.tgz` 路径影响结果。
 
 ### GitHub Packages 开发版
 
@@ -198,7 +208,7 @@ dependencyResolutionManagement {
 }
 ```
 
-使用测试包时，在 `build.gradle.kts` 中使用 `id("com.icecreamqaq.kvue") version "0.0.2-SNAPSHOT"` 和 `implementation("com.icecreamqaq.kvue:kvui:0.0.2-SNAPSHOT")`。完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
+使用测试包时，插件和 KVUI 都要指定已发布的快照版本，例如 `0.0.3-SNAPSHOT`。完整插件接入配置见 [IDE 与构建集成](ide-and-build.md#gradle-插件做了什么)。若设置了其他仓库管理策略，请将上面的 Maven 仓库合并到实际生效的配置中。
 
 ## 本地验证发布任务
 

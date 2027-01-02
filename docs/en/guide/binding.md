@@ -14,8 +14,9 @@ private var quantity by ref(1)
 private val total by computed { quantity * 12 }
 ```
 
-When `quantity` changes, components that read `total` get the new price.\
-[Try the shopping cart](../examples.md#computed-values).
+When `quantity` changes, components that read `total` get the new price. [Try the shopping cart](../examples.md#computed-values).
+
+Delegation works the same way in KMP and KJS. When passing a ref to JavaScript or storing it in a reactive object, see [Vue refs in KMP and KJS](../api/runtime.md#vue-refs-in-kmp-and-kjs).
 
 ## Two-way binding
 

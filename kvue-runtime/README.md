@@ -54,7 +54,7 @@ var count by ref(0)
 生成器创建 `CounterInstance` facade，并用绑定到当前 Kotlin 实例的函数和属性访问器接入 Vue `expose()`。\
 方法可通过 `@Expose(name = "js-name")` 指定 JS 名称。\
 只导出显式标记的成员。\
-目前方法要求可访问、非泛型、非 suspend、无扩展接收者、无默认参数和 vararg；复杂入口可提供一个明确签名的包装方法。\
+公开方法可使用所属组件的类型参数，但不能声明自己的类型参数。方法须可访问，且不能使用 `suspend`、扩展接收者、默认参数或 `vararg`。\
 属性可为 val 或 var，var 的 setter 也必须可访问；`@Expose` 不能与 `@Prop` / `@Emit` 混用。
 
 ```kotlin
@@ -110,8 +110,37 @@ val delayed = customRef<Int> { track, trigger ->
 }
 ```
 
-传给第三方 JS 库时，通过 `counter.asVueRef()` 取得原生 ref；Kotlin 的 ref 包装对象本身不是 JS ref。\
-包装对象标记为 raw，放进响应式对象时不会被 Vue 代理后错误展开其内部字段。
+### 两种工程中的 Vue Ref
+
+两端都支持 `by`、`.value` 和 `watch(counter)`。将 `counter` 传给需要原生 Vue Ref 的 JS 库时，两端都可以用 `counter.asVueRef()`。
+
+| KVUE 0.0.3 | KMP + Gradle | KJS + Vite |
+| --- | --- | --- |
+| `val counter = ref(0)` | `RefValue` 包装对象带有 `markRaw` 标记，和底层的 Vue Ref 是两个对象 | `counter` 和 `counter.asVueRef()` 是同一个 Vue Ref |
+| 把 `counter` 作为普通 JS 对象的字段交给 `reactive` | 读取字段得到包装对象 | Vue 深代理自动解包字段，给该字段赋值会写回 Ref |
+| `ComponentRef` | 保留组件实例引用的包装 | 同样保留包装 |
+
+要保留对象字段里的原生 Ref，可使用 `shallowReactive`。需要判断未知值是不是引用时，用 KVUE 的 `isRef`。
+
+### 读取 JS 对象的属性引用
+
+从 `0.0.3` 起，可以用 `nativeRef` 取单个属性的引用，`nativeRefs` 取所有属性的引用，`nativeReadonlyRefs` 提供只读视图。
+
+```kotlin
+import com.IceCreamQAQ.KVUE.*
+import com.IceCreamQAQ.KVUE.`fun`.jso
+
+fun verifyPropertyRefs() {
+    val state = reactive(jso("pages" to 5))
+    val fields = nativeRefs(state)
+    val page = nativeRef(state, "pages")
+    val view = nativeReadonlyRefs(state)
+    fields.pages.value = 6
+    check(page.value == 6 && view.pages.value == 6)
+}
+```
+
+这些入口需要真实的 JS 字段名，在 KMP 中返回 `dynamic`，在 KJS 中可推断已知字段的类型。需要 Kotlin 委托时可以继续用 `toRef<Int>(state, "pages")`。KVUE 的 `toRefs(state)` 在两端都返回 Map。
 
 ## 如何监听 by ref
 

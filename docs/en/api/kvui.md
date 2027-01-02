@@ -1,12 +1,12 @@
 # KVUI HTML elements
 
-KVUI provides typed HTML elements for Kotlin/JS.\
-The module's Maven coordinates are `com.icecreamqaq.kvue:kvui` and its Kotlin package is `com.IceCreamQAQ.KVUE.kvui`.\
-For setup instructions, see [Add KVUE to an existing project](../guide/start.md#add-kvue-to-an-existing-project).
+KVUI provides typed HTML elements for Kotlin/JS. Both setups use `import com.IceCreamQAQ.KVUE.kvui.*`.
 
 ## Add KVUI
 
-Use the KVUE Gradle plugin's version for the KVUI dependency.
+For [KJS with Vite](../guide/kjs.md), `@icecreamqaq/kvue` includes KVUI and the compiler plugin. Import the elements directly.
+
+For [KMP with Gradle](../guide/start.md#add-kvue-to-an-existing-project), add KVUI to the JS target using the KVUE Gradle plugin's version.
 
 ```kotlin
 kotlin {
@@ -20,7 +20,7 @@ kotlin {
 
 KVUI brings in `kvue-runtime` and the Kotlin DOM API.\
 The tag functions ship as compiled Kotlin extensions, so your IDE supports code completion and navigation without waiting for KSP to generate declarations.\
-Apply the `com.icecreamqaq.kvue` Gradle plugin for `vModel` and `bindModelValue` to enable the same compiler transformations and IDE checks as component bindings.
+The KVUE compiler plugin expands `vModel` and `bindModelValue`. KMP loads it through the `com.icecreamqaq.kvue` Gradle plugin and KJS through the npm package.
 
 ## Render HTML
 

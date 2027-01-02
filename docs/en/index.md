@@ -4,7 +4,7 @@ sidebar: false
 aside: false
 title: Build Vue components with Kotlin
 titleTemplate: "KVUE | :title"
-description: Write Vue 3 components in Kotlin/JS. Learn how to declare props and events, bind forms and import third-party Vue components.
+description: Write Vue 3 components in Kotlin/JS with KMP and Gradle or KJS and Vite. Learn how to declare props and events, bind forms and import Vue components.
 ---
 
 <script setup>

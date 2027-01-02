@@ -12,13 +12,12 @@ import LiveDemo from '../.vitepress/theme/LiveDemo.vue'
 
 ## 组件源码
 
-将以下文件放到 `src/jsMain/kotlin/demo/Counter.kt`。\
-这就是上方运行的源码，包含完整的导入声明。
+两种工程共用同一个文件，包括包名和导入声明。KMP 放在 `src/jsMain/kotlin/demo/Counter.kt`，KJS 放在 `src/Counter.kt`。
 
 <<< ../examples/src/jsMain/kotlin/Counter.kt
 
-上面的计数器使用 KVUI `0.0.2` 的[文本简写](../api/kvui.md#直接传入文本)。\
-如果使用快速开始中的 `0.0.1`，请把计数器的 `body` 换成下面的写法。
+上面的计数器使用 KVUI 从 `0.0.2` 起支持的[文本简写](../api/kvui.md#直接传入文本)。\
+如果你的工程仍使用 `0.0.1`，请把计数器的 `body` 换成下面的写法。
 
 ```kotlin
 override val body = RenderFun {
@@ -34,8 +33,9 @@ override val body = RenderFun {
 
 ## 挂载组件
 
-在相同的包下创建 `Main.kt`。\
-KSP 根据 `Counter` 生成 `CounterVue`，它的 `definition` 是可复用的 Vue 组件定义。
+KSP 根据 `Counter` 生成 `CounterVue`。**KJS + Vite** 通过 `CounterVue.definition.vue` 取得 Vue 组件对象，按 [Vite 入口示例](./kjs.md#挂载计数器)挂载。
+
+**KMP + Gradle** 在相同的包下创建 `Main.kt`，把 `CounterVue.definition` 交给 KVUE 的 `createApp`。
 
 ```kotlin [src/jsMain/kotlin/demo/Main.kt]
 package demo
@@ -83,7 +83,7 @@ class App : Component() {
 }
 ```
 
-将入口的 `CounterVue.definition` 改为 `AppVue.definition` 即可挂载父组件。
+将入口的 `CounterVue.definition` 改为 `AppVue.definition` 即可挂载父组件。KJS 的导出函数对应返回 `AppVue.definition.vue`。
 
 ## 编译后有哪些接口
 
@@ -95,6 +95,6 @@ class App : Component() {
 | `CounterVue.ref()` | 持有组件公开实例的引用 |
 | `CounterVue.Content` 和 `CounterVue.Slots` | 在调用处编写插槽内容 |
 
-组件类需要是 `public` 或 `internal` 的顶层类，可以无参构造，不能是抽象类或声明自己的泛型参数。\
-若 IDEA 未显示 `CounterVue`，先确认已同步 Gradle；\
-没有安装 KVUE 插件时，先运行一次 `./gradlew compileKotlinJs`。
+组件须为可无参构造的 `public` 或 `internal` 顶层非抽象类。从 `0.0.3` 起，组件可以声明类型参数，例如 `RowPicker<T : Any>`。属性、事件、公开方法和[作用域插槽](../slots.md#kotlin-组件声明)可以共享同一个 `T`。
+
+若 IDEA 未显示 `CounterVue`，KMP 工程先同步 Gradle，未安装 KVUE 插件时运行 `./gradlew compileKotlinJs`。KJS 工程检查 kjs 插件的浏览器环境并运行 `npx kjs check`。

@@ -19,7 +19,7 @@ Each module selects one Kotlin/JS target. An unrecognized compiler version stops
 
 ### Maven Central
 
-Resolve [KVUE 0.0.3](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-gradle-plugin/0.0.3) from Maven Central. No GitHub credentials or local publication are needed. Gradle resolves the [plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.3) separately from project dependencies. Include `mavenCentral()` in both repository lists. Keep `gradlePluginPortal()` for other plugins.
+[KVUE 0.0.3](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-gradle-plugin/0.0.3) is available from Maven Central. Include `mavenCentral()` in both repository lists for the [plugin marker](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/com.icecreamqaq.kvue.gradle.plugin/0.0.3), runtime, processor and compiler plugin. No GitHub credentials or local publication are needed. Projects using npm can follow the [KJS and Vite guide](../docs/en/guide/kjs.md).
 
 **`settings.gradle.kts`**
 
@@ -111,7 +111,7 @@ Run `./gradlew compileKotlinJs` to generate `GreetingVue` with KSP and compile t
 
 ### GitHub Packages
 
-The `master` workflow publishes snapshots to GitHub Packages. To test one, change the KVUE plugin version to the published snapshot, such as `0.0.2-SNAPSHOT`. The KVUI dependency above follows that version automatically.
+The `master` workflow publishes snapshots to GitHub Packages. To test one, change the KVUE plugin version to the published snapshot, such as `0.0.3-SNAPSHOT`. The KVUI dependency above follows that version automatically.
 
 Set `GITHUB_ACTOR` to your GitHub username and `GITHUB_TOKEN` to a classic personal access token with `read:packages` access. Keep the token outside the repository. Add this block to both repository lists in `settings.gradle.kts` for snapshots only.
 

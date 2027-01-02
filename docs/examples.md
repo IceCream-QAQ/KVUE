@@ -11,7 +11,7 @@ import LiveDemo from './.vitepress/theme/LiveDemo.vue'
 
 想修改代码？在 [Playground](./playground.md) 里调整初始值、按钮步长或计算公式，直接预览效果。
 
-这些示例使用 KVUI `0.0.2` 的[文本简写](./api/kvui.md#直接传入文本)。\
+这些示例使用 KVUI 从 `0.0.2` 起支持的[文本简写](./api/kvui.md#直接传入文本)。\
 复制到 `0.0.1` 工程时，将 `span("$count")` 写成 `span { text("$count") }`，按钮等标签同理。
 
 示例由 Kotlin/JS、KSP 和 KVUE 编译器插件一起构建。\
@@ -25,7 +25,7 @@ import LiveDemo from './.vitepress/theme/LiveDemo.vue'
 
 <LiveDemo :names="['Counter']" />
 
-[从这里学习如何挂载组件](./guide/components.md)
+[在 KMP 中挂载](./guide/components.md#挂载组件) · [在 KJS 中挂载](./guide/kjs.md#挂载计数器)
 
 ## 双向绑定
 
@@ -56,4 +56,5 @@ import LiveDemo from './.vitepress/theme/LiveDemo.vue'
 
 ## 运行完整应用
 
-要体验第三方组件、对话框和组件实例引用，请按[运行说明](../examples/element-plus-demo/README.md#运行正式版)启动 Element Plus 示例。
+- [KMP · Element Plus](../examples/element-plus-demo/README.md#运行正式版) 演示导入第三方组件、打开对话框和获取组件实例。
+- [KJS · 书架和表格](./guide/kjs.md#运行仓库示例) 演示在 Vite 中使用 Kotlin 泛型组件、本地 Vue 单文件组件和 Element Plus 表格。

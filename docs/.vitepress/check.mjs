@@ -52,6 +52,26 @@ assert(controls[0].includes('value="js"') && controls[0].includes('checked'))
 assert(controls[1].includes('value="k2"') && controls[1].includes('disabled'), 'K2 must wait for the local availability flag')
 assert(playground.includes('使用 JavaScript 模拟编译') && playground.includes('使用 Kotlin K2 浏览器内编译'))
 const text = file=>readFileSync(resolve(root,file),'utf8')
+for (const lang of ['', 'en/']) {
+  for (const page of ['start', 'kjs']) {
+    const file = lang + 'guide/' + page + '.html'
+    const panel = text(file).match(/<section class="kv-install"[^>]*>([\s\S]+?)<\/section>/)?.[1]
+    assert(panel, 'Missing install commands in ' + file)
+    const tabs = [...panel.matchAll(/role="tab"[^>]*>(\w+)<\/button>/g)].map(match => match[1])
+    assert.deepEqual(tabs, ['npm', 'yarn', 'pnpm', 'bun'], file)
+    const full = page === 'kjs'
+    assert.equal(/<input type="checkbox"[^>]*\bchecked\b/.test(panel), full, file)
+    const lines = [...panel.matchAll(/<code\b[^>]*>([^<]+)<\/code>/g)].map(match => match[1])
+    assert.deepEqual(lines, tabs.flatMap(manager => {
+      const add = manager === 'npm' ? 'npm install' : manager + ' add'
+      return [
+        add + (manager === 'bun' ? ' -d' : ' -D') + ' -E @evil-kt/kjs@0.0.7' +
+          (full ? ' typescript@6.0.3 vite@8.4.4 @vitejs/plugin-vue@6.1.2' : ''),
+        add + ' -E @icecreamqaq/kvue@0.0.3' + (full ? ' vue@3.5.44' : '')
+      ]
+    }), file)
+  }
+}
 for (const page of ['index.html','guide/start.html','playground.html','LICENSE.html','THIRD-PARTY-NOTICES.html']) {
   const html = text(page)
   assert.ok(html.includes('原创文档 CC BY 4.0') && html.includes('代码 Apache-2.0') && html.includes('第三方许可'), page)

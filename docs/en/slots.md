@@ -196,8 +196,21 @@ AComponent {
 }
 ```
 
-Conditions, loops, nested components and two-way bindings work inside slots.\
-To supply an entire slot conditionally, configure the returned node.
+Conditions, loops, nested components and two-way bindings work inside slots. In `0.0.3`, choose the block before the call to supply a named slot conditionally.
+
+```kotlin
+val actions: RenderFun? = if (canSave) RenderFun { button("Save") } else null
+val form = RenderFun { text("Form") }
+AComponent {
+    slots.header(actions)
+    render(form)
+    slots.footer { text("Footer") }
+}
+```
+
+`slots.header(null)` omits the slot. `slots.header(RenderFun {})` registers a slot with empty content. The child can tell whether the slot exists. Both can trigger the outlet's fallback. The block runs when the child renders the slot.
+
+If the name is only known at runtime, configure the returned node.
 
 ```kotlin
 AComponent {
@@ -210,6 +223,8 @@ AComponent {
 ```
 
 ## Configure and reuse content
+
+`render(form)` appends the block's output to the current render group. Passing `null` adds no nodes. To forward a typed row slot, import `com.IceCreamQAQ.KVUE.vdom.renderSlot` and call `renderSlot(rowContent)` within the slot. It retains the row, index and callbacks. KMP and KJS share the [row and panel example](https://github.com/IceCream-QAQ/KVUE/blob/v0.0.3/kjs/demo/app/src/shared/PickerProbe.kt).
 
 Registering slots on a node preserves its concrete type.
 
@@ -233,7 +248,7 @@ val reusable = RenderFun { text("Reusable content") }
 AComponent(content = reusable.asComponentContent())
 ```
 
-When upgrading slot support, update the runtime, KSP processor, compiler plugin and IDEA plugin together, then regenerate old component interfaces.
+When upgrading, keep the KVUE artifacts on the same version in KMP, or update `@icecreamqaq/kvue` and its compatible kjs toolchain in KJS. Rebuild generated interfaces and check the [IDE plugin for your project](./ide-and-build.md#ide-support-for-both-stacks).
 
 ## Fallback content
 

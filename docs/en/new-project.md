@@ -1,5 +1,7 @@
 # Create a KVUE project in IntelliJ IDEA
 
+The KVUE wizard creates a Kotlin Multiplatform (KMP) project with a JS target. For npm projects, follow the [KJS and Vite guide](./guide/kjs.md) and open the app directory with the kjs IDEA plugin.
+
 Use IntelliJ IDEA 2026.1 through 2026.3 with Kotlin K2 and the bundled Gradle plugin enabled.\
 [Install the KVUE plugin](./guide/start.md#create-an-app-in-intellij-idea).\
 Choose **New Project** on the welcome screen or **File → New → Project**, then select **KVUE** on the left.
@@ -42,7 +44,7 @@ Gradle still downloads other dependencies from Maven Central, the Gradle Plugin 
 
 ### GitHub Packages
 
-For a development snapshot such as `0.0.2-SNAPSHOT`, choose **GitHub Packages** and set the matching version.\
+For a development snapshot such as `0.0.3-SNAPSHOT`, choose **GitHub Packages** and set the matching version.\
 Set these properties in your **user-level** `~/.gradle/gradle.properties` before syncing.
 
 ```properties

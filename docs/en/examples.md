@@ -9,7 +9,7 @@ import LiveDemo from '../.vitepress/theme/LiveDemo.vue'
 
 # Interactive examples
 
-These examples use the [text shorthand](./api/kvui.md#pass-text-directly) in KVUI `0.0.2`.\
+These examples use the [text shorthand](./api/kvui.md#pass-text-directly) introduced in KVUI `0.0.2`.\
 For a `0.0.1` project, replace `span("$count")` with `span { text("$count") }` and use the same block syntax for buttons and other tags.
 
 The examples run code compiled with Kotlin/JS, KSP and the KVUE compiler plugin.\
@@ -27,7 +27,7 @@ The number between the buttons updates immediately.
 
 <LiveDemo :names="['Counter']" />
 
-[Mount a component](./guide/components.md#mount-the-app)
+[Mount in KMP](./guide/components.md#mount-the-app) · [Mount in KJS](./guide/kjs.md#mount-the-counter)
 
 ## Two-way binding
 
@@ -59,4 +59,5 @@ Clear the input to restore the full list.
 
 ## Run a complete app
 
-[Run the Element Plus demo locally](https://github.com/IceCream-QAQ/KVUE/blob/master/README.en.md#run-the-demo) to try imported components, dialogs and component instance references.
+- [KMP with Element Plus](https://github.com/IceCream-QAQ/KVUE/blob/master/README.en.md#run-the-demo) demonstrates imported components, dialogs and component instance references.
+- [KJS bookshelf and tables](./guide/kjs.md#run-the-repository-demo) demonstrates generic Kotlin components, local Vue single-file components and Element Plus tables in Vite.

@@ -1,5 +1,14 @@
 # KVUE 0.0.3 双栈构建
 
+在应用中使用正式版，可以直接从 [Maven Central](../docs/guide/start.md#在已有工程里使用) 或 [npm](../docs/guide/kjs.md) 安装。KJS 应用的依赖如下。
+
+```sh
+npm install -D --save-exact @evil-kt/kjs@0.0.7 typescript@6.0.3 vite@8.4.4 @vitejs/plugin-vue@6.1.2
+npm install --save-exact vue@3.5.44 @icecreamqaq/kvue@0.0.3
+```
+
+将 `kotlin.json` 中的 `platform` 设为 `browser`，在 Vite 中启用 `kotlinJs()` 和 `vue()`。正式版要求 kjs 至少为 `0.0.7`。详见[挂载计数器](../docs/guide/kjs.md#挂载计数器)。
+
 KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 Maven 仓库生成运行库、KVUI、KSP、编译器和 Gradle 插件。Node 从同一次构建取出 kjs 所需文件，加入 Vue、KVUE 和编辑器适配器。kjs 应用可以独立使用 npm 和 Vite。
 
 正式标签、归档验收、可信发布与失败恢复见[双渠道发布说明](RELEASE.md)。
@@ -31,14 +40,13 @@ const rows = [{title:"Vue"}]
 
 ## 直接导入 npm Vue 组件
 
-在支持 [kjs 导出绑定](https://github.com/evil-kt/kjs/pull/143) 的宿主中，普通 npm 导入即可取得组件。无需维护额外的组件清单。KSP 仍然生成 Kotlin 自定义组件。KMP 导入器和已有的本地 Vue 单文件组件路径继续使用原有配置。
+kjs `0.0.7` 支持直接导入 npm 组件，无需维护额外的组件清单。下面使用仓库中的 [sample-controls](demo/npm/controls) 示例包。KSP 仍然生成 Kotlin 自定义组件。KMP 导入器和已有的本地 Vue 单文件组件路径继续使用原有配置。
 
 ```kotlin
 import npm.`sample-controls`.Action as Button
 
 // 在 RenderFun 内
-val action = keep(Button)
-action(label = "保存", key = "save") { span("提交") }
+Button(label = "保存", key = "save") { span("提交") }
     .css { +"primary" }
     .onClick { message = it }
 ```
@@ -63,7 +71,7 @@ Table(rows = books, key = "books", vModel = selected) {
 
 双向绑定的更新值默认必须能赋给目标变量。非空 Boolean 模型沿用 KVUE 的布尔转换。kjs 的 npm 投影另支持文本控件的一个窄化约定。输入和更新事件均明确为 `string | number` 时，非空 `String` 左值按文本接收数字。可空值、未知载荷和具名绑定不套用此规则。需要其他转换时可以显式传值和事件回调。
 
-使用与 kjs 0.0.7 配套的 IDEA 插件。可从 npm 获取正式 CLI 归档运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
+使用与 kjs 0.0.7 配套的 IDEA 插件。[生成两组构件](#生成两组构件)后，可从 npm 获取正式 CLI 归档运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
 
 ```sh
 npm pack @evil-kt/kjs@0.0.7 --ignore-scripts
@@ -89,7 +97,7 @@ Defaults(id = "edit", variant = "outline", enabled = false, amount = 0, text = "
 | 显式 `null` | 有 | 保留空值，属性声明须允许空值 |
 | `false`、`0`、`""` | 有 | 保留传入值 |
 
-传统 KMP 或已有的 KSP 导入接口继续使用 `provided(value)` 和 `provided(null)`。迁移到直接 npm 调用时去掉这层包装。两条路径都由示例的独立编译测试覆盖。字面量错误检查和参数提示需要包含 kjs #139 后续修复的宿主。
+已有的 KSP 导入接口继续使用 `provided(value)` 和 `provided(null)`。迁移到直接 npm 调用时可以直接传值。两条路径都由示例的独立编译测试覆盖。
 
 ### 表格和选择器
 

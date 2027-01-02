@@ -1,12 +1,15 @@
 # 更新日志
 
-## 0.0.3
+## 0.0.3（正式版）
 
+- 同时提供 [KMP + Gradle](docs/guide/start.md) 和 [KJS + Vite](docs/guide/kjs.md) 两种接入方式。正式包见 [Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.3) 和 [npm](https://www.npmjs.com/package/@icecreamqaq/kvue/v/0.0.3)。
 - 从同一次构建生成 Maven 和 npm 构件。kjs 应用最低需要 `@evil-kt/kjs@0.0.7`，使用 IDEA 时也请同步升级 kjs 插件。
 - 支持从 npm 和本地 Vue 单文件组件直接导入标准 DSL，保留双向绑定、泛型插槽、链式事件与实例引用。
 - 使用 `@VueComponent(exportName = "RowPickerComponent")` 可额外导出带泛型声明的 Vue 组件值，保留原 Kotlin 类名。
 - 原生 `@VueComponent` 支持类型参数，Prop、事件、作用域插槽及暴露方法共享调用点推断的类型。
 - `kvue-runtime` 的 JS 变体依赖 `com.evil-kt.kjs:kjs-annotations:0.0.7`，为 `jso`、`jsDefaultExport` 和 `toRefs` 提供 kjs 调用签名。传统 Kotlin/JS 保持原有函数类型。
+- 支持[复用渲染块和按条件提供具名插槽](docs/slots.md#节点配置与复用)。省略插槽时保留子组件的兜底内容。
+- 新增 `nativeRef`、`nativeRefs` 和 `nativeReadonlyRefs`，用于读取 JS 对象的属性引用。
 - 同一份 KLIB 在 KMP 下保留 `RefValue` 包装，在 kjs 下使用原生 Vue Ref，支持泛型传递、属性委托和 Vue 响应式写回。
 
 ## 0.0.2

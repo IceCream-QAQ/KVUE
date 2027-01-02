@@ -36,6 +36,8 @@ class SaveButton : Component() {
 | 可选非空属性 | 省略或传 `null` 时使用默认值 |
 | 可选可空属性 | 省略时使用默认值，显式传空可写 `provided(null)` |
 
+上表适用于 KSP 生成的 Kotlin 组件接口。[KJS 直接导入的 npm 组件](./kjs.md#导入-vue-组件)可以直接传 `null` 给可空属性。要使用 Vue 默认值，省略对应参数即可。
+
 ## 事件回调
 
 事件名 `saved` 会生成 `onSaved` 参数和同名链式方法。\
@@ -73,6 +75,6 @@ override val body = RenderFun {
 }
 ```
 
-公开方法暂不支持泛型、`suspend`、扩展接收者、默认参数和 `vararg`。\
+公开方法可以使用组件类的类型参数，例如 `RowPicker<T>` 中的 `@Expose fun first(): T`。方法自身不能声明新的类型参数，也不支持 `suspend`、扩展接收者、默认参数和 `vararg`。\
 需要暴露复杂操作时，可另外提供一个签名明确的包装方法。\
 详见[组件实例和链式事件](../api/runtime.md#链式事件、样式与组件实例)。

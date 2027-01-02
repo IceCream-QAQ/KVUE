@@ -1,5 +1,7 @@
 # 在 IDEA 中快速创建 KVUE 工程
 
+KVUE 向导创建带 JS 目标的 Kotlin Multiplatform（KMP）工程。使用 npm 的项目请按 [KJS 与 Vite 指南](./guide/kjs.md)安装，并在 IDEA 中用 kjs 插件打开应用目录。
+
 使用 IntelliJ IDEA 2026.1 首发版至 2026.3，启用 Kotlin K2 和自带的 Gradle 插件。\
 安装 KVUE IDEA 插件后，在欢迎页选择「新建项目」，或通过「文件 → 新建 → 项目」打开向导，在左侧选择 **KVUE**。
 
@@ -33,7 +35,7 @@ Element Plus 模板使用 `ElInput`、`ElButton` 和 `ElCard`，同时配置 npm
 
 ### GitHub Packages
 
-测试 `master` 分支的开发快照时，选择 **GitHub Packages**，并填写对应的快照版本（例如 `0.0.2-SNAPSHOT`）。\
+测试 `master` 分支的开发快照时，选择 **GitHub Packages**，并填写对应的快照版本（例如 `0.0.3-SNAPSHOT`）。\
 同步前，在用户目录下的 `~/.gradle/gradle.properties` 配置：
 
 ```properties

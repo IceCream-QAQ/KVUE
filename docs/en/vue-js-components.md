@@ -1,9 +1,9 @@
 # Import third-party Vue components
 
-KVUE uses Vue 3.5.44.\
-The [Gradle plugin](./ide-and-build.md#gradle-plugin) handles imports during a build.\
-The optional IDEA plugin offers the same declarations in the editor.\
-To start with a library, skip to [Add an npm package](#add-an-npm-package).
+These examples use Vue 3.5.44. Choose the import path for your build.
+
+- **KMP with Gradle** uses [`kvue.components.json`](#add-an-npm-package) and KSP to generate Kotlin interfaces. The KVUE IDEA plugin provides editor declarations.
+- **KJS with Vite** supports [direct npm imports and local `.vue` files](./guide/kjs.md#import-vue-components). kjs reads types and Vite compiles the template. Pass optional props directly or omit them to keep the Vue defaults. The Gradle tasks and `provided(...)` examples below apply to KSP interfaces.
 
 ## How Vue recognizes a component
 
@@ -365,7 +365,7 @@ external fun status(): String
 - Direct assignments to metadata trigger conservative handling.\
   Analysis cannot track every alias, side effect or transformation in a bundled library.
 - Use declarations for inherited members from `mixins` and `extends`.\
-  The importer has no dedicated parser for `.vue` files, Flow or custom bundler helpers.
+  The KMP importer has no dedicated parser for `.vue` files, Flow or custom bundler helpers. Vite projects can [import local .vue files](./guide/kjs.md#import-vue-components).
 - JSDoc and declarations describe types without enforcing them at runtime.\
   Check the report for missing fields and widened types.
 
