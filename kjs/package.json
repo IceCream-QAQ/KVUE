@@ -10,7 +10,12 @@
     "@evil-kt/kjs": ">=0.0.7",
     "vue": "^3.5.0"
   },
+  "exports": {
+    "./vite": {"types":"./vite/index.d.mts","import":"./vite/index.mjs"},
+    "./*": "./*"
+  },
   "files": [
+    "vite",
     "klib",
     "compiler",
     "ksp",

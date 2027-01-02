@@ -35,6 +35,11 @@ try {
     const name = basename(files[0])
     add(files[0],"ksp/"+name,"com.squareup:"+id+":"+name.slice(id.length+1,-4))
   }
+  // kjs.integrity is a closed list of artifacts loaded by the kjs host.
+  // The Vite entry is loaded separately by the consumer's vite.config.
+  const viteFiles = ["vite/index.mjs","vite/compiler.mjs","vite/index.d.mts"]
+  mkdirSync(join(stage,"vite"))
+  for (const file of viteFiles) copyFileSync(join(dir,file),join(stage,file))
   for (const path of pkg.kjs.plugins.map(file=>file.slice(2)))
     add(join(dir,path),path,"KVUE/"+path)
   for (const file of ["LICENSE","NOTICE","THIRD-PARTY-NOTICES.md"]) copyFileSync(resolve(dir,"..",file),join(stage,file))
@@ -50,7 +55,7 @@ try {
   const [packed] = JSON.parse(execFileSync("npm",["pack","--json","--ignore-scripts","--pack-destination",output],
     {cwd:stage, encoding:"utf8"}))
   const paths = new Set(packed.files.map(file=>file.path))
-  for (const file of ["package.json","distribution.json","LICENSE","NOTICE","THIRD-PARTY-NOTICES.md","KJS-LICENSE","README.md",...Object.keys(integrity)])
+  for (const file of ["package.json","distribution.json","LICENSE","NOTICE","THIRD-PARTY-NOTICES.md","KJS-LICENSE","README.md",...viteFiles,...Object.keys(integrity)])
     if (!paths.has(file)) throw Error("Missing file in KVUE npm package: " + file)
   const archive = join(output, packed.filename)
   const checksum = createHash("sha256").update(readFileSync(archive)).digest("hex")

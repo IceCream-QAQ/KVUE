@@ -13,6 +13,8 @@ Set `platform` to `"browser"` in `kotlin.json`. Enable `kotlinJs()` from `@evil-
 
 Follow the [Vite walkthrough](https://github.com/IceCream-QAQ/KVUE/blob/master/docs/en/guide/kjs.md) to mount a Kotlin component and import Vue components.
 
+For experimental inline Kotlin in Vue single-file components, register `kvueSfc()` from `@icecreamqaq/kvue/vite` before `kotlinJs()` and `vue()`. Both `lang="kotlin"` and `lang="kjs"` use Kotlin for template expressions by default. See the [SFC examples and limitations](https://github.com/IceCream-QAQ/KVUE/tree/master/kjs/demo/sfc).
+
 Gradle projects can depend on `com.icecreamqaq.kvue:kvui` from the corresponding Maven repository.
 
 The Vue and editor adapters are derived from the [kjs examples](https://github.com/evil-kt/kjs) under Apache-2.0. See `KJS-LICENSE` and `THIRD-PARTY-NOTICES.md`.
