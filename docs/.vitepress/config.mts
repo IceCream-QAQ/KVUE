@@ -10,7 +10,7 @@ const publicDir = fileURLToPath(new URL('../examples/build/public/', import.meta
 
 export default defineConfig({
   title: 'KVUE',
-  description: '用 Kotlin/JS 编写 Vue 3 组件。快速创建项目，学习响应式状态、类型安全的渲染与第三方组件接入。',
+  description: '用 Kotlin/JS 编写 Vue 3 组件。通过 KMP 和 Gradle 或 KJS 和 Vite 接入 KVUE，学习响应式状态、类型安全的绑定与组件开发。',
   lang: 'zh-CN',
   base,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: base + 'kvue.svg' }]],
@@ -32,13 +32,14 @@ export default defineConfig({
           { text: 'API 参考', link: '/api/', activeMatch: '^/api/' },
           { text: '示例', link: '/examples' },
           { text: 'Playground', link: '/playground' },
-          { text: 'IDE 集成', link: '/new-project', activeMatch: '^/(new-project|ide-and-build)' }
+          { text: 'IDE 集成', link: '/ide-and-build', activeMatch: '^/(new-project|ide-and-build)' }
         ],
         sidebar: [
           { text: '开始使用', items: [
             { text: '快速开始', link: '/guide/start' },
-            { text: '在 IDEA 中创建项目', link: '/new-project' },
-            { text: 'IDE 与 Gradle 集成', link: '/ide-and-build' },
+            { text: 'KMP · IDEA 项目向导', link: '/new-project' },
+            { text: 'KJS · npm 与 Vite', link: '/guide/kjs' },
+            { text: 'IDE 与构建集成', link: '/ide-and-build' },
             { text: '交互示例', link: '/examples' },
             { text: 'Playground', link: '/playground' }
           ] },
@@ -66,7 +67,7 @@ export default defineConfig({
     en: {
       label: '',
       lang: 'en',
-      description: 'Build Vue 3 components with Kotlin/JS, from your first component to typed bindings for Vue libraries.',
+      description: 'Build Vue 3 components in Kotlin/JS with KMP and Gradle or KJS and Vite. Learn reactivity, typed bindings and Vue interop.',
       themeConfig: {
         outline: { level: [2, 3], label: 'On this page' },
         nav: [
@@ -74,13 +75,14 @@ export default defineConfig({
           { text: 'API', link: '/en/api/', activeMatch: '^/en/api/' },
           { text: 'Examples', link: '/en/examples' },
           { text: 'Playground (中文)', link: '/playground' },
-          { text: 'IDE & Gradle', link: '/en/new-project', activeMatch: '^/en/(new-project|ide-and-build)' }
+          { text: 'IDE & build', link: '/en/ide-and-build', activeMatch: '^/en/(new-project|ide-and-build)' }
         ],
         sidebar: [
           { text: 'Getting started', items: [
             { text: 'Quick start', link: '/en/guide/start' },
-            { text: 'Create an IDEA project', link: '/en/new-project' },
-            { text: 'IDE and Gradle integration', link: '/en/ide-and-build' },
+            { text: 'KMP · IDEA wizard', link: '/en/new-project' },
+            { text: 'KJS · npm and Vite', link: '/en/guide/kjs' },
+            { text: 'IDE and build integration', link: '/en/ide-and-build' },
             { text: 'Interactive examples', link: '/en/examples' },
             { text: 'Playground (中文)', link: '/playground' }
           ] },

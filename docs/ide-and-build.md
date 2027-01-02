@@ -1,7 +1,17 @@
 # IDE 解析与构建集成
 
-这版先在一个 Git 仓库中建立模块边界，便于一起验证。\
-IDE 插件和 Gradle 插件都有独立构建；以后拆仓库时，通过 Maven 产物和导入器分发包替换本地路径依赖。
+## 两种工程的 IDE 支持
+
+KVUE `0.0.3` 的两种工程共用运行库、KVUI、KSP 处理器和编译器插件。选择编辑器插件时看模块由谁导入。
+
+| 工程 | 构建入口 | IntelliJ IDEA |
+| --- | --- | --- |
+| [KMP + Gradle](./guide/start.md#在已有工程里使用) | Gradle 从 Maven Central 解析依赖，示例使用 Kotlin 2.5.0 和 KSP 2.3.12 | 安装 KVUE 插件，同步 Gradle 后由 K2 提供编辑期声明 |
+| [KJS + Vite](./guide/kjs.md) | `@evil-kt/kjs@0.0.7` 从 `@icecreamqaq/kvue` 读取处理器和插件，使用 Kotlin 2.5.0 和 KSP 2.3.15 | 安装与 CLI 匹配的 kjs 插件，由 npm 包的 `plugins/editor.mjs` 提供 KVUE 声明 |
+
+两个插件可以同时启用。KVUE 插件在同一模块中检测到 kjs 导入的 `.kjs-idea` 源码根和名称以 `kjs /` 开头的模块库时，把声明、诊断和导航交给 kjs。单独放置 `kotlin.json` 不会改变 KMP 模块的分析方式。
+
+KJS 项目缺少声明时，在应用目录运行 `npx kjs env --explain` 核对浏览器环境，再用 `npx kjs deps --explain` 检查 KVUE 是否被加载。下文的 Gradle 配置、兼容矩阵和生成源开关适用于 KMP。
 
 ## 每部分的职责
 
@@ -16,6 +26,7 @@ IDE 插件和 Gradle 插件都有独立构建；以后拆仓库时，通过 Mave
 | `tools/js-components`（`:js-component-importer`） | 静态分析第三方 TS/JS；自身维护 Node 分析测试、浏览器接入测试及夹具 | Node.js、TypeScript；测试使用 runtime、kvui、KSP |
 | `kvue-gradle-plugin` | 为消费方配置依赖、源码目录和生成任务，并内置 JS 导入器 | Gradle API；消费方提供 Kotlin Gradle / KSP Gradle API |
 | `kvue-idea` | 后台分析编辑器源码，发布 K2 虚拟声明，处理更新、导航和旧产物遮蔽 | IntelliJ/Kotlin K2 API、codegen-core；内置 JS 导入器 |
+| `kjs/` | 组装 npm 包，对接 Vue 单文件组件、npm 组件、渲染和编辑器 | Maven 构件、kjs、Vue |
 | 根项目 | 插件版本、模块声明和各模块 `check` 汇总 | Gradle `base` 插件，无 Kotlin 源集 |
 | `examples/element-plus-demo` | 独立演示应用，验证 Maven 依赖接入和生产打包 | 已发布的 KVUE / KVUI、npm Element Plus |
 
@@ -49,6 +60,10 @@ flowchart LR
     G -. 添加运行依赖 .-> R
     G -. generate .-> J[TS/JS 导入器]
     I -. analyze .-> J
+    N[KVUE npm 包] --> K
+    N --> P
+    N --> U
+    N --> E[kjs 编辑器适配器]
 ```
 
 ## 编辑器与构建如何共用诊断
@@ -109,8 +124,8 @@ IDEA 插件独立适配 261 至 263 系列，应用的 Kotlin 版本与 IDEA 平
 
 ## Gradle 插件做了什么
 
-KVUE `0.0.1` 已发布到 Maven Central。\
-先在[插件和普通依赖的仓库列表](./guide/start.md#在已有工程里使用)中加入 `mavenCentral()`，再启用 `com.icecreamqaq.kvue`。\
+KVUE `0.0.3` 已发布到 Maven Central。\
+按[快速开始](./guide/start.md#在已有工程里使用)为插件和项目依赖配置 `mavenCentral()`。\
 应用显式启用 Kotlin Multiplatform 和官方 `com.google.devtools.ksp` 插件。\
 KVUE 插件不会替应用选择或应用这两个插件。
 
@@ -118,7 +133,7 @@ KVUE 插件不会替应用选择或应用这两个插件。
 plugins {
     kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.icecreamqaq.kvue") version "0.0.1"
+    id("com.icecreamqaq.kvue") version "0.0.3"
 }
 
 kotlin { js { browser(); binaries.executable() } }
@@ -166,7 +181,7 @@ npm 准备 → generateKvueJsComponents → KSP → Kotlin/JS 编译 → 打包
 插件包包含 JS 分析脚本，消费方无需复制本仓库的 `tools` 目录。
 
 需要标准 DOM 元素时，在消费方 `jsMain` 中添加
-`implementation("com.icecreamqaq.kvue:kvui:0.0.1")`。\
+`implementation("com.icecreamqaq.kvue:kvui:0.0.3")`。\
 Gradle 插件不会自动添加 UI 包。\
 KVUI 的标签是普通编译库声明，无需 KSP 生成或 IDEA 虚拟声明；表单绑定使用相同的二进制 `@VBind` 契约。
 
@@ -448,11 +463,12 @@ node tools/js-components/generate.cjs --analyze --config tools/js-components/fix
 
 ## 验证与当前范围
 
+- `node kjs/dual.mjs` 在临时目录中编译并运行两个独立工程，对照 Maven 和 npm 中的六个 KVUE 构件、KSP 输出、组件交互与错误诊断。详见[双栈示例](./guide/start.md#对照两种工程)。
 - 根目录 `gradlew check`：汇总各库、共享生成器、编译器和导入器模块的检查，根项目自身不编译或运行测试。
 - `gradlew :kvue-runtime:jsBrowserTest`：组件实例、props/emits、插槽延迟执行、构造上下文及具名 / 可空绑定。
 - `gradlew :kvui:check`：原生 DOM 和表单测试，以及标签声明与 `kvui/tools/generate.cjs` 的一致性检查。
 - `gradlew :js-component-importer:check`：Node 中的 TS/JS 静态分析测试、浏览器中的外部组件行为和真实 Element Plus 绑定；所有夹具归入 `tools/js-components/fixtures`。
-- 在仓库根目录运行 `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.1 jsBrowserDistribution`，验证 KSP、Element Plus 组件导入和生产打包。\
+- 在仓库根目录运行 `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.3 jsBrowserDistribution`，验证 KSP、Element Plus 组件导入和生产打包。\
   示例优先读取本地开发仓库，找不到对应版本时会从 Maven Central 下载。
 - 根项目的 `check` 对三种编译器 API 分别执行绑定、属性与插槽测试，覆盖写回类型、参数求值顺序、接收对象求值、访问权限与错误诊断。
 - `gradlew -p kvue-gradle-plugin test validatePlugins`：\

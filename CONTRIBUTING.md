@@ -6,8 +6,8 @@
 
 在 [Issues](https://github.com/IceCream-QAQ/KVUE/issues) 中描述你做了什么、预期结果和实际结果。下面这些信息有助于复现问题。
 
-- KVUE、Kotlin、Gradle 和 JDK 版本，以及能触发问题的最小组件。
-- 如果是编译错误，请附上执行的命令和第一条相关报错。如果 IDE 和命令行的表现不同，请注明 IDEA 版本，并附上 **Tools → KVUE → Show Analysis Status** 中的相关信息。
+- KVUE 版本、能触发问题的最小组件和构建方式。KMP 工程请附 Kotlin、KSP、Gradle 和 JDK 版本，KJS 工程请附 `@evil-kt/kjs`、Node.js 和 Vite 版本。
+- 如果是编译错误，请附上执行的命令和第一条相关报错。如果 IDE 和命令行的表现不同，请注明 IDEA 和插件版本。KMP 工程可附 **Tools → KVUE → Show Analysis Status** 中的相关信息，KJS 工程可附 `npx kjs env --explain` 和 `npx kjs deps --explain` 的相关输出。
 - 如果是 Playground 问题，请注明浏览器、编译模式，以及从哪个示例开始修改。
 
 提交前请从日志和配置中移除令牌、密码和私有仓库凭据。
@@ -21,7 +21,8 @@
 | 组件模型、声明生成、KSP 符号读取 | [kvue-codegen-core](kvue-codegen-core/) · [kvue-ksp](kvue-ksp/) |
 | JVM 与浏览器共用的诊断规则 | [kvue-diagnostics-core](kvue-diagnostics-core/) |
 | 绑定展开、插槽提取和纯文本标签优化 | [kvue-compiler-plugin](kvue-compiler-plugin/) |
-| TypeScript 和 JavaScript 组件导入 | [tools/js-components](tools/js-components/) |
+| KMP 工程的 TypeScript 和 JavaScript 组件导入 | [tools/js-components](tools/js-components/) |
+| KJS 的 Vue、npm 组件和编辑器适配，双栈示例与验证 | [kjs/plugins](kjs/plugins/) · [kjs/demo](kjs/demo/) · [双栈构建说明](kjs/README.md) |
 | 构建接入、IDEA 补全与导航 | [kvue-gradle-plugin](kvue-gradle-plugin/) · [kvue-idea](kvue-idea/) |
 | 文档、交互示例和 Playground | [docs](docs/) · [示例源码](docs/examples/src/jsMain/kotlin/) · [编辑器与预览](docs/.vitepress/playground/) |
 
@@ -41,6 +42,19 @@
 | 诊断规则与声明生成 | `:kvue-diagnostics-core:jvmTest :kvue-diagnostics-core:jsNodeTest :kvue-codegen-core:test` |
 | 三个 Kotlin 编译器变体 | `:kvue-compiler-plugin:test :kvue-compiler-plugin-kotlin-2.3.21:test :kvue-compiler-plugin-kotlin-2.4.0:test` |
 | Gradle 插件 | `:kvue-gradle-plugin:check` |
+
+### KMP 与 KJS
+
+修改共用运行库、生成器或 KJS 适配器时，用 JDK 21、Node.js 24 和 npm 在仓库根目录运行以下命令。
+
+```sh
+node --test kjs/distribution.test.mjs kjs/release.test.mjs
+node kjs/dual.mjs
+```
+
+第二条命令会构建两个渠道的包，在临时目录验证独立应用的编译、交互和错误诊断。要保留应用，可加 `--consumers ../kvue-consumers` 并指定尚不存在的目录。只打包用 `./gradlew packKjs`。浏览器验证与正式发布见[双渠道发布说明](kjs/RELEASE.md)。
+
+### Gradle 与 Kotlin 兼容性
 
 要对比 KVUE、Vue 模板和 Vue JSX 的渲染耗时，可运行[订单表渲染基准](tools/render-benchmark/README.md)，分别查看渲染函数、DOM 更新和浏览器布局耗时。
 

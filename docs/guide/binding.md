@@ -15,8 +15,9 @@ private var quantity by ref(1)
 private val total by computed { quantity * 12 }
 ```
 
-`quantity` 更新时，读取 `total` 的组件会得到最新结果。\
-[试试购物车](../examples.md#计算属性)。
+`quantity` 更新时，读取 `total` 的组件会得到最新结果。[试试购物车](../examples.md#计算属性)。
+
+KMP 和 KJS 的委托写法相同。把引用传给 JavaScript 库，或把它放进响应式对象时，参见[两种工程中的 Vue Ref](../api/runtime.md#两种工程中的-vue-ref)。
 
 ## 双向绑定
 

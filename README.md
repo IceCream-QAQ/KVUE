@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="#快速开始">快速开始</a> ·
+  <a href="docs/guide/kjs.md">KJS 与 Vite</a> ·
   <a href="#构建文档站">Playground</a> ·
   <a href="#运行交互示例">Element Plus 示例</a> ·
   <a href="docs/api/index.md">API 索引</a> ·
@@ -27,9 +28,14 @@
 
 [![KVUE Playground 左侧是 Kotlin 源码，右侧是运行中的 Element Plus 输入框、开关和计数器](.github/assets/playground.png)](#构建文档站)
 
-## KVUE 0.0.3 双栈预览
+## KVUE 0.0.3 支持 KMP 和 KJS
 
-运行 `node kjs/dual.mjs --consumers ../kvue-consumers`，在独立的 KMP 和 kjs 工程中验证泛型组件、作用域插槽、事件和 Vue Ref。脚本从 npm 安装 kjs 0.0.6，从 Maven Central 解析同版注解。两端共用本次构建的 KVUE 0.0.3 构件。详见[双栈构建与接入](kjs/README.md)。
+同一个 Kotlin 组件可以在两种工程中运行。两端共用运行库、KVUI、KSP 处理器和编译器插件，按项目的构建工具选择一种接入方式即可。
+
+| 工程 | 正式版依赖 | 接入指南 |
+| --- | --- | --- |
+| KMP · Kotlin Multiplatform 的 JS 目标 | [Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.3) 上的 KVUE Gradle 插件和 KVUI | [配置 Gradle](docs/guide/start.md#在已有工程里使用) · [IDEA 项目向导](docs/new-project.md) |
+| KJS · npm 与 Vite | [`@icecreamqaq/kvue@0.0.3`](https://www.npmjs.com/package/@icecreamqaq/kvue/v/0.0.3) 和 `@evil-kt/kjs@0.0.7` | [安装与挂载](docs/guide/kjs.md) · [导入 Vue 组件](docs/guide/kjs.md#导入-vue-组件) |
 
 ## 写一个组件
 
@@ -47,30 +53,34 @@ class Greeting : Component() {
 }
 ```
 
-Playground 使用 KVUI `0.0.2` 的[文本简写](kvui/README.md#直接传入文本)，也可以写成 `span("你好，$name！")`。\
+Playground 使用 KVUI 从 `0.0.2` 起支持的[文本简写](kvui/README.md#直接传入文本)，也可以写成 `span("你好，$name！")`。\
 使用 `0.0.1` 时，请写成 `span { text("你好，$name！") }`。升级时请留意 [ID 参数变更](CHANGELOG.md)。
 
 试着把输入框里的 `Kotlin` 改成自己的名字。`vModel` 将输入写回 `name`，Vue 的 `ref` 让问候语随之更新。再把 `var` 改成 `val`，编辑器会标出无法写回的绑定。
 
-在自己的项目中，KSP 会生成 `GreetingVue`。在 `main()` 里调用 `createApp(GreetingVue.definition).mount("#app")`，就能把组件挂载到网页上。
+KSP 会生成 `GreetingVue`。KMP 在 `main()` 里调用 `createApp(GreetingVue.definition).mount("#app")`。KJS 可导出 `GreetingVue.definition.vue`，交给 Vite 项目中的 Vue 入口挂载。
 
 [完整源码](docs/examples/src/jsMain/kotlin/Greeting.kt) · [挂载步骤](docs/guide/components.md#挂载组件) · [Element Plus 版本](docs/examples/src/jsMain/kotlin/ElementDemo.kt)
 
 ## 快速开始
 
-**[KVUE 0.0.1 已发布到 Maven Central](https://central.sonatype.com/artifact/com.icecreamqaq.kvue/kvue-runtime/0.0.1)**，无需 GitHub 令牌或本地打包。
+**KMP + Gradle** 在插件和项目依赖的仓库列表中加入 `mavenCentral()`，再与 Kotlin Multiplatform、KSP 一起启用 `id("com.icecreamqaq.kvue") version "0.0.3"`。使用标准 HTML 元素时，在 `jsMain` 显式添加 KVUI。完整配置见[快速开始](docs/guide/start.md)。
 
-- **已有 Kotlin/JS 工程**，在插件和普通依赖的仓库列表中都加入 `mavenCentral()`，再按[接入步骤](docs/guide/start.md#在已有工程里使用)启用 KVUE。
-- **新建 IDEA 工程**，在[项目向导](docs/new-project.md)中选择版本 `0.0.1` 和 **Maven Central**。
+**KJS + Vite** 在应用目录用 npm 安装，框架包已包含 KVUI。
 
-Maven 组名和 Gradle 插件 ID 使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入保留 `com.IceCreamQAQ.KVUE`。
+```sh
+npm install -D --save-exact @evil-kt/kjs@0.0.7 typescript@6.0.3 vite@8.4.4 @vitejs/plugin-vue@6.1.2
+npm install --save-exact vue@3.5.44 @icecreamqaq/kvue@0.0.3
+```
+
+在 `kotlin.json` 中设置 `"platform": "browser"`，按 [Vite 指南](docs/guide/kjs.md)启用 `kotlinJs()` 和 `vue()`。两种工程的 Kotlin 导入都从 `com.IceCreamQAQ.KVUE` 开始。
 
 ### 运行交互示例
 
-将 `JAVA_HOME` 指向 **JDK 21**，检出正式版并启动 Element Plus 示例。
+将 `JAVA_HOME` 指向 **JDK 21**，检出正式版并启动 KMP 的 Element Plus 示例。
 
 ```bash
-git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.3 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 cd KVUE
 ./gradlew -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
@@ -79,7 +89,7 @@ cd KVUE
 <summary>Windows PowerShell</summary>
 
 ```powershell
-git clone --branch v0.0.1 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
+git clone --branch v0.0.3 --depth 1 https://github.com/IceCream-QAQ/KVUE.git
 Set-Location KVUE
 .\gradlew.bat -p examples/element-plus-demo jsBrowserDevelopmentRun --continuous
 ```
@@ -87,6 +97,8 @@ Set-Location KVUE
 </details>
 
 打开 [localhost:5173](http://127.0.0.1:5173)，试试切换开关、聚焦输入框，或修改 [Playground.kt](examples/element-plus-demo/src/jsMain/kotlin/demo/Playground.kt) 后保存。更多操作见[示例工程说明](examples/element-plus-demo/README.md)。
+
+KJS 可以运行[书架和表格示例](docs/guide/kjs.md#运行仓库示例)。若要对照两端的泛型组件、作用域插槽、事件和 Vue Ref，在仓库根目录运行 `node kjs/dual.mjs --consumers ../kvue-consumers`。详见[双栈构建与验证](kjs/README.md)。
 
 ### 构建文档站
 
@@ -109,8 +121,8 @@ bun run dev
 | [组件接口](docs/guide/props.md) | 用 `@Prop`、`@Emit` 和 `@Expose` 声明输入、事件和公开方法。 |
 | [状态与表单](docs/guide/binding.md) | 用 `ref` 保存状态，`computed` 计算派生值，`vModel` 绑定 [KVUI 元素](kvui/README.md)或自定义组件。 |
 | [插槽](docs/slots.md) | 用 `slots.header` 插入标题，在作用域插槽里直接读取有类型的参数。 |
-| [Vue 生态](docs/vue-js-components.md#接入一个-npm-组件库) | 从 TypeScript 声明或 JavaScript 源码生成 Kotlin 接口，配合[指令与内置组件](docs/directives-and-builtins.md)使用。 |
-| [IDEA 插件](docs/ide-and-build.md#idea-如何选择项目的-kvue-版本) | 首次构建前就能补全组件参数、定位绑定错误和跳转到源码。查看 [Kotlin 兼容性](docs/ide-and-build.md#kotlin-兼容性)。 |
+| [Vue 生态](docs/vue-js-components.md) | KMP 从 TypeScript 或 JavaScript 生成接口，KJS 支持直接导入 npm 和本地 Vue 组件。 |
+| [IDEA 插件](docs/ide-and-build.md#两种工程的-ide-支持) | KMP 使用 [KVUE 插件](https://plugins.jetbrains.com/plugin/37402-kvue)，KJS 使用配套的 kjs 插件。查看 [Kotlin 兼容性](docs/ide-and-build.md#kotlin-兼容性)。 |
 
 ## 参与贡献
 

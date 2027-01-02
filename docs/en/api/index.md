@@ -9,8 +9,7 @@ import { withBase } from 'vitepress'
 
 # API reference
 
-Maven coordinates start with `com.icecreamqaq.kvue`.\
-Kotlin imports start with `com.IceCreamQAQ.KVUE`.\
+[KMP](../guide/start.md) uses the Maven group `com.icecreamqaq.kvue`. [KJS](../guide/kjs.md) uses the npm package `@icecreamqaq/kvue`. Kotlin imports start with `com.IceCreamQAQ.KVUE` in both.\
 Use the tables to find an API by task, or open the generated Dokka reference for signatures and overloads.
 
 <div class="kv-reference">
@@ -37,7 +36,8 @@ Use the tables to find an API by task, or open the generated Dokka reference for
 | [`watch`, `watchEffect`, `watchMany`](./runtime.md#watch-delegated-properties) | React to changes and clean up effects. |
 | [`provide`, `inject`, `onMounted`](./runtime.md#lifecycle-injection-and-scopes) | Share dependencies and run lifecycle hooks. |
 | [`effectScope`, `onScopeDispose`](./runtime.md#lifecycle-injection-and-scopes) | Group and stop effects. |
-| [`asVueRef` and native exports](./runtime.md#native-exports-and-type-boundaries) | Work with Vue's JavaScript APIs. |
+| [`asVueRef`, `isRef`](./runtime.md#vue-refs-in-kmp-and-kjs) | Pass native refs to JavaScript and compare the KMP and KJS representations. |
+| [`nativeRef`, `nativeRefs`, `nativeReadonlyRefs`](./runtime.md#property-refs-for-js-objects) | Read and write JS object fields through property refs or get a read-only view. |
 
 ## Rendering and forms
 

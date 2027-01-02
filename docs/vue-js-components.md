@@ -1,8 +1,9 @@
 # Vue 的组件对象与第三方组件导入
 
-本文对应项目使用的 Vue 3.5.44。\
-构建任务已封装到 `kvue-gradle-plugin`；编辑期解析使用可选的 `kvue-idea`。\
-详见 [模块与插件接入](ide-and-build.md)。
+本页以 Vue 3.5.44 为例。先按工程选择导入方式。
+
+- **KMP + Gradle** 使用下文的 [`kvue.components.json`](#接入一个-npm-组件库) 和 KSP，按库生成 Kotlin 接口。KVUE IDEA 插件提供编辑期解析。
+- **KJS + Vite** 通过 [npm 导入或本地 `.vue` 文件](./guide/kjs.md#导入-vue-组件)取得组件。kjs 读取类型，Vite 编译模板。直接导入的可选属性按值传入，省略参数时保留 Vue 的默认值。下文的 Gradle 生成任务和 `provided(...)` 示例适用于 KSP 接口。
 
 ## Vue 如何决定一个值是组件
 
@@ -356,7 +357,7 @@ external fun status(): String
   未知构造器数组会放宽为 `Any?`。
 - 对直接赋值等可检测的元数据修改采取保守处理；不做完整的数据流、别名逃逸或跨调用副作用分析，不能保证还原任意打包产物的最终运行状态。
 - `mixins` / `extends` 的源码继承暂不展开，会提示需要声明补全继承接口；\
-  `.vue` SFC、Flow 及自定义打包 helper 暂无专用解析器。
+  KMP 导入器暂不解析 `.vue` 单文件组件、Flow 和自定义打包 helper。Vite 工程可以[直接导入本地 .vue 文件](./guide/kjs.md#导入-vue-组件)。
 - JSDoc 与 `.d.ts` 都是类型描述，不等于运行时验证。\
   信息不足时保留 `Any`/`Any?` 或参数数组，并查看报告中可能缺失的字段。
 

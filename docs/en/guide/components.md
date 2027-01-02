@@ -12,13 +12,12 @@ Click either button to update the counter.
 
 ## Define the counter
 
-Save this file as `src/jsMain/kotlin/demo/Counter.kt`.\
-This is the source of the example above, including its imports.
+Both projects use the same source, package and imports. Save the file as `src/jsMain/kotlin/demo/Counter.kt` for KMP or `src/Counter.kt` for KJS.
 
 <<< ../../examples/src/jsMain/kotlin/Counter.kt
 
-The counter uses the [text shorthand](../api/kvui.md#pass-text-directly) in KVUI `0.0.2`.\
-If you use `0.0.1` from the quick start, replace the counter's `body` with this version.
+The counter uses the [text shorthand](../api/kvui.md#pass-text-directly) introduced in KVUI `0.0.2`.\
+If your project still uses `0.0.1`, replace the counter's `body` with this version.
 
 ```kotlin
 override val body = RenderFun {
@@ -35,8 +34,9 @@ Vue tracks the read during rendering and updates the DOM when a click changes th
 
 ## Mount the app
 
-Create `Main.kt` in the same package. KSP generates `CounterVue` from `Counter`.\
-Its `definition` is a reusable Vue component definition.
+KSP generates `CounterVue` from `Counter`. For **KJS with Vite**, export the Vue component object from `CounterVue.definition.vue` and follow the [Vite entry point example](./kjs.md#mount-the-counter).
+
+For **KMP with Gradle**, create `Main.kt` in the same package and pass `CounterVue.definition` to KVUE's `createApp`.
 
 ```kotlin [src/jsMain/kotlin/demo/Main.kt]
 package demo
@@ -84,7 +84,7 @@ class App : Component() {
 }
 ```
 
-To mount the parent, change `CounterVue.definition` to `AppVue.definition` in `main()`.
+To mount the parent, use `AppVue.definition` in `main()` for KMP or return `AppVue.definition.vue` from your KJS export.
 
 ## Generated declarations
 
@@ -96,7 +96,6 @@ To mount the parent, change `CounterVue.definition` to `AppVue.definition` in `m
 | `CounterVue.ref()` | Hold a reference to the component's exposed instance. |
 | `CounterVue.Content` and `CounterVue.Slots` | Supply slot content at the call site. |
 
-Use a concrete top-level `public` or `internal` class with no type parameters.\
-It must be possible to construct it with no arguments.\
-If the editor cannot resolve `CounterVue`, sync Gradle.\
-Without the KVUE IDEA plugin, run `./gradlew compileKotlinJs` once to generate the declarations.
+Use a concrete top-level `public` or `internal` class that can be constructed without arguments. Since `0.0.3`, components can declare type parameters, as in `RowPicker<T : Any>`. Props, events, exposed methods and [scoped slots](../slots.md#declare-slot-parameters-in-kotlin) can all use the same `T`.
+
+If IDEA cannot resolve `CounterVue` in a KMP project, sync Gradle. Without the KVUE IDEA plugin, run `./gradlew compileKotlinJs` once. In a KJS project, check the browser environment in the kjs plugin and run `npx kjs check`.

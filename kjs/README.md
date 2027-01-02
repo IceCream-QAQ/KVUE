@@ -1,25 +1,33 @@
 # KVUE 0.0.3 双栈构建
 
+在应用中使用正式版，可以直接从 [Maven Central](../docs/guide/start.md#在已有工程里使用) 或 [npm](../docs/guide/kjs.md) 安装。KJS 应用的依赖如下。
+
+```sh
+npm install -D --save-exact @evil-kt/kjs@0.0.7 typescript@6.0.3 vite@8.4.4 @vitejs/plugin-vue@6.1.2
+npm install --save-exact vue@3.5.44 @icecreamqaq/kvue@0.0.3
+```
+
+将 `kotlin.json` 中的 `platform` 设为 `browser`，在 Vite 中启用 `kotlinJs()` 和 `vue()`。正式版要求 kjs 至少为 `0.0.7`。详见[挂载计数器](../docs/guide/kjs.md#挂载计数器)。
+
 KVUE 继续使用 Kotlin Multiplatform 维护一份实现。Gradle 先在本地 Maven 仓库生成运行库、KVUI、KSP、编译器和 Gradle 插件。Node 从同一次构建取出 kjs 所需文件，加入 Vue、KVUE 和编辑器适配器。kjs 应用可以独立使用 npm 和 Vite。
 
 正式标签、归档验收、可信发布与失败恢复见[双渠道发布说明](RELEASE.md)。
 
 ## 直接导入 npm Vue 组件
 
-在支持 [kjs 导出绑定](https://github.com/evil-kt/kjs/pull/143) 的宿主中，普通 npm 导入即可取得组件。无需维护额外的组件清单。KSP 仍然生成 Kotlin 自定义组件。KMP 导入器和已有的本地 Vue 单文件组件路径继续使用原有配置。
+kjs `0.0.7` 支持直接导入 npm 组件，无需维护额外的组件清单。下面使用仓库中的 [sample-controls](demo/npm/controls) 示例包。KSP 仍然生成 Kotlin 自定义组件。KMP 导入器和已有的本地 Vue 单文件组件路径继续使用原有配置。
 
 ```kotlin
 import npm.`sample-controls`.Action as Button
 
 // 在 RenderFun 内
-val action = keep(Button)
-action(label = "保存", onClick = { message = it },
+Button(label = "保存", onClick = { message = it },
     slotDefault = { RenderFun { span("提交") } })
 ```
 
 适配器检查构造签名中的 `$props`、`$emit` 与 `$slots`，把公开实例方法投影给可空的 `onExpose`。原始 Vue 对象由模块直接导出，普通函数保持原有调用方式。只对无法投影的字段使用宽类型，并在组件元数据的 `vue.widened` 中记录对应 TS 类型。当前不提供模板编译或完整的 Vue 类型检查。
 
-公开的 kjs 0.0.6 尚不包含这个入口。可使用含上述改动的 kjs npm 归档运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
+如需验证本地改动，可在[生成两组构件](#生成两组构件)后运行[独立示例](demo/npm/src/Widgets.kt)。下列命令在临时目录分别安装两个归档，验证编译、错误位置、Vite 生产构建及浏览器交互。通过 `CHROME_BIN` 指定本机 Chrome。示例将可编辑的渲染组件和对外 JS 入口拆开，将表单状态存放在父组件中，支持子组件热替换。
 
 ```sh
 node kjs/demo/npm/verify.mjs /path/to/kjs.tgz build/dual/npm/icecreamqaq-kvue-0.0.3.tgz
@@ -44,7 +52,7 @@ Defaults(id = "edit", variant = "outline", enabled = false, amount = 0, text = "
 | 显式 `null` | 有 | 保留空值，属性声明须允许空值 |
 | `false`、`0`、`""` | 有 | 保留传入值 |
 
-传统 KMP 或已有的 KSP 导入接口继续使用 `provided(value)` 和 `provided(null)`。迁移到直接 npm 调用时去掉这层包装。两条路径都由示例的独立编译测试覆盖。字面量错误检查和参数提示需要包含 kjs #139 后续修复的宿主。
+已有的 KSP 导入接口继续使用 `provided(value)` 和 `provided(null)`。迁移到直接 npm 调用时可以直接传值。两条路径都由示例的独立编译测试覆盖。
 
 ### 表格和选择器
 
@@ -56,16 +64,16 @@ Defaults(id = "edit", variant = "outline", enabled = false, amount = 0, text = "
 
 ## 生成两组构件
 
-在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。`kvue-runtime` 使用 `com.evil-kt.kjs:kjs-annotations:0.0.6`。npm 应用使用 `@evil-kt/kjs@0.0.6` 内置的同名注解。
+在 KVUE 仓库根目录使用 JDK 21 和 Node.js 22.14+。库的 JS 代码由 Kotlin 2.3.21 编译。正式版 `v0.0.3` 使用 kjs 和 `com.evil-kt.kjs:kjs-annotations` 的 `0.0.7` 版本。构建其他提交时，以该提交的 [Gradle 依赖](../kvue-runtime/build.gradle.kts) 和 [示例清单](demo/app/package.json) 为准。
 
-默认由 Gradle 从 Maven Central 解析注解，应用从 npm 安装 `@evil-kt/kjs@0.0.6`。日常构建和 IDEA 同步忽略旧的 `kjs/.kjs/maven/` 目录。仅 KVUE 本身使用当前构建的 Maven 仓库和 npm 归档。
+默认由 Gradle 从 Maven Central 解析注解，应用从 npm 安装 `@evil-kt/kjs`。日常构建和 IDEA 同步忽略旧的 `kjs/.kjs/maven/` 目录。仅 KVUE 本身使用当前构建的 Maven 仓库和 npm 归档。
 
 ```sh
 ./gradlew packKjs
 ```
 
 - `build/dual/maven/` 是文件型 Maven 仓库，包括 `com.icecreamqaq.kvue` Gradle 插件标记、插件实现、三个编译器变体和框架模块。若需要附带 Dokka 文档，执行 `./gradlew -PkvueCentral=true packKjs`。
-- `build/dual/npm/icecreamqaq-kvue-0.0.3.tgz` 是 npm 安装包。同目录的 `.sha256` 可用来校验下载。包内的 `distribution.json` 记录六个共用模块、KotlinPoet 依赖及三个适配器的来源和 SHA-256。
+- `build/dual/npm/icecreamqaq-kvue-0.0.3.tgz` 是 npm 安装包。同目录的 `.sha256` 可用来校验下载。包内的 `distribution.json` 记录六个共用模块、KotlinPoet 依赖及四个适配器的来源和 SHA-256。
 - 版本来自 [gradle/kvue.version](../gradle/kvue.version)。[package.json](package.json) 是私有模板，组装后的归档可供其他工程安装。以上命令只写本地文件。
 
 ### 核对构件

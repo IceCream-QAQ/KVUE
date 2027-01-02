@@ -247,7 +247,7 @@ val reusable = RenderFun { text("复用内容") }
 AComponent(content = reusable.asComponentContent())
 ```
 
-更新这一功能时，运行库、KSP、编译器插件和 IDEA 插件需要同步更新，并重新生成旧组件接口。
+升级时，KMP 工程保持 KVUE 各模块版本一致，KJS 工程更新 `@icecreamqaq/kvue` 和配套的 kjs 工具链。重新生成旧组件接口，并检查[对应的 IDE 插件](./ide-and-build.md#两种工程的-ide-支持)。
 
 ## 插槽出口的兜底内容
 

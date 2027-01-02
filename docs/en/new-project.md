@@ -1,5 +1,7 @@
 # Create a KVUE project in IntelliJ IDEA
 
+The KVUE wizard creates a Kotlin Multiplatform (KMP) project with a JS target. For npm projects, follow the [KJS and Vite guide](./guide/kjs.md) and open the app directory with the kjs IDEA plugin.
+
 Use IntelliJ IDEA 2026.1 through 2026.3 with Kotlin K2 and the bundled Gradle plugin enabled.\
 [Install the KVUE plugin](./guide/start.md#create-an-app-in-intellij-idea).\
 Choose **New Project** on the welcome screen or **File → New → Project**, then select **KVUE** on the left.
@@ -13,7 +15,7 @@ Choose **New Project** on the welcome screen or **File → New → Project**, th
 | Template | Choose **基础界面（KVUI）** for HTML elements or **Element Plus** for imported Vue components. |
 | JDK | Select JDK 21 or newer. You can add a JDK through IDEA's SDK chooser. |
 | KVUE version | Defaults to the IDEA plugin version. The runtime, KVUI, KSP processor and compiler plugin use the same release. |
-| Repository (**依赖仓库**) | Choose **Maven Central** for release `0.0.1`. Snapshot builds default to GitHub Packages. |
+| Repository (**依赖仓库**) | Choose **Maven Central** for release `0.0.3`. Snapshot builds default to GitHub Packages. |
 
 Both templates have an editable name, a counter and a reset button.\
 The Element Plus template also sets up `ElInput`, `ElButton`, `ElCard`, the npm dependency, CSS imports and component analysis.
@@ -26,11 +28,11 @@ The first Gradle sync and build download dependencies.
 
 ### Maven Central
 
-Select **Maven Central** for KVUE `0.0.1`.\
+Select **Maven Central** for KVUE `0.0.3`.\
 The wizard adds `mavenCentral()` to the plugin and dependency repository lists.\
 No GitHub token or local build is needed.
 
-If you installed a snapshot of the IDEA plugin, set **KVUE 版本** to `0.0.1` and **依赖仓库** to **Maven Central** to use the release.
+If you installed a snapshot of the IDEA plugin, set **KVUE 版本** to `0.0.3` and **依赖仓库** to **Maven Central** to use the release.
 
 ### Local Maven repository
 
@@ -42,7 +44,7 @@ Gradle still downloads other dependencies from Maven Central, the Gradle Plugin 
 
 ### GitHub Packages
 
-For a development snapshot such as `0.0.2-SNAPSHOT`, choose **GitHub Packages** and set the matching version.\
+For a development snapshot such as `0.0.3-SNAPSHOT`, choose **GitHub Packages** and set the matching version.\
 Set these properties in your **user-level** `~/.gradle/gradle.properties` before syncing.
 
 ```properties

@@ -1,8 +1,17 @@
-# IDE and Gradle integration
+# IDE and build integration
 
-The Gradle plugin configures the build.\
-The optional IntelliJ IDEA plugin provides completion, navigation and diagnostics while you edit.\
-Both live in this repository and have independent builds.
+## IDE support for both stacks
+
+Both KVUE `0.0.3` setups share the runtime, KVUI, KSP processor and compiler plugin. Choose the editor plugin based on how the module is imported.
+
+| Project | Build | IntelliJ IDEA |
+| --- | --- | --- |
+| [KMP with Gradle](./guide/start.md#add-kvue-to-an-existing-project) | Gradle resolves Maven artifacts. The example uses Kotlin 2.5.0 and KSP 2.3.12. | Install KVUE and sync Gradle for K2 editor declarations. |
+| [KJS with Vite](./guide/kjs.md) | `@evil-kt/kjs@0.0.7` loads the processor and plugins from `@icecreamqaq/kvue` with Kotlin 2.5.0 and KSP 2.3.15. | Install the kjs plugin matching the CLI. The npm package supplies KVUE declarations through `plugins/editor.mjs`. |
+
+Both plugins can stay enabled. When a module has both a generated `.kjs-idea` source root and a library whose name starts with `kjs /`, KVUE leaves declarations, diagnostics and navigation to kjs. A `kotlin.json` file alone has no effect on KMP analysis.
+
+For missing declarations in KJS, run `npx kjs env --explain` in the app directory to check the browser environment and `npx kjs deps --explain` to check that KVUE loads. The Gradle settings, compatibility matrix and generated source options below apply to KMP.
 
 ## Module responsibilities
 
@@ -17,6 +26,7 @@ Both live in this repository and have independent builds.
 | `tools/js-components` (`:js-component-importer`) | Static JS/TS analysis, Node.js tests, browser integration tests and fixtures |
 | `kvue-gradle-plugin` | Dependency and task configuration, source directories and the bundled importer |
 | `kvue-idea` | Background analysis, K2 virtual declarations, updates, source navigation and hiding stale generated declarations |
+| `kjs/` | npm packaging and adapters for Vue single-file components, npm components, rendering and the editor |
 | Root project | Plugin versions, module registration and aggregate checks |
 | `examples/element-plus-demo` | Standalone application that consumes Maven artifacts and builds a production bundle |
 
@@ -52,6 +62,10 @@ flowchart LR
     G -. add runtime .-> R
     G -. generate .-> J[TS/JS importer]
     I -. analyze .-> J
+    N[KVUE npm package] --> K
+    N --> P
+    N --> U
+    N --> E[kjs editor adapter]
 ```
 
 ## Shared diagnostics
@@ -111,15 +125,15 @@ Exercise production code and invalid programs to detect binary incompatibilities
 
 ## Gradle plugin
 
-KVUE `0.0.1` is available on Maven Central.\
+KVUE `0.0.3` is available on Maven Central.\
 Apply Kotlin Multiplatform and the official KSP plugin explicitly alongside `com.icecreamqaq.kvue`.\
-Configure the [plugin and dependency repositories](./guide/start.md#add-kvue-to-an-existing-project) first.
+Configure [Maven Central for both plugins and project dependencies](./guide/start.md#add-kvue-to-an-existing-project).
 
 ```kotlin
 plugins {
     kotlin("multiplatform") version "2.5.0"
     id("com.google.devtools.ksp") version "2.3.12"
-    id("com.icecreamqaq.kvue") version "0.0.1"
+    id("com.icecreamqaq.kvue") version "0.0.3"
 }
 
 kotlin { js { browser(); binaries.executable() } }
@@ -170,7 +184,7 @@ Skip this step for the release on Maven Central.
 For local testing only, put `mavenLocal()` before `mavenCentral()` in both repository lists.
 
 The plugin includes the JS importer.\
-To use HTML elements, add `implementation("com.icecreamqaq.kvue:kvui:0.0.1")` to `jsMain`.\
+To use HTML elements, add `implementation("com.icecreamqaq.kvue:kvui:0.0.3")` to `jsMain`.\
 The precompiled KVUI functions use the same `@VBind` contract as generated components.
 
 ## How bindings compile
@@ -438,13 +452,15 @@ node tools/js-components/generate.cjs --analyze --config tools/js-components/fix
 
 ## Tests and scope
 
+Run `node kjs/dual.mjs` to compare six KVUE artifacts, KSP output, component behavior and error reporting in [independent KMP and KJS projects](./guide/start.md#compare-the-two-projects).
+
 | Command from the checkout | Coverage |
 | --- | --- |
 | `./gradlew check` | Libraries, generator, three compiler variants, importer and diagnostics |
 | `./gradlew :kvue-runtime:jsBrowserTest` | Instances, props, events, slot execution and nullable bindings |
 | `./gradlew :kvui:check` | DOM, forms and generated tag consistency |
 | `./gradlew :js-component-importer:check` | Static JS/TS analysis, external components and real Element Plus bindings |
-| `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.1 jsBrowserDistribution` | Production build of the demo using KVUE 0.0.1. Gradle checks the local demo repository first, then Maven Central. |
+| `./gradlew -p examples/element-plus-demo -PkvueVersion=0.0.3 jsBrowserDistribution` | Production build of the demo using KVUE 0.0.3. Gradle checks the local demo repository first, then Maven Central. |
 | `./gradlew -p kvue-gradle-plugin test validatePlugins` | Separate consumer builds, dependency and task ordering, visibility, KSP outputs and configuration cache reuse |
 | `./gradlew -p kvue-idea test buildPlugin verifyIdeaCompatibility` | Four IDE environments, K2 diagnostics, navigation, completion, unsaved edits, real KLIBs, project wizard and Gradle settings |
 

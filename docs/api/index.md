@@ -9,7 +9,7 @@ import { withBase } from 'vitepress'
 
 # API 索引
 
-Maven 坐标使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入从 `com.IceCreamQAQ.KVUE` 开始。\
+[KMP](../guide/start.md) 的 Maven 组名为 `com.icecreamqaq.kvue`，[KJS](../guide/kjs.md) 的 npm 包名为 `@icecreamqaq/kvue`。两种工程的 Kotlin 导入都从 `com.IceCreamQAQ.KVUE` 开始。\
 下表按开发任务组织，完整签名和重载见对应模块的 Dokka 文档。
 
 <div class="kv-reference">
@@ -36,7 +36,8 @@ Maven 坐标使用小写的 `com.icecreamqaq.kvue`，Kotlin 导入从 `com.IceCr
 | [`watch`、`watchEffect`、`watchMany`](./runtime.md#如何监听-by-ref) | 监听变化，处理副作用和清理 |
 | [`provide`、`inject`、`onMounted`](./runtime.md#生命周期、注入和作用域) | 注入依赖、注册生命周期钩子 |
 | [`effectScope`、`onScopeDispose`](./runtime.md#生命周期、注入和作用域) | 分组和停止副作用 |
-| [`asVueRef` 与原生导出](./runtime.md#原生导出与类型边界) | 与 Vue 原生 JS API 交互 |
+| [`asVueRef`、`isRef`](./runtime.md#两种工程中的-vue-ref) | 区分 KMP 包装和 KJS 原生 Ref，传给 JS 库 |
+| [`nativeRef`、`nativeRefs`、`nativeReadonlyRefs`](./runtime.md#读取-js-对象的属性引用) | 访问 JS 对象字段的可写或只读引用 |
 
 ## 渲染与表单
 

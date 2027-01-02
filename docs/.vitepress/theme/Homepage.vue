@@ -9,7 +9,7 @@ const en = computed(() => localeIndex.value === 'en')
 const pageUrl = (path: string) => withBase((en.value ? '/en' : '') + path)
 const groups = computed(() => en.value ? [
   { title: 'Getting started', icon: Terminal, tone: 'violet', links: [
-    ['Install and run', '/guide/start.html'], ['Create an IDEA project', '/new-project.html'], ['Your first component', '/guide/components.html']
+    ['KMP with Gradle', '/guide/start.html'], ['KJS with Vite', '/guide/kjs.html'], ['Your first component', '/guide/components.html']
   ] },
   { title: 'Components', icon: Layers, tone: 'blue', links: [
     ['Props and events', '/guide/props.html'], ['Two-way binding', '/guide/binding.html'], ['Named and scoped slots', '/slots.html']
@@ -22,7 +22,7 @@ const groups = computed(() => en.value ? [
   ] }
 ] : [
   { title: '快速上手', icon: Terminal, tone: 'violet', links: [
-    ['安装与运行', '/guide/start.html'], ['创建 IDEA 工程', '/new-project.html'], ['第一个组件', '/guide/components.html']
+    ['KMP 与 Gradle', '/guide/start.html'], ['KJS 与 Vite', '/guide/kjs.html'], ['第一个组件', '/guide/components.html']
   ] },
   { title: '组件开发', icon: Layers, tone: 'blue', links: [
     ['属性与事件', '/guide/props.html'], ['双向绑定', '/guide/binding.html'], ['具名与作用域插槽', '/slots.html']
@@ -47,11 +47,11 @@ const groups = computed(() => en.value ? [
         </div>
         <template v-if="en">
           <h1>Build <span class="kv-vue">Vue</span> components<br>with <span class="kv-kotlin">Kotlin</span></h1>
-          <p>Define typed props, events and slots in Kotlin. Vue keeps the interface in sync with your state.</p>
+          <p>Write typed props, events and slots in Kotlin. Run your components with KMP and Gradle or KJS and Vite.</p>
         </template>
         <template v-else>
           <h1>用 <span class="kv-kotlin">Kotlin</span><br>编写 <span class="kv-vue">Vue</span> 组件</h1>
-          <p>用 Kotlin 的类型系统定义属性、事件和插槽，<br class="kv-break">用 Vue 的响应式机制更新界面。</p>
+          <p>用 Kotlin 为属性、事件和插槽声明类型。<br class="kv-break">同一份组件可用于 KMP + Gradle 和 KJS + Vite。</p>
         </template>
         <div class="kv-actions">
           <a class="kv-primary" :href="pageUrl('/guide/start.html')"><BookOpen :size="18" />{{ en ? 'Get started' : '快速开始' }}</a>
